@@ -1,7 +1,8 @@
 import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
+import { InputGroup, Input } from "@ui-sdk/react/input";
 import { type FormEvent } from "react";
 import { Button } from "./ui/button";
-import { Input } from "./ui/input";
+import { cn } from "@/lib/utils";
 
 type Props = {
 	autoFocus?: boolean;
@@ -24,25 +25,35 @@ export default function SearchQueryInput({
 
 	return (
 		<form onSubmit={handleQuerySubmit}>
-			<div className="relative">
-				<MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
+			<InputGroup
+				className={cn(
+					"h-8 w-full rounded-md border border-transparent bg-input/60 pr-1 pl-3 outline-none",
+					"focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25",
+					"disabled:cursor-not-allowed disabled:opacity-50",
+				)}
+			>
+				<MagnifyingGlassIcon
+					aria-hidden="true"
+					className="size-4 shrink-0 text-muted-foreground"
+				/>
 				<Input
 					autoFocus={autoFocus}
-					className="pr-8 pl-8 text-sm"
+					className="text-base placeholder:text-muted-foreground/70 md:text-sm"
 					onChange={(e) => onChange(e.target.value)}
 					placeholder="Search for a title…"
-					value={value}
+						value={value}
 				/>
 				<Button
 					aria-label="Search"
-					className="absolute inset-y-0 right-1.5 my-auto text-muted-foreground"
+					className="text-muted-foreground hover:bg-foreground/10 hover:text-foreground dark:hover:bg-foreground/10"
+					disabled={!value}
 					size="icon-sm"
 					type="submit"
-					variant="secondary"
+					variant="ghost"
 				>
 					<ArrowRightIcon />
 				</Button>
-			</div>
+			</InputGroup>
 		</form>
 	);
 }
