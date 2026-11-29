@@ -486,13 +486,12 @@ function MediaLogDialogHeader({
 			</h2>
 
 			{(showYear || creator) && (
-				<p className="text-sm">
+				<p className="flex flex-wrap items-center gap-2 text-sm">
 					{showYear && (
-						<span className="text-muted-foreground tabular-nums">
+						<span className="rounded-md bg-secondary/60 px-1 text-xs text-muted-foreground tabular-nums">
 							{releaseYear}
 						</span>
 					)}
-					{showYear && creator && " "}
 					{creator && (
 						<span className="font-medium text-foreground">
 							{creatorPhrase(mediaType, creator)}

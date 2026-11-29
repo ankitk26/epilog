@@ -227,11 +227,10 @@ export default function MovieCalendarEventDetailsDialog({
 						</div>
 
 						<div className="min-w-0 flex-1 space-y-2 pt-1">
-							<p className="text-sm font-medium text-foreground">
+							<p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
 								{formatMediaType(mediaType)}
 								{event.releaseYear ? (
-									<span className="text-muted-foreground tabular-nums">
-										{" "}
+									<span className="rounded-md bg-secondary/60 px-1 text-xs text-muted-foreground tabular-nums">
 										{event.releaseYear}
 									</span>
 								) : null}
