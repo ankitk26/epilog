@@ -34,7 +34,7 @@ export default function MediaSectionByStatus(props: Props) {
 	useDialogHistory(!!selectedLog, () => setSelectedLog(null), "log-details");
 
 	return (
-		<section className="animate-reveal-up">
+		<section>
 			{props.logs.length === 0 && (
 				<p className="text-xs text-muted-foreground">
 					Nothing here yet

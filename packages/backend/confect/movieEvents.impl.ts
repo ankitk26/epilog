@@ -247,34 +247,38 @@ const getAll = FunctionImpl.make(databaseSchema, movieEvents, "getAll", () =>
 			.collect()
 			.pipe(Effect.orDie);
 
+		// One read per distinct media doc: the same movie can appear on
+		// several event dates, so events share lookups through a map.
 		const mediaEntries = yield* Effect.forEach(
-			movieEventsFound,
-			(movieEvent) =>
-				Effect.gen(function* () {
-					const media = yield* reader
-						.table("media")
-						.get(movieEvent.dbMediaId)
-						.pipe(Effect.option);
-					return { movieEvent, media };
-				}),
+			[...new Set(movieEventsFound.map((event) => event.dbMediaId))],
+			(id) => reader.table("media").get(id).pipe(Effect.option),
 			{ concurrency: "unbounded" },
+		);
+
+		const mediaById = new Map(
+			mediaEntries.flatMap((entry) =>
+				Option.isSome(entry)
+					? [[entry.value._id, entry.value] as const]
+					: [],
+			),
 		);
 
 		const groupedByEventDate = new Map<string, CalendarMovieEvent[]>();
 
-		for (const { movieEvent, media } of mediaEntries) {
-			if (Option.isNone(media)) {
+		for (const movieEvent of movieEventsFound) {
+			const media = mediaById.get(movieEvent.dbMediaId);
+			if (!media) {
 				continue;
 			}
 
 			const movie: CalendarMovieEvent = {
-				_id: media.value._id,
-				_creationTime: media.value._creationTime,
-				name: media.value.name,
-				image: media.value.image,
-				releaseYear: media.value.releaseYear,
-				sourceMediaId: media.value.sourceMediaId,
-				type: media.value.type,
+				_id: media._id,
+				_creationTime: media._creationTime,
+				name: media.name,
+				image: media.image,
+				releaseYear: media.releaseYear,
+				sourceMediaId: media.sourceMediaId,
+				type: media.type,
 				movieEventId: movieEvent._id,
 				eventDate: movieEvent.eventDate,
 			};

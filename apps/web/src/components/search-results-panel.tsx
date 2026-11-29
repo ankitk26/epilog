@@ -25,12 +25,17 @@ export default function SearchResultsPanel({ query, type }: Props) {
 		"search-media-dialog",
 	);
 
-	const { data: existingLog } = useQuery({
+	const { data: existingLog, isPending } = useQuery({
 		...convexQuery(api.logs.getBySourceMediaId, {
 			sourceMediaId: selectedMedia?.sourceId ?? "",
 		}),
 		enabled: !!selectedMedia,
 	});
+
+	// The chosen dialog depends on whether the media is already logged, so
+	// neither renders until that answer arrives — mounting the add dialog
+	// speculatively flashed the wrong one on every click.
+	const resolvedMedia = selectedMedia !== null && !isPending;
 
 	return (
 		<div>
@@ -40,23 +45,24 @@ export default function SearchResultsPanel({ query, type }: Props) {
 				type={type}
 			/>
 
-			{existingLog ? (
-				<MediaLogDetailsDialog
-					log={existingLog}
-					open={!!selectedMedia}
-					onOpenChange={(open) => {
-						if (!open) setSelectedMedia(null);
-					}}
-				/>
-			) : (
-				<AddMediaToLogDialog
-					media={selectedMedia}
-					open={!!selectedMedia}
-					onOpenChange={(open) => {
-						if (!open) setSelectedMedia(null);
-					}}
-				/>
-			)}
+			{resolvedMedia &&
+				(existingLog ? (
+					<MediaLogDetailsDialog
+						log={existingLog}
+						open={!!selectedMedia}
+						onOpenChange={(open) => {
+							if (!open) setSelectedMedia(null);
+						}}
+					/>
+				) : (
+					<AddMediaToLogDialog
+						media={selectedMedia}
+						open={!!selectedMedia}
+						onOpenChange={(open) => {
+							if (!open) setSelectedMedia(null);
+						}}
+					/>
+				))}
 		</div>
 	);
 }

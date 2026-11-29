@@ -128,29 +128,19 @@ const getLoggedStatuses = FunctionImpl.make(
 			const { user } = yield* CurrentUser;
 
 			// Parallel lookups: this query re-runs whenever logs change and is
-			// subscribed to per search-results grid.
+			// subscribed to per search-results grid. The denormalized
+			// mediaSourceMediaId resolves the log in one indexed read; the
+			// media doc is never needed here.
 			const entries = yield* Effect.forEach(
 				sourceMediaIds,
 				(sourceMediaId) =>
 					Effect.gen(function* () {
-						const media = yield* reader
-							.table("media")
-							.index("by_sourceId", (q) =>
-								q.eq("sourceMediaId", sourceMediaId),
-							)
-							.first()
-							.pipe(Effect.orDie);
-
-						if (Option.isNone(media)) {
-							return [sourceMediaId, null] as const;
-						}
-
 						const log = yield* reader
 							.table("logs")
-							.index("by_user_and_mediaId", (q) =>
+							.index("by_user_and_source_media_id", (q) =>
 								q
 									.eq("userId", user._id)
-									.eq("dbMediaId", media.value._id),
+									.eq("mediaSourceMediaId", sourceMediaId),
 							)
 							.first()
 							.pipe(Effect.orDie);

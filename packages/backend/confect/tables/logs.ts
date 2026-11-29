@@ -34,4 +34,5 @@ export const logFields = {
 export default Table.make(() => Schema.Struct(logFields))
 	.index("by_media_and_status", ["dbMediaId", "status"])
 	.index("by_user_and_mediaId", ["userId", "dbMediaId"])
-	.index("by_user_and_updated_time", ["userId", "updatedTime"]);
+	.index("by_user_and_updated_time", ["userId", "updatedTime"])
+	.index("by_user_and_source_media_id", ["userId", "mediaSourceMediaId"]);

@@ -23,7 +23,13 @@ export default defineConfig({
 			),
 		},
 	},
-	plugins: [tailwindcss(), tanstackStart(), nitro(), viteReact()],
+	plugins: [
+		tailwindcss(),
+		tanstackStart(),
+		nitro(),
+		// Native (Rust) React Compiler — the Babel path is legacy under Vite 8.
+		viteReact({ compiler: true }),
+	],
 	ssr: {
 		noExternal: ["@convex-dev/better-auth"],
 	},

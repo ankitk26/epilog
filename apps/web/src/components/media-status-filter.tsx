@@ -6,6 +6,7 @@ import {
 	SegmentedControlIndicator,
 	SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { useMemo } from "react";
 import { useMediaFilters } from "@/hooks/use-media-filters";
 import { statusLabel } from "@/lib/media-labels";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,10 @@ export default function MediaStatusFilter() {
 		return null;
 	}
 
-	const logsForType = logs.filter((log) => log.metadata.type === mediaType);
+	const logsForType = useMemo(
+		() => logs.filter((log) => log.metadata.type === mediaType),
+		[logs, mediaType],
+	);
 
 	const items: {
 		status: LogStatus;
