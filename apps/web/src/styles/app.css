@@ -328,6 +328,17 @@ a {
 		padding-bottom: env(safe-area-inset-bottom) !important;
 	}
 
+	/* Our dialogs come from base-ui wrappers that center themselves with
+   translate utilities; ui-sdk's dialog base (inset: 0 + margin: auto)
+   fights them, so scope it off. Utilities still win over this. */
+	@layer components {
+		[data-slot="dialog-content"],
+		[data-slot="alert-dialog-content"] {
+			inset: auto;
+			margin: 0;
+		}
+	}
+
 	/* Caption-uppercase section label */
 	.section-label {
 		font-family: var(--font-sans);
