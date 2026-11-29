@@ -58,7 +58,6 @@ export const searchMalAnime = createServerFn({ method: "GET" })
 							sourceId: buildSourceMediaId("anime", node.id),
 							type: "anime",
 							creator: node.studios[0]?.name ?? null,
-							bookAuthorId: null,
 						}),
 					),
 				});

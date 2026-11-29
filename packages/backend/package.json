@@ -4,17 +4,26 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
-		"dev": "convex dev",
-		"deploy:convex": "convex deploy --yes && convex run migrations/backfillLogMediaSnapshots:backfillLogMediaSnapshots '{}' --prod"
+		"dev": "confect dev",
+		"codegen": "confect codegen",
+		"deploy:convex": "confect codegen && convex deploy --yes"
 	},
 	"dependencies": {
+		"@confect/core": "^10.6.0",
+		"@confect/server": "^10.6.0",
 		"@convex-dev/better-auth": "catalog:",
 		"better-auth": "catalog:",
 		"convex": "catalog:",
+		"effect": "~4.1.7",
 		"zod": "catalog:"
 	},
 	"devDependencies": {
+		"@confect/cli": "^10.6.0",
+		"@confect/test": "^10.6.0",
+		"@effect/vitest": "^4.1.6",
 		"@epilog/config": "workspace:*",
-		"typescript": "catalog:"
+		"convex-test": "^0.0.75",
+		"typescript": "catalog:",
+		"vitest": "^5.1.2"
 	}
 }

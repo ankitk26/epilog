@@ -28,7 +28,6 @@ export const searchMediaAPIOutput = z.object({
 	sourceId: z.string(),
 	type: z.enum(mediaTypes),
 	creator: z.string().nullable(),
-	bookAuthorId: z.string().nullable(),
 });
 
 export const searchMediaListAPIOutput = z.object({

@@ -1,15 +1,19 @@
+// Native Convex functions for the better-auth component. The component
+// references these via `internal.betterAuth`, so they must be registered
+// under the `betterAuth` group name.
 import { createClient } from "@convex-dev/better-auth";
 import type { AuthFunctions, GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth/minimal";
-import { components, internal } from "./_generated/api";
-import type { DataModel } from "./_generated/dataModel";
-import { query } from "./_generated/server";
-import authConfig from "./auth.config";
+import { internal } from "../convex/_generated/api";
+import type { DataModel } from "../convex/_generated/dataModel";
+import { query } from "../convex/_generated/server";
+import { components } from "./_generated/components";
+import authConfig from "./auth";
 
 const siteUrl = process.env.SITE_URL!;
 
-const authFunctions: AuthFunctions = internal.auth;
+const authFunctions: AuthFunctions = internal.betterAuth;
 
 export const authComponent = createClient<DataModel>(components.betterAuth, {
 	authFunctions,

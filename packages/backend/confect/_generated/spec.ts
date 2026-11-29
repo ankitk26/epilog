@@ -1,0 +1,19 @@
+import { GroupSpec, Spec } from "@confect/core";
+import betterAuth from "../betterAuth.spec";
+import logs from "../logs.spec";
+import movieEvents from "../movieEvents.spec";
+import users from "../users.spec";
+
+const spec: Spec.Spec<{
+	readonly betterAuth: GroupSpec.NamedAt<typeof betterAuth, "betterAuth">;
+	readonly logs: GroupSpec.NamedAt<typeof logs, "logs">;
+	readonly movieEvents: GroupSpec.NamedAt<typeof movieEvents, "movieEvents">;
+	readonly users: GroupSpec.NamedAt<typeof users, "users">;
+}> = Spec.fromGroups({
+	["betterAuth"]: betterAuth,
+	["logs"]: logs,
+	["movieEvents"]: movieEvents,
+	["users"]: users,
+}) as typeof spec;
+
+export default spec;

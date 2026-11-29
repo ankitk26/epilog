@@ -7,6 +7,13 @@ import {
 } from "@/lib/media-filters";
 import type { FilterMediaView, LogStatus, MediaType } from "@/types";
 
+// The search-shape the media-filters route validator accepts.
+type MediaFiltersSearch = {
+	type?: MediaType;
+	view?: FilterMediaView;
+	status?: LogStatus;
+};
+
 export function useMediaFilters() {
 	// Not tied to a route: the hook is consumed by shared chrome (the
 	// search sheet) that also renders outside "/_auth/", where the index
@@ -38,38 +45,42 @@ export function useMediaFilters() {
 	const setType = (nextType: MediaType) => {
 		void navigate({
 			replace: true,
-			search: (prev) => ({
+			// SAFETY: the hook also runs outside "/_auth/" where no route is
+			// active, so navigate cannot infer the target route's search schema.
+			search: ((prev: MediaFiltersSearch) => ({
 				type: nextType,
 				view: normalizeMediaFilterView(
 					nextType,
 					prev.view ?? defaultMediaFilters.view,
 				),
-			}),
+			})) as never,
 		});
 	};
 
 	const setView = (nextView: FilterMediaView) => {
 		void navigate({
 			replace: true,
-			search: (prev) => ({
+			// SAFETY: see setType.
+			search: ((prev: MediaFiltersSearch) => ({
 				type,
 				view: normalizeMediaFilterView(type, nextView),
 				status: normalizeStatusFilter(type, prev.status),
-			}),
+			})) as never,
 		});
 	};
 
 	const setStatus = (nextStatus: LogStatus) => {
 		void navigate({
 			replace: true,
-			search: (prev) => ({
+			// SAFETY: see setType.
+			search: ((prev: MediaFiltersSearch) => ({
 				type,
 				view: normalizeMediaFilterView(
 					type,
 					prev.view ?? defaultMediaFilters.view,
 				),
 				status: nextStatus,
-			}),
+			})) as never,
 		});
 	};
 

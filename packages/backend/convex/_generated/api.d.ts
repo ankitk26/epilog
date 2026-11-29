@@ -8,17 +8,9 @@
  * @module
  */
 
-import type * as auth from "../auth.js";
+import type * as betterAuth from "../betterAuth.js";
 import type * as http from "../http.js";
-import type * as lib_mediaSnapshots from "../lib/mediaSnapshots.js";
-import type * as lib_mediaStatuses from "../lib/mediaStatuses.js";
-import type * as lib_standardizePersonName from "../lib/standardizePersonName.js";
 import type * as logs from "../logs.js";
-import type * as migrations_backfillLogMediaSnapshots from "../migrations/backfillLogMediaSnapshots.js";
-import type * as migrations_backfillMediaBookAuthorIds from "../migrations/backfillMediaBookAuthorIds.js";
-import type * as migrations_removeLogRatings from "../migrations/removeLogRatings.js";
-import type * as migrations_removeMediaSeriesFields from "../migrations/removeMediaSeriesFields.js";
-import type * as model_users from "../model/users.js";
 import type * as movieEvents from "../movieEvents.js";
 import type * as users from "../users.js";
 
@@ -29,17 +21,9 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  auth: typeof auth;
+  betterAuth: typeof betterAuth;
   http: typeof http;
-  "lib/mediaSnapshots": typeof lib_mediaSnapshots;
-  "lib/mediaStatuses": typeof lib_mediaStatuses;
-  "lib/standardizePersonName": typeof lib_standardizePersonName;
   logs: typeof logs;
-  "migrations/backfillLogMediaSnapshots": typeof migrations_backfillLogMediaSnapshots;
-  "migrations/backfillMediaBookAuthorIds": typeof migrations_backfillMediaBookAuthorIds;
-  "migrations/removeLogRatings": typeof migrations_removeLogRatings;
-  "migrations/removeMediaSeriesFields": typeof migrations_removeMediaSeriesFields;
-  "model/users": typeof model_users;
   movieEvents: typeof movieEvents;
   users: typeof users;
 }>;

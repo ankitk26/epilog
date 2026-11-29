@@ -148,7 +148,11 @@ export default function BookCoverPicker({
 						/>
 						{editions
 							.filter(
-								(edition) =>
+								(
+									edition,
+								): edition is typeof edition & {
+									coverUrl: string;
+								} =>
 									edition.coverUrl !== null &&
 									edition.coverUrl !== defaultImage,
 							)

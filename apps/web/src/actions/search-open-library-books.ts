@@ -119,10 +119,9 @@ function hasUsableEdition(book: OpenLibraryBookDoc): boolean {
 	return getSearchEditionTitle(book) !== null;
 }
 
-// OpenLibrary edition titles bake series info into the name
-// ("Golden Son (Red Rising, #2 of 3)"); the series feature is removed, so
-// strip trailing series parentheticals. Keep in sync with stripSeriesInfo
-// in packages/backend/convex/migrations/removeMediaSeriesFields.ts.
+// OpenLibrary edition titles can bake series parentheticals into the
+// name ("Golden Son (Red Rising, #2 of 3)"); strip trailing series
+// parentheticals.
 const seriesSuffix =
 	/\s*\((?:[^()]*series[^()]*|[^()]*#\d+ of \d+[^()]*|[^()]*Book \d+[^()]*)\)\s*$/i;
 
@@ -147,7 +146,6 @@ function mapOpenLibraryBook(book: OpenLibraryBookDoc) {
 		id: book.key.replace(/^\/works\//, ""),
 		title: stripSeriesInfo(getSearchEditionTitle(book) ?? book.title),
 		author: getAuthorName(book),
-		bookAuthorId: book.author_key?.[0] ?? null,
 		imageUrl,
 		publishYear: book.first_publish_year ?? null,
 	};
@@ -192,7 +190,6 @@ export const searchOpenLibraryBooks = createServerFn({ method: "GET" })
 							sourceId: buildSourceMediaId("book", book.id),
 							type: "book",
 							creator: book.author,
-							bookAuthorId: book.bookAuthorId,
 						}),
 					),
 				});

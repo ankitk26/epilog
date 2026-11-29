@@ -9,6 +9,7 @@
 		"strictNullChecks": true,
 		"paths": {
 			"@/*": ["./src/*"],
+			"@backend/*": ["../../packages/backend/confect/lib/*"],
 			"@convex/*": ["../../packages/backend/convex/*"]
 		}
 	},

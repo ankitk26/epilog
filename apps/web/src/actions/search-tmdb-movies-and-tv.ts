@@ -71,7 +71,6 @@ export const searchTmdbMoviesAndTv = createServerFn({ method: "GET" })
 							),
 							type: data.mediaType,
 							creator: null,
-							bookAuthorId: null,
 						}),
 					),
 				});

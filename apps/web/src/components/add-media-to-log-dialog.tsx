@@ -15,7 +15,6 @@ type Media = {
 	sourceId: string;
 	type: MediaType;
 	creator?: string | null;
-	bookAuthorId?: string | null;
 };
 
 type Props = {
@@ -73,9 +72,6 @@ export default function AddMediaToLogDialog({
 				type: media.type,
 				image: media.imageUrl ?? "",
 				creator: media.creator ?? tmdbCreatorQuery.data ?? null,
-				// the uniform SearchMedia contract uses null for empty optional
-				// fields; the convex validators only accept undefined here.
-				bookAuthorId: media.bookAuthorId ?? undefined,
 			},
 			status: values.status,
 			...(values.pageCount !== undefined && {

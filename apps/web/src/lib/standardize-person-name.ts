@@ -1,1 +1,1 @@
-export { standardizePersonName } from "@convex/lib/standardizePersonName";
+export { standardizePersonName } from "@backend/standardizePersonName";

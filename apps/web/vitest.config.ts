@@ -8,6 +8,10 @@ export default defineConfig({
 	resolve: {
 		alias: {
 			"@": path.resolve(here, "./src"),
+			"@backend": path.resolve(
+				here,
+				"../../packages/backend/confect/lib",
+			),
 			"@convex": path.resolve(here, "../../packages/backend/convex"),
 		},
 	},

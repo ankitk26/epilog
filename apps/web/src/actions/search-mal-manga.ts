@@ -68,7 +68,6 @@ export const searchMalManga = createServerFn({ method: "GET" })
 								sourceId: buildSourceMediaId("manga", node.id),
 								type: "manga",
 								creator: authorName,
-								bookAuthorId: null,
 							});
 						}),
 				});

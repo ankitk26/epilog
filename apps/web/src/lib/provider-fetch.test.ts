@@ -63,7 +63,9 @@ describe("providerFetch", () => {
 		Effect.gen(function* () {
 			const fetch = flakyFetch(1, { status: 404 });
 			const error = yield* Effect.flip(providerFetch("test", fetch.run));
-			assert.strictEqual(error._tag, "ProviderRejected");
+			if (error._tag !== "ProviderRejected") {
+				throw new Error(`expected ProviderRejected, got ${error._tag}`);
+			}
 			assert.strictEqual(error.status, 404);
 			assert.strictEqual(fetch.attempts(), 1);
 		}),
@@ -99,7 +101,11 @@ describe("providerFetch", () => {
 					});
 				}),
 			);
-			assert.strictEqual(error._tag, "ProviderUnavailable");
+			if (error._tag !== "ProviderUnavailable") {
+				throw new Error(
+					`expected ProviderUnavailable, got ${error._tag}`,
+				);
+			}
 			assert.match(error.detail, /timed out/i);
 			assert.strictEqual(attempts, 1);
 		}),
