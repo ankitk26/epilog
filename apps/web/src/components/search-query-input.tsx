@@ -1,8 +1,8 @@
 import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { InputGroup, Input } from "@ui-sdk/react/input";
 import { type FormEvent } from "react";
-import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
+import { Button } from "./ui/button";
 
 type Props = {
 	autoFocus?: boolean;
@@ -41,7 +41,7 @@ export default function SearchQueryInput({
 					className="text-base placeholder:text-muted-foreground/70 md:text-sm"
 					onChange={(e) => onChange(e.target.value)}
 					placeholder="Search for a title…"
-						value={value}
+					value={value}
 				/>
 				<Button
 					aria-label="Search"

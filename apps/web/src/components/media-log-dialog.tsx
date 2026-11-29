@@ -492,7 +492,7 @@ function MediaLogDialogHeader({
 							{releaseYear}
 						</span>
 					)}
-					{showYear && creator && " · "}
+					{showYear && creator && " "}
 					{creator && (
 						<span className="font-medium text-foreground">
 							{creatorPhrase(mediaType, creator)}

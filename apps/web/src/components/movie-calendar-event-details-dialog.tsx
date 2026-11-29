@@ -231,7 +231,7 @@ export default function MovieCalendarEventDetailsDialog({
 								{formatMediaType(mediaType)}
 								{event.releaseYear ? (
 									<span className="text-muted-foreground tabular-nums">
-										{" · "}
+										{" "}
 										{event.releaseYear}
 									</span>
 								) : null}
