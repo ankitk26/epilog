@@ -1,9 +1,9 @@
+import { Skeleton } from "@/components/skeleton";
 import { useMediaFilters } from "@/hooks/use-media-filters";
 import { useProfileMediaTypes } from "@/hooks/use-profile-media-types";
 import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types";
 import MediaTypeIcon from "./media-type-icon";
-import { Skeleton } from "./ui/skeleton";
 
 const items: { type: MediaType; label: string }[] = [
 	{ type: "movie", label: "Movies" },

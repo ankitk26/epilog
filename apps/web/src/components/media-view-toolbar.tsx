@@ -3,13 +3,13 @@ import {
 	SquaresFourIcon,
 	ListIcon,
 } from "@phosphor-icons/react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { useEffect } from "react";
+import { Button } from "@/components/button";
 import { useMediaFilters } from "@/hooks/use-media-filters";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import type { FilterMediaView } from "@/types";
-import { Button } from "./ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 export default function MediaViewToolbar() {
 	const { setView, type, view } = useMediaFilters();

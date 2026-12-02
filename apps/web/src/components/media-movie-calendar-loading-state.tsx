@@ -1,6 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { Button } from "./ui/button";
-import { Skeleton } from "./ui/skeleton";
+import { Button } from "@/components/button";
+import { Skeleton } from "@/components/skeleton";
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -39,14 +39,24 @@ export default function MediaMovieCalendarLoadingState() {
 		<div className="col-span-12 flex h-full flex-col gap-6">
 			<div className="flex flex-wrap items-center justify-between gap-3 pb-2">
 				<div className="flex items-center gap-1">
-					<Button size="default" variant="outline" disabled>
+					<Button variant="outline" disabled>
 						Current month
 					</Button>
-					<Button size="icon" variant="outline" disabled>
-						<CaretLeftIcon />
+					<Button
+						aria-label="Previous month"
+						size="icon"
+						variant="outline"
+						disabled
+					>
+						<CaretLeftIcon aria-hidden="true" />
 					</Button>
-					<Button size="icon" variant="outline" disabled>
-						<CaretRightIcon />
+					<Button
+						aria-label="Next month"
+						size="icon"
+						variant="outline"
+						disabled
+					>
+						<CaretRightIcon aria-hidden="true" />
 					</Button>
 				</div>
 

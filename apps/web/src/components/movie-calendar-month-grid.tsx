@@ -4,13 +4,13 @@ import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
 import { useState } from "react";
+import { Button } from "@/components/button";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
 import MovieCalendarAddEventDialog from "./movie-calendar-add-event-dialog";
 import MovieCalendarDayCell from "./movie-calendar-day-cell";
 import MovieCalendarMobileDayEventsList from "./movie-calendar-mobile-day-events-list";
-import { Button } from "./ui/button";
 
 const months = [
 	"Jan",

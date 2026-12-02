@@ -1,7 +1,7 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import { toast } from "@ui-sdk/react/toast";
 import { getTmdbMediaCreator } from "@/actions/get-tmdb-media-creator";
 import MediaLogDialog, {
 	type MediaLogDialogValues,

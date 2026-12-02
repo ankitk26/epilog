@@ -1,5 +1,5 @@
 import { WarningCircleIcon } from "@phosphor-icons/react";
-import { Button } from "./ui/button";
+import { Button } from "@/components/button";
 
 type Props = {
 	onRetry?: () => void;

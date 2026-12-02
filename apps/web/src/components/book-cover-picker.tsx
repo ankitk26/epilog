@@ -3,9 +3,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getBookEditionCovers } from "@/actions/get-book-editions";
 import BookCoverTile from "@/components/book-cover-tile";
+import { Button } from "@/components/button";
 import { CoverGrid } from "@/components/cover-grid-parts";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@/components/skeleton";
 
 // The grid's tile values are strings, so the default-cover option (no
 // custom cover, selected is null) carries this sentinel.

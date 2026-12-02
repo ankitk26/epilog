@@ -6,6 +6,16 @@ import {
 import { formatForDisplay, useHotkey } from "@tanstack/react-hotkeys";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSeparator,
+	MenuTrigger,
+} from "@ui-sdk/react/menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/avatar";
+import { Button } from "@/components/button";
+import {
 	MediaTypeNav,
 	MediaTypeNavUnderline,
 } from "@/components/media-type-nav-parts";
@@ -20,16 +30,6 @@ import {
 import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types";
 import { ThemeModeToggle } from "./theme-mode-toggle";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { Button } from "./ui/button";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuItem,
-	DropdownMenuSeparator,
-	DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 
 const mediaTypeLinks: Array<{ type: MediaType; label: string }> = [
 	{ type: "movie", label: "Movies" },
@@ -73,7 +73,7 @@ export default function AppShellHeader() {
 
 					<MediaTypeNav
 						aria-label="Media types"
-						className="relative no-scrollbar hidden min-w-0 items-center gap-4 overflow-x-auto py-2 lg:flex"
+						className="no-scrollbar relative hidden min-w-0 items-center gap-4 overflow-x-auto py-2 lg:flex"
 						value={type}
 					>
 						<MediaTypeNavUnderline
@@ -121,7 +121,7 @@ export default function AppShellHeader() {
 									size="icon"
 									variant="outline"
 								>
-									<MagnifyingGlassIcon />
+									<MagnifyingGlassIcon aria-hidden="true" />
 								</Button>
 							}
 						/>
@@ -132,10 +132,19 @@ export default function AppShellHeader() {
 
 					<ThemeModeToggle />
 
-					<DropdownMenu>
-						<DropdownMenuTrigger
+					<Menu
+						onAction={(action) => {
+							if (action === "settings") {
+								void navigate({ to: "/settings" });
+							} else if (action === "logout") {
+								void handleSignOut();
+							}
+						}}
+					>
+						<MenuTrigger
 							render={
 								<Button
+									aria-label="Account menu"
 									className="overflow-hidden border-0 p-0"
 									size="icon"
 									variant="outline"
@@ -152,7 +161,10 @@ export default function AppShellHeader() {
 								</Button>
 							}
 						/>
-						<DropdownMenuContent align="end" className="w-52">
+						<MenuContent
+							align="end"
+							className="z-50 w-52 min-w-32 overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+						>
 							<div className="px-3 py-2">
 								<p className="text-sm font-medium text-foreground">
 									{data?.user.name}
@@ -161,25 +173,29 @@ export default function AppShellHeader() {
 									{data?.user.email}
 								</p>
 							</div>
-							<DropdownMenuSeparator />
-							<DropdownMenuItem
-								className="text-xs"
-								onClick={() =>
-									void navigate({ to: "/settings" })
-								}
+							<MenuSeparator className="-mx-1 my-1 h-px bg-muted" />
+							<MenuItem
+								className="flex min-h-7 cursor-default items-center gap-2 rounded-sm px-2 py-2 text-xs outline-hidden select-none focus:bg-accent focus:text-accent-foreground"
+								value="settings"
 							>
-								<GearIcon className="size-4" />
+								<GearIcon
+									className="size-4"
+									aria-hidden="true"
+								/>
 								Settings
-							</DropdownMenuItem>
-							<DropdownMenuItem
-								className="text-xs"
-								onClick={handleSignOut}
+							</MenuItem>
+							<MenuItem
+								className="flex min-h-7 cursor-default items-center gap-2 rounded-sm px-2 py-2 text-xs outline-hidden select-none focus:bg-accent focus:text-accent-foreground"
+								value="logout"
 							>
-								<SignOutIcon className="size-4" />
+								<SignOutIcon
+									className="size-4"
+									aria-hidden="true"
+								/>
 								Log out
-							</DropdownMenuItem>
-						</DropdownMenuContent>
-					</DropdownMenu>
+							</MenuItem>
+						</MenuContent>
+					</Menu>
 				</div>
 			</div>
 		</header>

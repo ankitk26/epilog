@@ -2,7 +2,6 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 @import "tw-animate-css";
-@import "shadcn/tailwind.css";
 @import "@fontsource-variable/instrument-sans";
 
 /* ui-sdk's web.css underlines every anchor; this app draws its own. */
@@ -14,6 +13,7 @@ a {
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant fine-hover (@media (hover: hover) and (pointer: fine));
+@custom-variant data-checked (&:where([data-checked]:not([data-checked="false"])));
 
 @theme inline {
 	--radius-sm: calc(var(--radius) - 4px);
@@ -328,17 +328,6 @@ a {
 		padding-bottom: env(safe-area-inset-bottom) !important;
 	}
 
-	/* Our dialogs come from base-ui wrappers that center themselves with
-   translate utilities; ui-sdk's dialog base (inset: 0 + margin: auto)
-   fights them, so scope it off. Utilities still win over this. */
-	@layer components {
-		[data-slot="dialog-content"],
-		[data-slot="alert-dialog-content"] {
-			inset: auto;
-			margin: 0;
-		}
-	}
-
 	/* Caption-uppercase section label */
 	.section-label {
 		font-family: var(--font-sans);
@@ -355,5 +344,11 @@ a {
 		background: var(--popover);
 		border: 1px solid var(--border);
 		border-radius: var(--radius-lg);
+	}
+
+	.skeleton {
+		animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+		background: color-mix(in srgb, var(--foreground) 10%, transparent);
+		border-radius: var(--radius-md);
 	}
 }

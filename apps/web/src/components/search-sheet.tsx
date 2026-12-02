@@ -1,3 +1,12 @@
+import { XIcon } from "@phosphor-icons/react";
+import {
+	Drawer,
+	DrawerBackdrop,
+	DrawerClose,
+	DrawerContent,
+	DrawerDescription,
+	DrawerTitle,
+} from "@ui-sdk/react/drawer";
 import {
 	createContext,
 	useCallback,
@@ -6,16 +15,10 @@ import {
 	useState,
 	type ReactNode,
 } from "react";
+import { Button } from "@/components/button";
 import SearchMediaTypeTabs from "@/components/search-media-type-tabs";
 import SearchQueryInput from "@/components/search-query-input";
 import SearchResultsPanel from "@/components/search-results-panel";
-import {
-	Sheet,
-	SheetContent,
-	SheetDescription,
-	SheetHeader,
-	SheetTitle,
-} from "@/components/ui/sheet";
 import { useMediaFilters } from "@/hooks/use-media-filters";
 import { useProfileMediaTypes } from "@/hooks/use-profile-media-types";
 import { defaultMediaFilters } from "@/lib/media-filters";
@@ -92,17 +95,31 @@ function SearchSheetContent({
 	);
 
 	return (
-		<Sheet open={isOpen} onOpenChange={handleOpenChange}>
-			<SheetContent className="w-full sm:max-w-xl lg:max-w-2xl">
+		<Drawer open={isOpen} onOpenChange={handleOpenChange} side="right">
+			<DrawerBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DrawerContent className="h-dvh max-h-dvh w-full gap-0 overflow-hidden rounded-none border-y-0 border-r-0 bg-popover p-0 text-popover-foreground shadow-lift sm:max-w-xl lg:max-w-2xl">
 				<div className="flex h-full min-h-0 flex-col">
-					<SheetHeader className="border-b border-border">
-						<SheetTitle className="text-lg font-medium tracking-tight text-foreground">
+					<div className="relative shrink-0 border-b border-border p-4 sm:p-6">
+						<DrawerClose
+							aria-label="Close search"
+							className="absolute top-4 right-4"
+							render={
+								<Button
+									className="bg-secondary"
+									size="icon-sm"
+									variant="ghost"
+								/>
+							}
+						>
+							<XIcon aria-hidden="true" />
+						</DrawerClose>
+						<DrawerTitle className="text-lg font-medium tracking-tight text-foreground">
 							Search the catalog
-						</SheetTitle>
-						<SheetDescription>
+						</DrawerTitle>
+						<DrawerDescription className="text-sm text-muted-foreground">
 							Find something new to add to your library.
-						</SheetDescription>
-					</SheetHeader>
+						</DrawerDescription>
+					</div>
 
 					<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-4 sm:px-6 sm:pb-6">
 						<div className="flex flex-col gap-3">
@@ -124,7 +141,7 @@ function SearchSheetContent({
 						/>
 					</div>
 				</div>
-			</SheetContent>
-		</Sheet>
+			</DrawerContent>
+		</Drawer>
 	);
 }

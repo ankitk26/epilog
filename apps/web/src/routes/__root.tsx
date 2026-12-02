@@ -9,11 +9,10 @@ import {
 	Scripts,
 	useRouteContext,
 } from "@tanstack/react-router";
+import { OverlayHost } from "@ui-sdk/react/overlays";
 import { ThemeProvider } from "better-themes";
 import { useEffect, type ReactNode } from "react";
 import { getAuth } from "@/actions/get-auth";
-import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 import { authClient } from "@/lib/auth-client";
 import appCss from "@/styles/app.css?url";
 
@@ -147,12 +146,10 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 					disableTransitionOnChange
 					enableSystem
 				>
-					<TooltipProvider>
-						<ServiceWorkerRegistration />
-						<ThemeColorSync />
-						{children}
-					</TooltipProvider>
-					<Toaster style={{ fontFamily: "inherit" }} />
+					<ServiceWorkerRegistration />
+					<ThemeColorSync />
+					{children}
+					<OverlayHost />
 				</ThemeProvider>
 				<Scripts />
 			</body>

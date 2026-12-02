@@ -2,27 +2,27 @@ import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { SpinnerIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { Image } from "@unpic/react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
-import {
-	BottomSheetDialogContent,
-	Dialog,
-} from "@/components/bottom-sheet-dialog";
-import { DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { MediaType } from "@/types";
-import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
-import MediaTypeIcon from "./media-type-icon";
-import { Button } from "./ui/button";
+import { DialogTitle } from "@ui-sdk/react/dialog";
 import {
 	Select,
 	SelectContent,
 	SelectGroup,
+	SelectGroupLabel,
 	SelectItem,
-	SelectLabel,
 	SelectTrigger,
 	SelectValue,
-} from "./ui/select";
+} from "@ui-sdk/react/select";
+import { toast } from "@ui-sdk/react/toast";
+import { Image } from "@unpic/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+	BottomSheetDialogContent,
+	Dialog,
+} from "@/components/bottom-sheet-dialog";
+import { Button } from "@/components/button";
+import type { MediaType } from "@/types";
+import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
+import MediaTypeIcon from "./media-type-icon";
 
 type Props = {
 	event: CalendarMovieEvent | null;
@@ -63,6 +63,15 @@ function getDaysInMonth(year: number, month: number) {
 	return new Date(year, month, 0).getDate();
 }
 
+const selectTriggerClass =
+	"flex h-8 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
+const selectContentClass =
+	"z-50 max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg";
+const selectItemClass =
+	"relative flex min-h-7 w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground";
+const selectGroupLabelClass =
+	"px-2 py-1.5 text-xs font-medium text-muted-foreground";
+
 const months = [
 	{ value: null, label: "Month" },
 	{ value: "1", label: "Jan" },
@@ -78,6 +87,10 @@ const months = [
 	{ value: "11", label: "Nov" },
 	{ value: "12", label: "Dec" },
 ];
+
+const monthOptions = months.filter(
+	(month): month is { value: string; label: string } => month.value !== null,
+);
 
 export default function MovieCalendarEventDetailsDialog({
 	event,
@@ -191,10 +204,10 @@ export default function MovieCalendarEventDetailsDialog({
 		>
 			<BottomSheetDialogContent
 				className="p-6 sm:p-6"
-				initialFocus={titleRef}
+				initialFocus={() => titleRef.current}
 				showCloseButton
 			>
-				<DialogHeader className="relative z-10 flex-shrink-0">
+				<div className="relative z-10 flex-shrink-0">
 					<DialogTitle
 						ref={titleRef}
 						className="text-xl leading-tight font-normal tracking-tight text-foreground"
@@ -202,7 +215,7 @@ export default function MovieCalendarEventDetailsDialog({
 					>
 						{event.name || "Untitled"}
 					</DialogTitle>
-				</DialogHeader>
+				</div>
 
 				<div className="relative z-10 flex flex-col gap-6 overflow-y-auto">
 					{/* Media summary */}
@@ -249,23 +262,27 @@ export default function MovieCalendarEventDetailsDialog({
 						</label>
 						<div className="grid grid-cols-3 gap-2">
 							<Select
-								items={[
-									{ value: null, label: "Day" },
-									...dayOptions,
-								]}
+								aria-label="Day"
+								items={dayOptions.map((day) => day.value)}
+								placeholder="Day"
 								value={selectedDay}
 								onValueChange={(value) =>
 									setSelectedDay(value ?? "")
 								}
 							>
-								<SelectTrigger className="w-full">
+								<SelectTrigger className={selectTriggerClass}>
 									<SelectValue />
 								</SelectTrigger>
-								<SelectContent>
+								<SelectContent className={selectContentClass}>
 									<SelectGroup>
-										<SelectLabel>Day</SelectLabel>
+										<SelectGroupLabel
+											className={selectGroupLabelClass}
+										>
+											Day
+										</SelectGroupLabel>
 										{dayOptions.map((day) => (
 											<SelectItem
+												className={selectItemClass}
 												key={day.value}
 												value={day.value}
 											>
@@ -276,7 +293,9 @@ export default function MovieCalendarEventDetailsDialog({
 								</SelectContent>
 							</Select>
 							<Select
-								items={months}
+								aria-label="Month"
+								items={monthOptions.map((month) => month.value)}
+								placeholder="Month"
 								value={selectedMonth}
 								onValueChange={(value) => {
 									setSelectedMonth(value ?? "");
@@ -294,33 +313,32 @@ export default function MovieCalendarEventDetailsDialog({
 									}
 								}}
 							>
-								<SelectTrigger className="w-full">
+								<SelectTrigger className={selectTriggerClass}>
 									<SelectValue />
 								</SelectTrigger>
-								<SelectContent>
+								<SelectContent className={selectContentClass}>
 									<SelectGroup>
-										<SelectLabel>Month</SelectLabel>
-										{months
-											.filter(
-												(monthOption) =>
-													monthOption.value !== null,
-											)
-											.map((monthOption) => (
-												<SelectItem
-													key={monthOption.value}
-													value={monthOption.value}
-												>
-													{monthOption.label}
-												</SelectItem>
-											))}
+										<SelectGroupLabel
+											className={selectGroupLabelClass}
+										>
+											Month
+										</SelectGroupLabel>
+										{monthOptions.map((monthOption) => (
+											<SelectItem
+												className={selectItemClass}
+												key={monthOption.value}
+												value={monthOption.value}
+											>
+												{monthOption.label}
+											</SelectItem>
+										))}
 									</SelectGroup>
 								</SelectContent>
 							</Select>
 							<Select
-								items={[
-									{ value: null, label: "Year" },
-									...yearOptions,
-								]}
+								aria-label="Year"
+								items={yearOptions.map((year) => year.value)}
+								placeholder="Year"
 								value={selectedYear}
 								onValueChange={(value) => {
 									setSelectedYear(value ?? "");
@@ -338,14 +356,19 @@ export default function MovieCalendarEventDetailsDialog({
 									}
 								}}
 							>
-								<SelectTrigger className="w-full">
+								<SelectTrigger className={selectTriggerClass}>
 									<SelectValue />
 								</SelectTrigger>
-								<SelectContent>
+								<SelectContent className={selectContentClass}>
 									<SelectGroup>
-										<SelectLabel>Year</SelectLabel>
+										<SelectGroupLabel
+											className={selectGroupLabelClass}
+										>
+											Year
+										</SelectGroupLabel>
 										{yearOptions.map((yearOption) => (
 											<SelectItem
+												className={selectItemClass}
 												key={yearOption.value}
 												value={yearOption.value}
 											>
