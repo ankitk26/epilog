@@ -1,8 +1,8 @@
 import { ArrowRightIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { InputGroup, Input } from "@ui-sdk/react/input";
 import { type FormEvent } from "react";
+import { Button } from "@/components/button";
 import { cn } from "@/lib/utils";
-import { Button } from "./ui/button";
 
 type Props = {
 	autoFocus?: boolean;

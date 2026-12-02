@@ -1,17 +1,17 @@
 import { SpinnerIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
-import { SubmitEvent, useEffect, useState, type ReactElement } from "react";
-import { searchTmdbMoviesAndTv } from "@/actions/search-tmdb-movies-and-tv";
-import MovieCalendarSearchResultRow from "./movie-calendar-search-result-row";
-import { Button } from "./ui/button";
 import {
 	Dialog,
+	DialogBackdrop,
 	DialogContent,
-	DialogHeader,
 	DialogTitle,
 	DialogTrigger,
-} from "./ui/dialog";
-import { Input } from "./ui/input";
+} from "@ui-sdk/react/dialog";
+import { SubmitEvent, useEffect, useState, type ReactElement } from "react";
+import { searchTmdbMoviesAndTv } from "@/actions/search-tmdb-movies-and-tv";
+import { Button } from "@/components/button";
+import { Input } from "@/components/input";
+import MovieCalendarSearchResultRow from "./movie-calendar-search-result-row";
 
 type Props = {
 	children?: ReactElement;
@@ -68,15 +68,16 @@ export default function MovieCalendarAddEventDialog({
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			{children && <DialogTrigger render={children} />}
-			<DialogContent className="flex max-h-[80dvh] flex-col gap-6 overflow-hidden sm:max-w-md">
-				<DialogHeader className="gap-2 pb-2">
+			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogContent className="flex max-h-[80dvh] flex-col gap-6 overflow-hidden rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground shadow-lift sm:max-w-md">
+				<div className="flex flex-col gap-2 pb-2">
 					<DialogTitle className="text-lg tracking-tight">
 						Add movie
 					</DialogTitle>
 					<p className="text-xs text-muted-foreground">
 						Search for a movie to add to your calendar.
 					</p>
-				</DialogHeader>
+				</div>
 				<div className="flex min-h-0 flex-1 flex-col gap-4">
 					<form
 						className="flex flex-col gap-3 sm:flex-row sm:items-center"

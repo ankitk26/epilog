@@ -27,7 +27,7 @@ Track everything you watch and read — movies, TV, anime, books, and manga — 
 ### UI
 
 - Responsive layout with a mobile bottom bar and bottom-sheet dialogs
-- ShadCN (Base UI) components styled with Tailwind CSS v4
+- ui-sdk components styled with Tailwind CSS v4
 
 ### Authentication
 
@@ -40,7 +40,7 @@ Track everything you watch and read — movies, TV, anime, books, and manga — 
 - TanStack Start (full-stack React framework)
 - TanStack Router (routing)
 - TanStack Query (server state management)
-- ShadCN (Base UI components)
+- ui-sdk (UI behaviors and components)
 - Tailwind CSS v4
 - Phosphor Icons
 - React 19

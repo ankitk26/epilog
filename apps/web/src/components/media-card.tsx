@@ -1,7 +1,7 @@
 import { CheckCircleIcon } from "@phosphor-icons/react";
 import { Image } from "@unpic/react";
 import { useState, type ReactNode } from "react";
-import { Progress } from "@/components/ui/progress";
+import { Progress } from "@/components/progress";
 import { shouldShowReleaseYear } from "@/lib/media-labels";
 import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types";

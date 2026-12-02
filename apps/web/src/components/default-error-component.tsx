@@ -1,7 +1,7 @@
 import { HouseIcon, VideoCameraSlashIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
+import { Button } from "@/components/button";
 import { defaultMediaFilters } from "@/lib/media-filters";
-import { Button } from "./ui/button";
 
 export default function DefaultErrorComponent() {
 	return (

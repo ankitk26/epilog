@@ -24,9 +24,9 @@ import {
 	Dialog,
 	DialogClose,
 } from "@/components/bottom-sheet-dialog";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/button";
+import { Input } from "@/components/input";
+import { Progress } from "@/components/progress";
 import { creatorPhrase } from "@/lib/creator-phrase";
 import {
 	getStatusIcon,
@@ -103,7 +103,7 @@ export default function MediaLogDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<BottomSheetDialogContent
 				className="h-dvh max-h-dvh w-full max-w-none rounded-none border-0 bg-background sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%-3rem)] sm:max-w-5xl sm:rounded-xl"
-				initialFocus={false}
+				initialFocus="none"
 				showCloseButton={false}
 			>
 				{body ?? (
@@ -616,7 +616,7 @@ function ReadingProgressField({
 				onFocus={onFocus}
 				placeholder={placeholder}
 				type="text"
-				value={value ?? ""}
+				value={value === undefined ? "" : String(value)}
 			/>
 		</div>
 	);
