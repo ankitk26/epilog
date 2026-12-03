@@ -22,11 +22,11 @@ export default function SearchMediaTypeTabs({ onChange, value }: Props) {
 	];
 
 	return (
-		<div className="flex flex-wrap items-center gap-2">
+		<div className="flex items-center gap-2 sm:flex-wrap">
 			{!isReady
 				? Array.from({ length: 5 }).map((_, index) => (
 						<Skeleton
-							className="h-6 w-16 rounded-2xl"
+							className="h-6 flex-1 rounded-2xl sm:w-16 sm:flex-none"
 							key={`search-tab-skeleton-${index}`}
 						/>
 					))
@@ -38,6 +38,7 @@ export default function SearchMediaTypeTabs({ onChange, value }: Props) {
 							const isActive = mediaType === option.value;
 							return (
 								<Button
+									className="flex-1 sm:flex-none"
 									key={option.value}
 									onClick={() => onChange(option.value)}
 									size="xs"
