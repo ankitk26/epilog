@@ -42,7 +42,7 @@ function BookCoverTile({
 					</div>
 				)}
 
-				<span className="absolute top-1 right-1 hidden size-4 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm group-aria-selected/tile:flex">
+				<span className="absolute top-1 right-1 hidden size-4 items-center justify-center rounded-full bg-primary text-primary-foreground group-aria-selected/tile:flex">
 					<CheckIcon className="size-2.5" weight="bold" />
 				</span>
 			</div>

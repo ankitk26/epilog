@@ -6,7 +6,7 @@ import { defaultMediaFilters } from "@/lib/media-filters";
 export default function DefaultNotFoundComponent() {
 	return (
 		<div className="flex min-h-[60vh] items-center justify-center px-4 py-8">
-			<div className="w-full max-w-xl rounded-xl bg-card p-8 shadow-lg">
+			<div className="w-full max-w-xl rounded-xl bg-card p-8">
 				<div className="mb-6 flex items-start gap-4">
 					<div className="rounded-lg bg-muted p-3 text-muted-foreground">
 						<MagnifyingGlassIcon className="size-6" />

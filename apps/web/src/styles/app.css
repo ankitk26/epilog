@@ -9,6 +9,29 @@ a {
 	text-decoration: none;
 }
 
+/* Tooltip look follows the design system (web.css only gets you partway). */
+[data-slot="tooltip-content"] {
+	border-radius: var(--radius-md);
+	font-weight: 500;
+}
+
+/* Boxed inputs draw a heavy 4px focus outline in web.css; the app's focus
+   is a thin ring, so slim it down to the border change plus a hairline. */
+:is(
+	[data-slot="date-input"],
+	[data-slot="time-input"],
+	[data-slot="password-input"],
+	[data-slot="input-group"]
+):has(:focus-visible) {
+	outline-width: 2px;
+}
+
+/* Event pills keep the browser's default focus outline; slim it to a
+   hairline so it matches the rest of the app. */
+[data-slot="day-pills-pill"]:focus-visible {
+	outline-width: 2px;
+}
+
 /* Visual system source: https://designmd.me/discover/raycast/raw */
 
 @custom-variant dark (&:is(.dark *));
@@ -68,14 +91,6 @@ a {
 	--animate-reveal-fade: reveal-fade 0.9s ease-out both;
 }
 
-/* Runtime (non-inlined) tokens so `.dark` can re-declare them */
-@theme {
-	--shadow-panel: 0 1px 2px
-		color-mix(in srgb, var(--foreground) 10%, transparent);
-	--shadow-lift: 0 4px 12px -4px
-		color-mix(in srgb, var(--foreground) 16%, transparent);
-}
-
 @keyframes reveal-up {
 	from {
 		opacity: 0;
@@ -127,6 +142,25 @@ a {
 	--sage: var(--muted-foreground);
 	--wheat: var(--border);
 	--river: var(--muted-foreground);
+
+	/* ui-sdk's web.css parts read these; map them to the app's tokens so
+	   selects, date inputs and dialogs match the design system. */
+	--ui-background: var(--background);
+	--ui-foreground: var(--foreground);
+	--ui-muted: var(--muted);
+	--ui-muted-foreground: var(--muted-foreground);
+	--ui-border: var(--border);
+	--ui-input: var(--input);
+	--ui-primary: var(--primary);
+	--ui-primary-foreground: var(--primary-foreground);
+	--ui-destructive: var(--destructive);
+	--ui-ring: var(--ring);
+	--ui-ring-border: var(--ring);
+	--ui-overlay: color-mix(in srgb, black 40%, transparent);
+	--ui-shadow: transparent;
+	--ui-radius: var(--radius);
+	--ui-font-size: 0.875rem;
+	--ui-font-sans: var(--font-sans);
 
 	--chart-1: #1d1515;
 	--chart-2: #716a6a;
@@ -198,12 +232,6 @@ a {
 	--sidebar-accent-foreground: #ffffff;
 	--sidebar-border: #1b1c1e;
 	--sidebar-ring: #9c9c9d;
-
-	--shadow-panel: 0 1px 0 0
-		color-mix(in srgb, var(--foreground) 5%, transparent) inset;
-	--shadow-lift:
-		0 1px 0 0 color-mix(in srgb, var(--foreground) 10%, transparent) inset,
-		0 0 0 1px color-mix(in srgb, var(--foreground) 6%, transparent) inset;
 }
 
 @layer base {

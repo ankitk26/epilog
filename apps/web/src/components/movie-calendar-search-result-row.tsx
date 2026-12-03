@@ -76,7 +76,7 @@ export default function MovieCalendarSearchResultRow({
 	return (
 		<button
 			type="button"
-			className="flex w-full items-start gap-3 rounded-lg bg-card p-3 text-left shadow-sm focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none fine-hover:hover:shadow-lg"
+			className="flex w-full items-start gap-3 rounded-lg bg-card p-3 text-left focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:outline-none fine-hover:hover:bg-secondary"
 			disabled={isAdding}
 			onClick={handleMovieClick}
 		>

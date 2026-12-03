@@ -69,7 +69,7 @@ export default function MovieCalendarAddEventDialog({
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			{children && <DialogTrigger render={children} />}
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
-			<DialogContent className="flex max-h-[80dvh] flex-col gap-6 overflow-hidden rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground shadow-lift sm:max-w-md">
+			<DialogContent className="flex max-h-[80dvh] flex-col gap-6 overflow-hidden rounded-xl border border-border bg-popover p-6 text-sm text-popover-foreground sm:max-w-md">
 				<div className="flex flex-col gap-2 pb-2">
 					<DialogTitle className="text-lg tracking-tight">
 						Add movie
