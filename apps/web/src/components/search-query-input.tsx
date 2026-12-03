@@ -5,14 +5,12 @@ import { Button } from "@/components/button";
 import { cn } from "@/lib/utils";
 
 type Props = {
-	autoFocus?: boolean;
 	onChange: (value: string) => void;
 	onSubmit?: () => void;
 	value: string;
 };
 
 export default function SearchQueryInput({
-	autoFocus,
 	onChange,
 	onSubmit,
 	value,
@@ -37,7 +35,7 @@ export default function SearchQueryInput({
 					className="size-4 shrink-0 text-muted-foreground"
 				/>
 				<Input
-					autoFocus={autoFocus}
+					id="search-query"
 					className="text-base placeholder:text-muted-foreground/70 md:text-sm"
 					onChange={(e) => onChange(e.target.value)}
 					placeholder="Search for a title…"

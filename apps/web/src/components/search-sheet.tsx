@@ -97,7 +97,10 @@ function SearchSheetContent({
 	return (
 		<Drawer open={isOpen} onOpenChange={handleOpenChange} side="right">
 			<DrawerBackdrop className="bg-black/40 backdrop-blur-sm" />
-			<DrawerContent className="h-dvh max-h-dvh w-full max-w-none gap-0 overflow-hidden rounded-none border-y-0 border-r-0 bg-popover p-0 text-popover-foreground sm:max-w-xl lg:max-w-2xl">
+			<DrawerContent
+				className="h-dvh max-h-dvh w-full max-w-none gap-0 overflow-hidden rounded-none border-y-0 border-r-0 bg-popover p-0 text-popover-foreground sm:max-w-xl lg:max-w-2xl"
+				initialFocus="#search-query"
+			>
 				<div className="flex h-full min-h-0 flex-col">
 					<div className="relative shrink-0 border-b border-border p-4 sm:p-6">
 						<DrawerClose
@@ -124,7 +127,6 @@ function SearchSheetContent({
 					<div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-4 sm:px-6 sm:pb-6">
 						<div className="flex flex-col gap-3">
 							<SearchQueryInput
-								autoFocus
 								onChange={setQuery}
 								onSubmit={() => setSubmittedQuery(query)}
 								value={query}
