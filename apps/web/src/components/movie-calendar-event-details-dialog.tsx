@@ -1,25 +1,21 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
-import { SpinnerIcon } from "@phosphor-icons/react";
+import { SpinnerIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { DialogTitle } from "@ui-sdk/react/dialog";
+import { DateInput } from "@ui-sdk/react/date-input";
 import {
-	Select,
-	SelectContent,
-	SelectGroup,
-	SelectGroupLabel,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@ui-sdk/react/select";
+	Dialog,
+	DialogBackdrop,
+	DialogClose,
+	DialogContent,
+	DialogTitle,
+} from "@ui-sdk/react/dialog";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { toast } from "@ui-sdk/react/toast";
 import { Image } from "@unpic/react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-	BottomSheetDialogContent,
-	Dialog,
-} from "@/components/bottom-sheet-dialog";
 import { Button } from "@/components/button";
+import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
 import MediaTypeIcon from "./media-type-icon";
@@ -39,19 +35,12 @@ function formatMediaType(type: MediaType) {
 	}
 }
 
-function parseEventDate(eventDate: string) {
-	const year = Number(eventDate.slice(0, 4));
-	const month = Number(eventDate.slice(4, 6)) - 1;
-	const day = Number(eventDate.slice(6, 8));
-	return new Date(year, month, day);
-}
-
-function formatDate(date: Date) {
+function formatDate(isoDate: string) {
 	return new Intl.DateTimeFormat("en-US", {
 		month: "short",
 		day: "numeric",
 		year: "numeric",
-	}).format(date);
+	}).format(new Date(`${isoDate}T00:00:00`));
 }
 
 function eventPhrase(type: MediaType, date: string): string {
@@ -59,94 +48,37 @@ function eventPhrase(type: MediaType, date: string): string {
 	return `${verb} on ${date}`;
 }
 
-function getDaysInMonth(year: number, month: number) {
-	return new Date(year, month, 0).getDate();
-}
+// "20261203" -> "2026-12-03", the ISO shape DateInput speaks.
+const isoEventDate = (eventDate: string) =>
+	`${eventDate.slice(0, 4)}-${eventDate.slice(4, 6)}-${eventDate.slice(6, 8)}`;
 
-const selectTriggerClass =
-	"flex h-8 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
-const selectContentClass =
-	"z-50 max-h-[var(--available-height)] min-w-[var(--anchor-width)] overflow-y-auto rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg";
-const selectItemClass =
-	"relative flex min-h-7 w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground";
-const selectGroupLabelClass =
-	"px-2 py-1.5 text-xs font-medium text-muted-foreground";
-
-const months = [
-	{ value: null, label: "Month" },
-	{ value: "1", label: "Jan" },
-	{ value: "2", label: "Feb" },
-	{ value: "3", label: "Mar" },
-	{ value: "4", label: "Apr" },
-	{ value: "5", label: "May" },
-	{ value: "6", label: "Jun" },
-	{ value: "7", label: "Jul" },
-	{ value: "8", label: "Aug" },
-	{ value: "9", label: "Sep" },
-	{ value: "10", label: "Oct" },
-	{ value: "11", label: "Nov" },
-	{ value: "12", label: "Dec" },
-];
-
-const monthOptions = months.filter(
-	(month): month is { value: string; label: string } => month.value !== null,
-);
+// A dialog that is a bottom sheet on mobile and a centered modal on sm:.
+// No height of its own: the panel grows with its content.
+const dialogContentClass =
+	"top-auto right-0 bottom-0 left-0 m-0 flex translate-x-0 translate-y-0 flex-col rounded-none border border-b-0 border-border sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl";
 
 export default function MovieCalendarEventDetailsDialog({
 	event,
 	open,
 	onOpenChange,
 }: Props) {
-	const [selectedDay, setSelectedDay] = useState<string>("");
-	const [selectedMonth, setSelectedMonth] = useState<string>("");
-	const [selectedYear, setSelectedYear] = useState<string>("");
-	const titleRef = useRef<HTMLHeadingElement>(null);
+	const [date, setDate] = useState<string | null>(null);
+	const contentRef = useRef<HTMLDivElement>(null);
 
 	const eventDate = useMemo(
-		() => (event ? parseEventDate(event.eventDate) : undefined),
+		() => (event ? isoEventDate(event.eventDate) : null),
 		[event],
 	);
 
 	useEffect(() => {
-		if (!event) {
-			setSelectedDay("");
-			setSelectedMonth("");
-			setSelectedYear("");
-			return;
+		if (open) {
+			setDate(eventDate);
 		}
-
-		const parsedDate = parseEventDate(event.eventDate);
-		setSelectedDay(parsedDate.getDate().toString());
-		setSelectedMonth((parsedDate.getMonth() + 1).toString());
-		setSelectedYear(parsedDate.getFullYear().toString());
-	}, [event]);
-
-	const currentYear = new Date().getFullYear();
-	const yearOptions = Array.from(
-		{ length: currentYear - 2000 + 1 },
-		(_, index) => ({
-			value: (currentYear - index).toString(),
-			label: (currentYear - index).toString(),
-		}),
-	);
-	const selectedMonthNumber = Number(selectedMonth || "1");
-	const selectedYearNumber = Number(selectedYear || currentYear);
-	const dayOptions = Array.from(
-		{
-			length: getDaysInMonth(selectedYearNumber, selectedMonthNumber),
-		},
-		(_, index) => {
-			const day = (index + 1).toString();
-			return {
-				value: day,
-				label: day.padStart(2, "0"),
-			};
-		},
-	);
+	}, [open, eventDate]);
 
 	const updateEventDateMutation = useMutation({
 		mutationFn: useConvexMutation(api.movieEvents.updateEventDate),
-		onSuccess: (response: string) => {
+		onSuccess: (response) => {
 			if (response === "Already added") {
 				toast.error("Movie already added for that day");
 				return;
@@ -181,46 +113,61 @@ export default function MovieCalendarEventDetailsDialog({
 	const formattedEventDate = eventDate
 		? eventPhrase(mediaType, formatDate(eventDate))
 		: "";
+	const hasDateChanged = date !== null && date !== eventDate;
 
-	const hasDateChanged =
-		!!selectedDay &&
-		!!selectedMonth &&
-		!!selectedYear &&
-		`${selectedYear}${selectedMonth.padStart(2, "0")}${selectedDay.padStart(2, "0")}` !==
-			event.eventDate;
+	const updateDate = () => {
+		if (isLoading || !hasDateChanged || !date) {
+			return;
+		}
+
+		updateEventDateMutation.mutate({
+			movieEventId: event.movieEventId,
+			eventDate: date.replaceAll("-", ""),
+		});
+	};
 
 	return (
-		<Dialog
-			open={open}
-			onOpenChange={(nextOpen) => {
-				onOpenChange(nextOpen);
-				if (nextOpen) {
-					const parsedDate = parseEventDate(event.eventDate);
-					setSelectedDay(parsedDate.getDate().toString());
-					setSelectedMonth((parsedDate.getMonth() + 1).toString());
-					setSelectedYear(parsedDate.getFullYear().toString());
+		<Dialog open={open} onOpenChange={onOpenChange}>
+			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogContent
+				className={cn(dialogContentClass, "gap-6 p-6")}
+				initialFocus={() =>
+					contentRef.current?.querySelector(
+						'input[data-slot="date-input-segment"]',
+					)
 				}
-			}}
-		>
-			<BottomSheetDialogContent
-				className="p-6 sm:p-6"
-				initialFocus={() => titleRef.current}
-				showCloseButton
+				ref={contentRef}
+				style={{
+					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+				}}
 			>
-				<div className="relative z-10 flex-shrink-0">
-					<DialogTitle
-						ref={titleRef}
-						className="text-xl leading-tight font-normal tracking-tight text-foreground"
-						tabIndex={-1}
+				<form
+					className="contents"
+					onSubmit={(formEvent) => {
+						formEvent.preventDefault();
+						updateDate();
+					}}
+				>
+					<DialogClose
+						aria-label="Close"
+						className="absolute top-4 right-4 z-20"
+						render={
+							<Button
+								className="bg-secondary"
+								size="icon-sm"
+								variant="ghost"
+							/>
+						}
 					>
+						<XIcon aria-hidden="true" />
+					</DialogClose>
+
+					<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
 						{event.name || "Untitled"}
 					</DialogTitle>
-				</div>
 
-				<div className="relative z-10 flex flex-col gap-6 overflow-y-auto">
-					{/* Media summary */}
 					<div className="flex gap-4">
-						<div className="aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-lg bg-secondary shadow-sm sm:w-20">
+						<div className="aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-20">
 							{event.image ? (
 								<Image
 									alt={event.name || "Media poster"}
@@ -255,133 +202,18 @@ export default function MovieCalendarEventDetailsDialog({
 						</div>
 					</div>
 
-					{/* Date watched field */}
-					<div className="space-y-3">
-						<label className="section-label block">
+					<Field>
+						<FieldLabel className="section-label">
 							Date watched
-						</label>
-						<div className="grid grid-cols-3 gap-2">
-							<Select
-								aria-label="Day"
-								items={dayOptions.map((day) => day.value)}
-								placeholder="Day"
-								value={selectedDay}
-								onValueChange={(value) =>
-									setSelectedDay(value ?? "")
-								}
-							>
-								<SelectTrigger className={selectTriggerClass}>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent className={selectContentClass}>
-									<SelectGroup>
-										<SelectGroupLabel
-											className={selectGroupLabelClass}
-										>
-											Day
-										</SelectGroupLabel>
-										{dayOptions.map((day) => (
-											<SelectItem
-												className={selectItemClass}
-												key={day.value}
-												value={day.value}
-											>
-												{day.label}
-											</SelectItem>
-										))}
-									</SelectGroup>
-								</SelectContent>
-							</Select>
-							<Select
-								aria-label="Month"
-								items={monthOptions.map((month) => month.value)}
-								placeholder="Month"
-								value={selectedMonth}
-								onValueChange={(value) => {
-									setSelectedMonth(value ?? "");
-									const daysInTargetMonth = getDaysInMonth(
-										selectedYearNumber,
-										Number(value ?? "1"),
-									);
+						</FieldLabel>
+						<DateInput
+							className="w-full text-sm"
+							locale="en-GB"
+							value={date}
+							onValueChange={setDate}
+						/>
+					</Field>
 
-									if (
-										Number(selectedDay) > daysInTargetMonth
-									) {
-										setSelectedDay(
-											daysInTargetMonth.toString(),
-										);
-									}
-								}}
-							>
-								<SelectTrigger className={selectTriggerClass}>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent className={selectContentClass}>
-									<SelectGroup>
-										<SelectGroupLabel
-											className={selectGroupLabelClass}
-										>
-											Month
-										</SelectGroupLabel>
-										{monthOptions.map((monthOption) => (
-											<SelectItem
-												className={selectItemClass}
-												key={monthOption.value}
-												value={monthOption.value}
-											>
-												{monthOption.label}
-											</SelectItem>
-										))}
-									</SelectGroup>
-								</SelectContent>
-							</Select>
-							<Select
-								aria-label="Year"
-								items={yearOptions.map((year) => year.value)}
-								placeholder="Year"
-								value={selectedYear}
-								onValueChange={(value) => {
-									setSelectedYear(value ?? "");
-									const daysInTargetMonth = getDaysInMonth(
-										Number(value ?? currentYear.toString()),
-										selectedMonthNumber,
-									);
-
-									if (
-										Number(selectedDay) > daysInTargetMonth
-									) {
-										setSelectedDay(
-											daysInTargetMonth.toString(),
-										);
-									}
-								}}
-							>
-								<SelectTrigger className={selectTriggerClass}>
-									<SelectValue />
-								</SelectTrigger>
-								<SelectContent className={selectContentClass}>
-									<SelectGroup>
-										<SelectGroupLabel
-											className={selectGroupLabelClass}
-										>
-											Year
-										</SelectGroupLabel>
-										{yearOptions.map((yearOption) => (
-											<SelectItem
-												className={selectItemClass}
-												key={yearOption.value}
-												value={yearOption.value}
-											>
-												{yearOption.label}
-											</SelectItem>
-										))}
-									</SelectGroup>
-								</SelectContent>
-							</Select>
-						</div>
-					</div>
-
-					{/* Footer actions */}
 					<div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
 						<Button
 							disabled={isLoading}
@@ -390,6 +222,7 @@ export default function MovieCalendarEventDetailsDialog({
 									movieEventId: event.movieEventId,
 								})
 							}
+							type="button"
 							variant="destructive"
 						>
 							{deleteEventMutation.isPending ? (
@@ -403,26 +236,14 @@ export default function MovieCalendarEventDetailsDialog({
 							<Button
 								disabled={isLoading}
 								onClick={() => onOpenChange(false)}
+								type="button"
 								variant="outline"
 							>
 								Cancel
 							</Button>
 							<Button
 								disabled={isLoading || !hasDateChanged}
-								onClick={() => {
-									if (
-										!selectedDay ||
-										!selectedMonth ||
-										!selectedYear
-									) {
-										return;
-									}
-
-									updateEventDateMutation.mutate({
-										movieEventId: event.movieEventId,
-										eventDate: `${selectedYear}${selectedMonth.padStart(2, "0")}${selectedDay.padStart(2, "0")}`,
-									});
-								}}
+								type="submit"
 							>
 								{updateEventDateMutation.isPending ? (
 									<SpinnerIcon className="size-4 animate-spin" />
@@ -432,8 +253,8 @@ export default function MovieCalendarEventDetailsDialog({
 							</Button>
 						</div>
 					</div>
-				</div>
-			</BottomSheetDialogContent>
+				</form>
+			</DialogContent>
 		</Dialog>
 	);
 }

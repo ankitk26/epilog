@@ -29,7 +29,7 @@ function BottomSheetDialogContent({
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
 			<DialogContent
 				className={cn(
-					"safe-area-bottom top-auto right-0 bottom-0 left-0 m-0 flex max-h-[85dvh] max-w-full translate-x-0 translate-y-0 flex-col overflow-hidden rounded-none border border-b-0 border-border p-0 shadow-lg sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2",
+					"safe-area-bottom top-auto right-0 bottom-0 left-0 m-0 flex translate-x-0 translate-y-0 flex-col rounded-none border border-b-0 border-border p-0 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
 					className,
 				)}
 				{...props}

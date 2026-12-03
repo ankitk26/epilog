@@ -1,33 +1,50 @@
 import { useState } from "react";
+import { CalendarGridDay } from "@/components/calendar-grid-parts";
+import { DayPill, DayPills } from "@/components/day-pills-parts";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
-import MovieCalendarEventChip from "./movie-calendar-event-chip";
 import MovieCalendarEventDetailsDialog from "./movie-calendar-event-details-dialog";
 
+const months = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+];
+
 type Props = {
-	label: number;
-	day: number;
-	month: number;
-	year: number;
+	col: number;
+	dateKey: string;
+	events?: CalendarMovieEvent[];
 	isCurrentMonth?: boolean;
 	isSelected?: boolean;
-	onSelect?: () => void;
-	onAddMovie?: () => void;
-	events?: CalendarMovieEvent[];
+	label: number;
+	month: number;
+	onActivate: (dateKey: string) => void;
+	row: number;
+	year: number;
 };
 
 export default function MovieCalendarDayCell({
-	label,
-	day,
-	month,
-	year,
+	col,
+	dateKey,
+	events = [],
 	isCurrentMonth = false,
 	isSelected = false,
-	onSelect,
-	onAddMovie,
-	events = [],
+	label,
+	month,
+	onActivate,
+	row,
+	year,
 }: Props) {
 	const [selectedEvent, setSelectedEvent] =
 		useState<CalendarMovieEvent | null>(null);
@@ -38,8 +55,6 @@ export default function MovieCalendarDayCell({
 		"calendar-event",
 	);
 
-	const isMobile = useIsMobile();
-
 	const today = new Date();
 
 	const currentMonth = today.getMonth();
@@ -47,33 +62,21 @@ export default function MovieCalendarDayCell({
 	const currentYear = today.getFullYear();
 
 	const isDayToday =
-		currentDay === day && currentMonth === month && currentYear === year;
+		currentDay === label && currentMonth === month && currentYear === year;
 	const isCurrentDayCell = isDayToday && isCurrentMonth;
 
-	const handleDayClick = () => {
-		// On mobile: select the day to show events below (and highlight the cell)
-		// On desktop: only open add movie dialog (no cell highlight)
-		if (!isMobile) {
-			onAddMovie?.();
-		} else {
-			onSelect?.();
-		}
-	};
-
-	const handleEventChipClick = (
-		e: React.MouseEvent,
-		event: CalendarMovieEvent,
-	) => {
-		e.stopPropagation();
-		setSelectedEvent(event);
-	};
+	const ariaLabel =
+		`${months[month]} ${label}, ${year}` +
+		(events.length > 0
+			? `, ${events.length} ${events.length === 1 ? "event" : "events"}`
+			: "");
 
 	return (
 		<>
-			<div
-				onClick={handleDayClick}
+			<CalendarGridDay
+				aria-label={ariaLabel}
 				className={cn(
-					"col-span-1 flex min-h-14 w-full cursor-pointer flex-col gap-1 rounded-xl bg-card/70 p-1 text-left text-xs shadow-none sm:min-h-20 sm:gap-2 sm:p-2 sm:text-xs lg:min-h-24 lg:p-3 fine-hover:hover:border-border",
+					"col-span-1 flex min-h-14 w-full cursor-pointer flex-col gap-1 rounded-xl bg-card/70 p-1 text-left text-xs focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none focus-visible:ring-inset sm:min-h-20 sm:gap-2 sm:p-2 sm:text-xs lg:min-h-24 lg:p-3 fine-hover:hover:border-border",
 					isCurrentMonth ? "" : "text-muted-foreground",
 					isCurrentDayCell
 						? "bg-primary/10 font-medium text-foreground ring-1 ring-primary/60"
@@ -82,6 +85,10 @@ export default function MovieCalendarDayCell({
 						? "ring-2 ring-primary ring-inset"
 						: "",
 				)}
+				col={col}
+				dateKey={dateKey}
+				onClick={() => onActivate(dateKey)}
+				row={row}
 			>
 				<div className="flex items-center justify-between gap-1 sm:gap-2">
 					<span>{label}</span>
@@ -105,18 +112,25 @@ export default function MovieCalendarDayCell({
 					)}
 				</div>
 
-				{/* Desktop/Tablet: Show event name chips */}
-				<div className="hidden flex-col gap-1 sm:flex sm:gap-1">
+				{/* Desktop/Tablet: Show event name pills */}
+				<DayPills
+					aria-label={`Events on ${months[month]} ${label}`}
+					className="hidden flex-col gap-1 sm:flex sm:gap-1"
+				>
 					{events.map((event) => (
-						<MovieCalendarEventChip
+						<DayPill
+							className={cn(
+								"truncate rounded-full bg-primary px-1 py-1 text-left text-xs leading-tight text-primary-foreground sm:px-2 sm:py-1 sm:text-xs fine-hover:hover:border-border",
+							)}
 							key={event.movieEventId}
-							event={event}
-							isCurrentDayCell={isCurrentDayCell}
 							onClick={(e) => handleEventChipClick(e, event)}
-						/>
+							pillKey={event.movieEventId}
+						>
+							{event.name}
+						</DayPill>
 					))}
-				</div>
-			</div>
+				</DayPills>
+			</CalendarGridDay>
 			<MovieCalendarEventDetailsDialog
 				event={selectedEvent}
 				open={selectedEvent !== null}
@@ -128,4 +142,12 @@ export default function MovieCalendarDayCell({
 			/>
 		</>
 	);
+
+	function handleEventChipClick(
+		e: React.MouseEvent,
+		event: CalendarMovieEvent,
+	) {
+		e.stopPropagation();
+		setSelectedEvent(event);
+	}
 }

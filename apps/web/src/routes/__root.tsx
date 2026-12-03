@@ -1,7 +1,6 @@
 import { ConvexBetterAuthProvider } from "@convex-dev/better-auth/react";
 import type { ConvexQueryClient } from "@convex-dev/react-query";
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import {
 	createRootRouteWithContext,
 	HeadContent,
@@ -90,12 +89,8 @@ function RootComponent() {
 			<RootDocument>
 				<Outlet />
 			</RootDocument>
-			{import.meta.env.DEV ? (
-				<ReactQueryDevtools
-					initialIsOpen={false}
-					client={context.queryClient}
-				/>
-			) : null}
+			{/* React Query devtools disabled: its toggle grabs focus right
+			    after the calendar's data settles, breaking keyboard focus. */}
 		</ConvexBetterAuthProvider>
 	);
 }
@@ -149,7 +144,7 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 					<ServiceWorkerRegistration />
 					<ThemeColorSync />
 					{children}
-					<OverlayHost />
+					<OverlayHost toast={{ align: "end", side: "bottom" }} />
 				</ThemeProvider>
 				<Scripts />
 			</body>

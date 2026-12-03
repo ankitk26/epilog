@@ -3,8 +3,12 @@ import { api } from "@convex/_generated/api";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/button";
+import {
+	CalendarGrid,
+	CalendarGridRow,
+} from "@/components/calendar-grid-parts";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
@@ -51,6 +55,10 @@ export default function MovieCalendarMonthGrid() {
 		month: number;
 		year: number;
 	} | null>(null);
+	// The date a month jump should focus once the new view renders.
+	const [pendingFocusDate, setPendingFocusDate] = useState<string | null>(
+		null,
+	);
 
 	useDialogHistory(
 		!!addMovieDate,
@@ -132,6 +140,172 @@ export default function MovieCalendarMonthGrid() {
 			.toString()
 			.padStart(2, "0")}${day.toString().padStart(2, "0")}`;
 
+	const shiftDateKey = (dateKey: string, days: number) => {
+		const date = new Date(
+			Number(dateKey.slice(0, 4)),
+			Number(dateKey.slice(4, 6)) - 1,
+			Number(dateKey.slice(6, 8)),
+		);
+		date.setDate(date.getDate() + days);
+		return getEventDateKey(
+			date.getFullYear(),
+			date.getMonth(),
+			date.getDate(),
+		);
+	};
+
+	// A grid cell for every square of the month view: leading and trailing
+	// days of the neighbouring months fill the edges.
+	const cells: Array<{
+		col: number;
+		dateKey: string;
+		day: number;
+		isCurrentMonth: boolean;
+		month: number;
+		year: number;
+	}> = [];
+
+	for (let index = 0; index < currentMonthFirstDayWeekDay; index++) {
+		const day =
+			totalDaysInPreviousMonth + index - currentMonthFirstDayWeekDay + 1;
+		const month = selectedMonth === 0 ? 11 : selectedMonth - 1;
+		const year = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+
+		cells.push({
+			col: 0,
+			dateKey: getEventDateKey(year, month, day),
+			day,
+			isCurrentMonth: false,
+			month,
+			year,
+		});
+	}
+
+	for (let day = 1; day <= totalDaysInCurrentMonth; day++) {
+		cells.push({
+			col: 0,
+			dateKey: getEventDateKey(selectedYear, selectedMonth, day),
+			day,
+			isCurrentMonth: true,
+			month: selectedMonth,
+			year: selectedYear,
+		});
+	}
+
+	for (let day = 1; day <= 6 - currentMonthLastDayWeekDay; day++) {
+		const month = selectedMonth === 11 ? 0 : selectedMonth + 1;
+		const year = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
+
+		cells.push({
+			col: 0,
+			dateKey: getEventDateKey(year, month, day),
+			day,
+			isCurrentMonth: false,
+			month,
+			year,
+		});
+	}
+
+	const weekRows: Array<Array<(typeof cells)[number] & { col: number }>> = [];
+	for (let index = 0; index < cells.length; index += 7) {
+		weekRows.push(
+			cells.slice(index, index + 7).map((cell, col) => ({
+				...cell,
+				col,
+			})),
+		);
+	}
+
+	// Tabbing into the grid starts the navigation on today's cell.
+	const todayKey = getEventDateKey(
+		today.getFullYear(),
+		today.getMonth(),
+		today.getDate(),
+	);
+	let initialCell: { row: number; col: number } | null = null;
+	weekRows.forEach((week, row) => {
+		for (const cell of week) {
+			if (cell.dateKey === todayKey) {
+				initialCell = { row, col: cell.col };
+			}
+		}
+	});
+
+	// On load, put the keyboard on today's cell — the arrows start there.
+	// The data settling remounts the grid once and drops focus, so hold it
+	// until it has stuck for a beat. Any input from the person cancels it.
+	useEffect(() => {
+		let frame = 0;
+		let cancelled = false;
+		let steady = 0;
+		const start = performance.now();
+		const onInteract = () => {
+			cancelled = true;
+		};
+		const options = { capture: true } as const;
+		window.addEventListener("keydown", onInteract, options);
+		window.addEventListener("pointerdown", onInteract, options);
+		const stop = () => {
+			window.removeEventListener("keydown", onInteract, options);
+			window.removeEventListener("pointerdown", onInteract, options);
+		};
+		const tick = () => {
+			if (cancelled || performance.now() - start > 10_000) {
+				stop();
+				return;
+			}
+			const todayCell = document.querySelector<HTMLElement>(
+				`[data-calendar-grid] [data-date="${todayKey}"]`,
+			);
+			if (!todayCell) {
+				frame = requestAnimationFrame(tick);
+				return;
+			}
+			if (document.activeElement === todayCell) {
+				steady += 1;
+				if (steady > 30) {
+					stop();
+					return;
+				}
+			} else {
+				steady = 0;
+				todayCell.focus();
+			}
+			frame = requestAnimationFrame(tick);
+		};
+		frame = requestAnimationFrame(tick);
+		return () => {
+			cancelAnimationFrame(frame);
+			stop();
+		};
+	}, []);
+
+	const handleLeaveMonth = (direction: 1 | -1, dateKey: string) => {
+		const targetKey = shiftDateKey(dateKey, direction);
+		const targetDate = new Date(
+			Number(targetKey.slice(0, 4)),
+			Number(targetKey.slice(4, 6)) - 1,
+			Number(targetKey.slice(6, 8)),
+		);
+
+		setSelectedMonth(targetDate.getMonth());
+		setSelectedYear(targetDate.getFullYear());
+		setPendingFocusDate(targetKey);
+	};
+
+	const handleDayActivate = (dateKey: string) => {
+		const cell = cells.find((candidate) => candidate.dateKey === dateKey);
+		if (!cell) return;
+
+		// On mobile: select the day to show events below (and highlight the cell)
+		// On desktop: only open add movie dialog (no cell highlight)
+		if (isMobile) {
+			handleSelectDate(cell.day, cell.month, cell.year);
+		} else {
+			handleAddMovie(cell.day, cell.month, cell.year);
+		}
+	};
+
 	const getSelectedDateEvents = (): CalendarMovieEvent[] => {
 		if (!selectedDate) return [];
 		return (
@@ -194,144 +368,64 @@ export default function MovieCalendarMonthGrid() {
 				</h1>
 			</div>
 
-			<div className="h-full rounded-xl bg-card/40 p-2 shadow-sm sm:p-3">
-				<div className="grid grid-cols-7 gap-1 sm:gap-2">
-					{weekDays.map((weekDay) => (
-						<span
-							key={weekDay}
-							className="col-span-1 mb-2 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase sm:mb-3"
+			<div className="h-full rounded-xl bg-card/40 p-2 sm:p-3">
+				<CalendarGrid
+					aria-label={`${months[selectedMonth]} ${selectedYear} calendar`}
+					className="grid grid-cols-7 gap-1 sm:gap-2"
+					data-calendar-grid=""
+					dateAt={(cell) =>
+						weekRows[cell.row]?.[cell.col]?.dateKey ?? null
+					}
+					initialCell={initialCell}
+					key={`${selectedYear}-${selectedMonth}`}
+					onDayActivate={handleDayActivate}
+					onLeaveMonth={handleLeaveMonth}
+					pendingFocusDate={pendingFocusDate}
+					rows={weekRows.length}
+				>
+					<CalendarGridRow className="contents">
+						{weekDays.map((weekDay) => (
+							<span
+								className="col-span-1 mb-2 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase sm:mb-3"
+								key={weekDay}
+								role="columnheader"
+							>
+								{weekDay}
+							</span>
+						))}
+					</CalendarGridRow>
+
+					{weekRows.map((week, row) => (
+						<CalendarGridRow
+							className="contents"
+							key={`week-${row}`}
 						>
-							{weekDay}
-						</span>
+							{week.map((cell) => (
+								<MovieCalendarDayCell
+									col={cell.col}
+									dateKey={cell.dateKey}
+									events={
+										movieCalendarEventsByDate.get(
+											cell.dateKey,
+										) ?? []
+									}
+									isCurrentMonth={cell.isCurrentMonth}
+									isSelected={isDateSelected(
+										cell.day,
+										cell.month,
+										cell.year,
+									)}
+									key={cell.dateKey}
+									label={cell.day}
+									month={cell.month}
+									onActivate={handleDayActivate}
+									row={row}
+									year={cell.year}
+								/>
+							))}
+						</CalendarGridRow>
 					))}
-
-					{/*Fill previous month days*/}
-					{Array.from({ length: currentMonthFirstDayWeekDay }).map(
-						(_, index) => {
-							const day =
-								totalDaysInPreviousMonth +
-								index -
-								currentMonthFirstDayWeekDay +
-								1;
-							const month =
-								selectedMonth === 0 ? 11 : selectedMonth - 1;
-							const year =
-								selectedMonth === 0
-									? selectedYear - 1
-									: selectedYear;
-
-							return (
-								<MovieCalendarDayCell
-									key={`${index + 1}_${selectedMonth - 1}_${selectedYear}`}
-									label={day}
-									day={day}
-									month={month}
-									year={year}
-									isSelected={isDateSelected(
-										day,
-										month,
-										year,
-									)}
-									onSelect={() =>
-										handleSelectDate(day, month, year)
-									}
-									onAddMovie={() =>
-										handleAddMovie(day, month, year)
-									}
-									events={
-										movieCalendarEventsByDate.get(
-											getEventDateKey(year, month, day),
-										) ?? []
-									}
-								/>
-							);
-						},
-					)}
-
-					{/*Fill current month days*/}
-					{Array.from({ length: totalDaysInCurrentMonth }).map(
-						(_, index) => {
-							const day = index + 1;
-							return (
-								<MovieCalendarDayCell
-									key={`${index + 1}_${selectedMonth}_${selectedYear}`}
-									label={day}
-									day={day}
-									month={selectedMonth}
-									year={selectedYear}
-									isCurrentMonth
-									isSelected={isDateSelected(
-										day,
-										selectedMonth,
-										selectedYear,
-									)}
-									onSelect={() =>
-										handleSelectDate(
-											day,
-											selectedMonth,
-											selectedYear,
-										)
-									}
-									onAddMovie={() =>
-										handleAddMovie(
-											day,
-											selectedMonth,
-											selectedYear,
-										)
-									}
-									events={
-										movieCalendarEventsByDate.get(
-											getEventDateKey(
-												selectedYear,
-												selectedMonth,
-												day,
-											),
-										) ?? []
-									}
-								/>
-							);
-						},
-					)}
-
-					{/*Fill next month's days*/}
-					{Array.from({ length: 6 - currentMonthLastDayWeekDay }).map(
-						(_, index) => {
-							const day = index + 1;
-							const month =
-								selectedMonth === 11 ? 0 : selectedMonth + 1;
-							const year =
-								selectedMonth === 11
-									? selectedYear + 1
-									: selectedYear;
-
-							return (
-								<MovieCalendarDayCell
-									key={`${index + 1}_${selectedMonth + 1}_${selectedYear}`}
-									label={day}
-									day={day}
-									month={month}
-									year={year}
-									isSelected={isDateSelected(
-										day,
-										month,
-										year,
-									)}
-									onSelect={() =>
-										handleSelectDate(day, month, year)
-									}
-									onAddMovie={() =>
-										handleAddMovie(day, month, year)
-									}
-									events={
-										movieCalendarEventsByDate.get(
-											getEventDateKey(year, month, day),
-										) ?? []
-									}
-								/>
-							);
-						},
-					)}
-				</div>
+				</CalendarGrid>
 
 				{/* Mobile Events List - Shows below calendar on mobile screens */}
 				<MovieCalendarMobileDayEventsList

@@ -67,7 +67,6 @@ export default function MediaViewToolbar() {
 											: "text-muted-foreground hover:text-foreground",
 									)}
 									onClick={() => setView(option.value)}
-									title={option.label}
 									variant={isActive ? "default" : "outline"}
 									size="icon"
 								>

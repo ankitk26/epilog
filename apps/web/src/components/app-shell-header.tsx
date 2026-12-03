@@ -125,7 +125,7 @@ export default function AppShellHeader() {
 								</Button>
 							}
 						/>
-						<TooltipContent className="rounded-lg">
+						<TooltipContent>
 							Search library ({formatForDisplay("Mod+K")})
 						</TooltipContent>
 					</Tooltip>
@@ -149,7 +149,7 @@ export default function AppShellHeader() {
 									size="icon"
 									variant="outline"
 								>
-									<Avatar className="p-0 shadow-sm after:border-0">
+									<Avatar className="p-0 after:border-0">
 										<AvatarImage
 											alt={data?.user.name}
 											src={data?.user.image ?? ""}
@@ -163,7 +163,7 @@ export default function AppShellHeader() {
 						/>
 						<MenuContent
 							align="end"
-							className="z-50 w-52 min-w-32 overflow-hidden rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-lg"
+							className="z-50 w-52 min-w-32 overflow-hidden rounded-lg border border-border bg-popover p-1 text-popover-foreground"
 						>
 							<div className="px-3 py-2">
 								<p className="text-sm font-medium text-foreground">
@@ -175,7 +175,7 @@ export default function AppShellHeader() {
 							</div>
 							<MenuSeparator className="-mx-1 my-1 h-px bg-muted" />
 							<MenuItem
-								className="flex min-h-7 cursor-default items-center gap-2 rounded-sm px-2 py-2 text-xs outline-hidden select-none focus:bg-accent focus:text-accent-foreground"
+								className="flex min-h-7 cursor-default items-center gap-2 rounded-sm px-2 py-2 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
 								value="settings"
 							>
 								<GearIcon
@@ -185,7 +185,7 @@ export default function AppShellHeader() {
 								Settings
 							</MenuItem>
 							<MenuItem
-								className="flex min-h-7 cursor-default items-center gap-2 rounded-sm px-2 py-2 text-xs outline-hidden select-none focus:bg-accent focus:text-accent-foreground"
+								className="flex min-h-7 cursor-default items-center gap-2 rounded-sm px-2 py-2 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
 								value="logout"
 							>
 								<SignOutIcon
