@@ -28,7 +28,7 @@ function Home() {
 				}
 			>
 				<div className="animate-reveal-fade space-y-4">
-					<div className="flex items-center justify-between gap-4">
+					<div className="flex flex-row-reverse items-center justify-between gap-4 sm:flex-row">
 						<MediaStatusFilter />
 						<MediaViewToolbar />
 					</div>

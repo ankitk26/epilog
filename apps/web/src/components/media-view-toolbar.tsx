@@ -52,7 +52,7 @@ export default function MediaViewToolbar() {
 	}
 
 	return (
-		<div className="ml-auto flex shrink-0 items-center gap-1">
+		<div className="flex shrink-0 items-center gap-1 sm:ml-auto">
 			{visibleOptions.map((option) => {
 				const Icon = option.icon;
 				const isActive = view === option.value;

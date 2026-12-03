@@ -35,7 +35,7 @@ import {
 } from "@/lib/media-labels";
 import { cn } from "@/lib/utils";
 import type { LogStatus, MediaType } from "@/types";
-import { shelfStatusesByMediaType } from "@/types";
+import { statusOrderByMediaType } from "@/types";
 
 export type MediaLogDialogMedia = {
 	creator?: string | null;
@@ -548,7 +548,7 @@ function MediaLogStatusList({
 				}
 			}}
 		>
-			{shelfStatusesByMediaType[mediaType].map((status, index) => {
+			{statusOrderByMediaType[mediaType].map((status, index) => {
 				const StatusIcon = getStatusIcon(status);
 
 				return (

@@ -5,7 +5,7 @@ export type FilterMediaView = (typeof filterMediaViews)[number];
 
 export {
 	mediaTypes,
-	shelfStatusesByMediaType,
+	statusOrderByMediaType,
 	statusesByMediaType,
 	validStatusesByMediaType,
 } from "../lib/media-statuses";

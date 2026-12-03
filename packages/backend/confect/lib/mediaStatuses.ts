@@ -43,8 +43,7 @@ export const statusesByMediaType = {
 	manga: statusesForType("manga"),
 } satisfies Record<MediaType, LogStatus[]>;
 
-// Shelf-only order: follow the natural movement through a library.
-export const shelfStatusesByMediaType = {
+export const statusOrderByMediaType = {
 	book: ["interested", "tbr", "reading", "paused", "finished", "dnf"],
 	manga: ["tbr", "reading", "paused", "finished", "dnf"],
 	movie: ["watchlist", "watching", "paused", "watched"],
