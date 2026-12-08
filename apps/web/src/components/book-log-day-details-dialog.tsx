@@ -1,4 +1,8 @@
-import { XIcon } from "@phosphor-icons/react";
+import { useConvexMutation } from "@convex-dev/react-query";
+import { api } from "@convex/_generated/api";
+import type { Id } from "@convex/_generated/dataModel";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { useMutation } from "@tanstack/react-query";
 import {
 	Dialog,
 	DialogBackdrop,
@@ -7,14 +11,18 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { toast } from "@ui-sdk/react/toast";
 import { Image } from "@unpic/react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
+import { Input } from "@/components/input";
 import { cn } from "@/lib/utils";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
 type Props = {
 	dateKey: string | null;
 	entries: ReadingLogEntry[];
+	onAddBook?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
@@ -33,16 +41,83 @@ const formatDate = (dateKey: string) =>
 	);
 
 // A dialog that is a bottom sheet on mobile and a centered modal on sm:.
-// No height of its own: the panel grows with its content.
+// No height of its own: the panel grows with its content. The bottom
+// border returns on sm: so the centered panel keeps a uniform border.
 const dialogContentClass =
-	"top-auto right-0 bottom-0 left-0 m-0 flex translate-x-0 translate-y-0 flex-col rounded-none border border-b-0 border-border sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl";
+	"top-auto right-0 bottom-0 left-0 m-0 flex translate-x-0 translate-y-0 flex-col rounded-none border border-b-0 border-border sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border-b";
+
+const parsePagesValue = (value: string): number | null => {
+	const digits = value.replace(/\D/g, "");
+	if (digits === "") {
+		return null;
+	}
+	return parseInt(digits, 10);
+};
 
 export default function BookLogDayDetailsDialog({
 	dateKey,
 	entries,
+	onAddBook,
 	open,
 	onOpenChange,
 }: Props) {
+	const [editingId, setEditingId] = useState<Id<"readingLogs"> | null>(null);
+	const [draftPages, setDraftPages] = useState("");
+	// Escape discards the draft, but the unmounting input still fires blur
+	// right after — the flag stops that blur from committing the edit.
+	const cancelEditRef = useRef(false);
+
+	const updatePagesMutation = useMutation({
+		mutationFn: useConvexMutation(api.readingLogs.updatePages),
+		onError: () => {
+			toast.error("Something went wrong!");
+		},
+	});
+
+	const cancelEdit = () => {
+		cancelEditRef.current = true;
+		setEditingId(null);
+		setDraftPages("");
+	};
+
+	const commitPages = (entry: ReadingLogEntry) => {
+		if (cancelEditRef.current) {
+			cancelEditRef.current = false;
+			return;
+		}
+
+		const parsed = parsePagesValue(draftPages);
+		setEditingId(null);
+		setDraftPages("");
+
+		if (parsed === null || parsed === entry.pages) {
+			return;
+		}
+
+		updatePagesMutation.mutate({
+			readingLogId: entry.readingLogId,
+			pages: parsed,
+		});
+	};
+
+	const startEdit = (entry: ReadingLogEntry) => {
+		setEditingId(entry.readingLogId);
+		setDraftPages(String(entry.pages));
+	};
+
+	const handleOpenChange = (nextOpen: boolean) => {
+		if (!nextOpen) {
+			cancelEdit();
+		}
+		onOpenChange(nextOpen);
+	};
+
+	useEffect(() => {
+		if (open) {
+			cancelEditRef.current = false;
+		}
+	}, [open]);
+
 	if (!dateKey) {
 		return null;
 	}
@@ -50,7 +125,7 @@ export default function BookLogDayDetailsDialog({
 	const totalPages = entries.reduce((sum, entry) => sum + entry.pages, 0);
 
 	return (
-		<Dialog open={open} onOpenChange={onOpenChange}>
+		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
 			<DialogContent
 				className={cn(dialogContentClass, "gap-6 p-6")}
@@ -72,7 +147,7 @@ export default function BookLogDayDetailsDialog({
 					<XIcon aria-hidden="true" />
 				</DialogClose>
 
-				<header className="pr-10">
+				<header className="flex flex-col gap-1 pr-10">
 					<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
 						{formatDate(dateKey)}
 					</DialogTitle>
@@ -84,50 +159,99 @@ export default function BookLogDayDetailsDialog({
 				</header>
 
 				{entries.length > 0 && (
-					<ul className="flex flex-col gap-2">
-						{entries.map((entry) => (
-							<li
-								className="flex items-center gap-3 rounded-lg bg-secondary/40 p-2"
-								key={entry.readingLogId}
-							>
-								<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
-									{entry.image ? (
-										<Image
-											alt={entry.name}
-											className="h-full w-full object-cover"
-											height={99}
-											src={entry.image}
-											width={66}
+					<>
+						<ul className="flex flex-col gap-2">
+							{entries.map((entry) => (
+								<li
+									className="flex items-center gap-3 rounded-lg bg-secondary/40 p-2"
+									key={entry.readingLogId}
+								>
+									<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
+										{entry.image ? (
+											<Image
+												alt={entry.name}
+												className="h-full w-full object-cover"
+												height={99}
+												src={entry.image}
+												width={66}
+											/>
+										) : (
+											<div className="flex h-full w-full items-center justify-center">
+												<span className="text-xs text-muted-foreground/50">
+													{entry.name
+														.charAt(0)
+														.toUpperCase()}
+												</span>
+											</div>
+										)}
+									</div>
+
+									<div className="min-w-0 flex-1">
+										<p className="truncate text-sm font-medium text-foreground">
+											{entry.name}
+										</p>
+										{entry.creator && (
+											<p className="truncate text-xs text-muted-foreground">
+												{entry.creator}
+											</p>
+										)}
+									</div>
+
+									{editingId === entry.readingLogId ? (
+										<Input
+											aria-label={`Pages read for ${entry.name}`}
+											autoFocus
+											className="w-16 bg-input/40 px-2 text-center text-xs tabular-nums"
+											disabled={
+												updatePagesMutation.isPending
+											}
+											inputMode="numeric"
+											onBlur={() => commitPages(entry)}
+											onChange={(event) =>
+												setDraftPages(
+													event.target.value,
+												)
+											}
+											onKeyDown={(event) => {
+												if (event.key === "Enter") {
+													commitPages(entry);
+												}
+												if (event.key === "Escape") {
+													cancelEdit();
+												}
+											}}
+											value={draftPages}
 										/>
 									) : (
-										<div className="flex h-full w-full items-center justify-center">
-											<span className="text-xs text-muted-foreground/50">
-												{entry.name
-													.charAt(0)
-													.toUpperCase()}
-											</span>
-										</div>
+										<button
+											aria-label={`Edit pages read for ${entry.name}`}
+											className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground tabular-nums fine-hover:hover:bg-primary/80"
+											onClick={() => startEdit(entry)}
+											type="button"
+										>
+											{entry.pages}{" "}
+											{entry.pages === 1
+												? "page"
+												: "pages"}
+										</button>
 									)}
-								</div>
-
-								<div className="min-w-0 flex-1">
-									<p className="truncate text-sm font-medium text-foreground">
-										{entry.name}
-									</p>
-									{entry.creator && (
-										<p className="truncate text-xs text-muted-foreground">
-											{entry.creator}
-										</p>
-									)}
-								</div>
-
-								<span className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground tabular-nums">
-									{entry.pages}{" "}
-									{entry.pages === 1 ? "page" : "pages"}
-								</span>
-							</li>
-						))}
-					</ul>
+								</li>
+							))}
+						</ul>
+						{onAddBook && (
+							<Button
+								className="w-full"
+								onClick={onAddBook}
+								variant="outline"
+							>
+								<PlusIcon
+									aria-hidden="true"
+									className="size-4"
+								/>
+								Add book
+							</Button>
+						)}
+					</>
 				)}
 			</DialogContent>
 		</Dialog>

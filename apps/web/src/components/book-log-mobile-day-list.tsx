@@ -6,6 +6,8 @@ import BookLogDayDetailsDialog from "./book-log-day-details-dialog";
 
 type Props = {
 	entries: ReadingLogEntry[];
+	onAdd: () => void;
+	onAddFromDetails: () => void;
 	selectedDate: { day: number; month: number; year: number } | null;
 };
 
@@ -25,7 +27,12 @@ const months = [
 	"Dec",
 ];
 
-export default function BookLogMobileDayList({ entries, selectedDate }: Props) {
+export default function BookLogMobileDayList({
+	entries,
+	onAdd,
+	onAddFromDetails,
+	selectedDate,
+}: Props) {
 	const [detailsOpen, setDetailsOpen] = useState(false);
 
 	useDialogHistory(
@@ -66,10 +73,19 @@ export default function BookLogMobileDayList({ entries, selectedDate }: Props) {
 
 				<div className="flex flex-col gap-2">
 					{entries.length === 0 ? (
-						<div className="px-2 py-4 text-center text-sm text-muted-foreground">
-							No reading on {months[selectedDate.month]}{" "}
-							{selectedDate.day}
-						</div>
+						<>
+							<div className="px-2 py-2 text-center text-sm text-muted-foreground">
+								No reading on {months[selectedDate.month]}{" "}
+								{selectedDate.day}
+							</div>
+							<button
+								className="mx-auto rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground fine-hover:hover:bg-secondary"
+								onClick={onAdd}
+								type="button"
+							>
+								Add reading
+							</button>
+						</>
 					) : (
 						entries.map((entry) => (
 							<button
@@ -116,6 +132,14 @@ export default function BookLogMobileDayList({ entries, selectedDate }: Props) {
 			<BookLogDayDetailsDialog
 				dateKey={dateKey}
 				entries={entries}
+				onAddBook={
+					entries.length > 0
+						? () => {
+								setDetailsOpen(false);
+								onAddFromDetails();
+							}
+						: undefined
+				}
 				open={detailsOpen}
 				onOpenChange={(open) => {
 					if (!open) {

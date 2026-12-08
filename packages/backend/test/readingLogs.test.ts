@@ -3,6 +3,10 @@ import { assertFailure, assertEquals } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import refs from "../confect/_generated/refs";
 import { NotSignedIn } from "../confect/middleware/RequireUser.spec";
+import {
+	InvalidSessionDate,
+	SessionNotFound,
+} from "../confect/readingLogs.spec";
 import { asUser, seedUser, USER_A_AUTH_ID, USER_B_AUTH_ID } from "./helpers";
 import * as TestConfect from "./TestConfect";
 
@@ -267,6 +271,323 @@ describe("readingLogs", () => {
 			const entry = entries[0];
 			if (!entry) throw new Error("expected one entry");
 			assertEquals(entry.image, "https://example.com/favorite-cover.jpg");
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("updatePages edits the pages of a session", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.logs.update, {
+				logId: log._id,
+				status: "reading",
+				pagesRead: 25,
+			});
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroup = groups[0];
+			if (!dayGroup) throw new Error("expected one day group");
+			const entries = dayGroup[todayKey()];
+			if (!entries) throw new Error("expected today's session");
+			const entry = entries[0];
+			if (!entry) throw new Error("expected one entry");
+
+			const result = yield* asUserA.mutation(
+				refs.public.readingLogs.updatePages,
+				{ readingLogId: entry.readingLogId, pages: 40 },
+			);
+			assertEquals(result, "Pages updated");
+
+			const groupsAfter = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroupAfter = groupsAfter[0];
+			if (!dayGroupAfter) throw new Error("expected one day group");
+			const entriesAfter = dayGroupAfter[todayKey()];
+			if (!entriesAfter) throw new Error("expected today's session");
+			const entryAfter = entriesAfter[0];
+			if (!entryAfter) throw new Error("expected one entry");
+			assertEquals(entryAfter.pages, 40);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("updatePages clamps negative pages to zero", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.logs.update, {
+				logId: log._id,
+				status: "reading",
+				pagesRead: 25,
+			});
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroup = groups[0];
+			if (!dayGroup) throw new Error("expected one day group");
+			const entries = dayGroup[todayKey()];
+			if (!entries) throw new Error("expected today's session");
+			const entry = entries[0];
+			if (!entry) throw new Error("expected one entry");
+
+			yield* asUserA.mutation(refs.public.readingLogs.updatePages, {
+				readingLogId: entry.readingLogId,
+				pages: -5,
+			});
+
+			const groupsAfter = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroupAfter = groupsAfter[0];
+			if (!dayGroupAfter) throw new Error("expected one day group");
+			const entriesAfter = dayGroupAfter[todayKey()];
+			if (!entriesAfter) throw new Error("expected today's session");
+			const entryAfter = entriesAfter[0];
+			if (!entryAfter) throw new Error("expected one entry");
+			assertEquals(entryAfter.pages, 0);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("updatePages fails for another user's session", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+			yield* seedUser(c, USER_B_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			const asUserB = asUser(c, USER_B_AUTH_ID);
+
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.logs.update, {
+				logId: log._id,
+				status: "reading",
+				pagesRead: 25,
+			});
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroup = groups[0];
+			if (!dayGroup) throw new Error("expected one day group");
+			const entries = dayGroup[todayKey()];
+			if (!entries) throw new Error("expected today's session");
+			const entry = entries[0];
+			if (!entry) throw new Error("expected one entry");
+
+			const result = yield* asUserB
+				.mutation(refs.public.readingLogs.updatePages, {
+					readingLogId: entry.readingLogId,
+					pages: 40,
+				})
+				.pipe(Effect.result);
+
+			assertFailure(result, new SessionNotFound());
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession backfills a forgotten day", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			const result = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 20,
+				},
+			);
+			assertEquals(result, "Session added");
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroup = groups[0];
+			if (!dayGroup) throw new Error("expected one day group");
+			const entries = dayGroup["20261105"];
+			if (!entries) throw new Error("expected the backfilled session");
+			const entry = entries[0];
+			if (!entry) throw new Error("expected one entry");
+			assertEquals(entry.pages, 20);
+
+			// One session per book and day.
+			const duplicate = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 30,
+				},
+			);
+			assertEquals(duplicate, "Already logged");
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession rejects finished books and future dates", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.logs.updateStatus, {
+				logId: log._id,
+				status: "finished",
+			});
+
+			const finished = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 20,
+				},
+			);
+			assertEquals(finished, "Book finished");
+
+			const future = yield* asUserA
+				.mutation(refs.public.readingLogs.addSession, {
+					dbMediaId: log.dbMediaId,
+					eventDate: "20991231",
+					pages: 20,
+				})
+				.pipe(Effect.result);
+
+			assertFailure(
+				future,
+				new InvalidSessionDate({ eventDate: "20991231" }),
+			);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession starts a book that is not being read", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "interested",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			const result = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 20,
+				},
+			);
+			assertEquals(result, "Session added");
+
+			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
+			const logAfter = logsAfter[0];
+			if (!logAfter) throw new Error("expected one log");
+			assertEquals(logAfter.status, "reading");
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession stores the total pages it starts with", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "tbr",
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+			assertEquals(log.pageCount, undefined);
+
+			const result = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 20,
+					pageCount: 350,
+				},
+			);
+			assertEquals(result, "Session added");
+
+			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
+			const logAfter = logsAfter[0];
+			if (!logAfter) throw new Error("expected one log");
+			assertEquals(logAfter.status, "reading");
+			assertEquals(logAfter.pageCount, 350);
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 

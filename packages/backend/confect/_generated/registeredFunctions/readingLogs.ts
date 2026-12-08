@@ -9,4 +9,6 @@ const definitions = ConvexFunctionDefinitions.buildForGroup<typeof import("../..
 export default {
 ["getAll"]: RegisteredConvexFunction.register({ ...definitions["getAll"], handler: forward(definitions["getAll"].handler) }),
 ["seedNovemberDemo"]: RegisteredConvexFunction.register({ ...definitions["seedNovemberDemo"], handler: forward(definitions["seedNovemberDemo"].handler) }),
+["updatePages"]: RegisteredConvexFunction.register({ ...definitions["updatePages"], handler: forward(definitions["updatePages"].handler) }),
+["addSession"]: RegisteredConvexFunction.register({ ...definitions["addSession"], handler: forward(definitions["addSession"].handler) }),
 } as RegisteredFunctions.RegisteredFunctionsForGroupSpec<typeof import("../../readingLogs.spec")["default"]>;

@@ -8,7 +8,7 @@ type Writer = typeof DatabaseWriter.Service;
 
 // The reading log's date key: the UTC day the pages were updated, in the
 // same YYYYMMDD shape movieEvents uses.
-const eventDateKey = () => {
+export const eventDateKey = () => {
 	const now = new Date();
 	return `${now.getUTCFullYear().toString().padStart(4, "0")}${(
 		now.getUTCMonth() + 1

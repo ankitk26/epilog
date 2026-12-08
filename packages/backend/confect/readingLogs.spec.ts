@@ -3,6 +3,26 @@ import * as Schema from "effect/Schema";
 import { Id } from "./_generated/id";
 import RequireUser from "./middleware/RequireUser.spec";
 
+export class SessionNotFound extends Schema.TaggedError<SessionNotFound>()(
+	"SessionNotFound",
+	{},
+) {}
+
+export class InvalidSessionDate extends Schema.TaggedError<InvalidSessionDate>()(
+	"InvalidSessionDate",
+	{ eventDate: Schema.String },
+) {}
+
+export class MediaNotFound extends Schema.TaggedError<MediaNotFound>()(
+	"MediaNotFound",
+	{},
+) {}
+
+export class LogNotFound extends Schema.TaggedError<LogNotFound>()(
+	"LogNotFound",
+	{},
+) {}
+
 // One day's reading entry: the book's display fields plus the pages
 // read on that date.
 export const ReadingLogEntry = Schema.Struct({
@@ -31,7 +51,36 @@ export const seedNovemberDemo = FunctionSpec.publicMutation({
 	returns: () => Schema.Literals(["Seeded", "Already seeded"]),
 });
 
+export const updatePages = FunctionSpec.publicMutation({
+	name: "updatePages",
+	args: () => ({
+		readingLogId: Id("readingLogs"),
+		pages: Schema.Number,
+	}),
+	returns: () => Schema.Literals(["Pages updated", "No changes"]),
+	error: () => SessionNotFound,
+});
+
+// Backfills a forgotten day: pages read for one book on one date. The
+// book must sit in the user's library with any status except finished,
+// and the date may not lie in the future. An optional pageCount stores
+// the book's total pages when the backfill starts it.
+export const addSession = FunctionSpec.publicMutation({
+	name: "addSession",
+	args: () => ({
+		dbMediaId: Id("media"),
+		eventDate: Schema.String,
+		pages: Schema.Number,
+		pageCount: Schema.optional(Schema.Number),
+	}),
+	returns: () =>
+		Schema.Literals(["Session added", "Already logged", "Book finished"]),
+	error: () => Schema.Union([InvalidSessionDate, MediaNotFound, LogNotFound]),
+});
+
 export default GroupSpec.make()
 	.middleware(RequireUser)
 	.addFunction(getAll)
-	.addFunction(seedNovemberDemo);
+	.addFunction(seedNovemberDemo)
+	.addFunction(updatePages)
+	.addFunction(addSession);

@@ -13,6 +13,7 @@ import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { buildDemoReadingLogGroups } from "@/lib/reading-log-demo";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
+import BookLogAddSessionDialog from "./book-log-add-session-dialog";
 import BookLogDayCell from "./book-log-day-cell";
 import BookLogDayDetailsDialog from "./book-log-day-details-dialog";
 import BookLogMobileDayList from "./book-log-mobile-day-list";
@@ -56,6 +57,12 @@ export default function BookLogMonthGrid() {
 		month: number;
 		year: number;
 	} | null>(null);
+	const [addDate, setAddDate] = useState<{
+		day: number;
+		month: number;
+		year: number;
+	} | null>(null);
+	const [addCameFromDetails, setAddCameFromDetails] = useState(false);
 	// The date a month jump should focus once the new view renders.
 	const [pendingFocusDate, setPendingFocusDate] = useState<string | null>(
 		null,
@@ -66,6 +73,7 @@ export default function BookLogMonthGrid() {
 		() => setDetailsDate(null),
 		"book-log-day-details",
 	);
+	useDialogHistory(!!addDate, () => setAddDate(null), "book-log-add-session");
 	const { data: readingLogGroups = [] } = useQuery(
 		convexQuery(api.readingLogs.getAll),
 	);
@@ -121,24 +129,8 @@ export default function BookLogMonthGrid() {
 		}
 	}
 
-	// Navigation is bounded by the logged history: nothing before the
-	// earliest session's month, nothing after the current month.
-	const firstSessionDateKey =
-		sessionsByDate.size > 0
-			? [...sessionsByDate.keys()].reduce((a, b) => (a < b ? a : b))
-			: null;
-	const firstSessionMonth =
-		firstSessionDateKey === null
-			? null
-			: {
-					year: Number(firstSessionDateKey.slice(0, 4)),
-					month: Number(firstSessionDateKey.slice(4, 6)) - 1,
-				};
-	const canGoPreviousMonth =
-		firstSessionMonth !== null &&
-		(selectedYear > firstSessionMonth.year ||
-			(selectedYear === firstSessionMonth.year &&
-				selectedMonth > firstSessionMonth.month));
+	// Navigation stops at the current month: future months are not a valid
+	// reading target, past months stay reachable for backfills.
 	const canGoNextMonth =
 		selectedYear < currentYear ||
 		(selectedYear === currentYear && selectedMonth < currentMonth);
@@ -339,17 +331,12 @@ export default function BookLogMonthGrid() {
 			Number(targetKey.slice(6, 8)),
 		);
 
-		const targetIsBeforeFirst =
-			firstSessionMonth !== null &&
-			(targetDate.getFullYear() < firstSessionMonth.year ||
-				(targetDate.getFullYear() === firstSessionMonth.year &&
-					targetDate.getMonth() < firstSessionMonth.month));
 		const targetIsAfterCurrent =
 			targetDate.getFullYear() > currentYear ||
 			(targetDate.getFullYear() === currentYear &&
 				targetDate.getMonth() > currentMonth);
 
-		if (targetIsBeforeFirst || targetIsAfterCurrent) {
+		if (targetIsAfterCurrent) {
 			return;
 		}
 
@@ -363,9 +350,17 @@ export default function BookLogMonthGrid() {
 		if (!cell) return;
 
 		// On mobile: select the day to show its sessions below. On desktop:
-		// open the day's details straight away.
+		// open the day's details, or the backfill flow when nothing was
+		// logged yet.
 		if (isMobile) {
 			handleSelectDate(cell.day, cell.month, cell.year);
+		} else if ((sessionsByDate.get(dateKey) ?? []).length === 0) {
+			setAddDate({
+				day: cell.day,
+				month: cell.month,
+				year: cell.year,
+			});
+			setAddCameFromDetails(false);
 		} else {
 			setDetailsDate({
 				day: cell.day,
@@ -399,6 +394,30 @@ export default function BookLogMonthGrid() {
 		);
 	};
 
+	const handleAddBookFromDetails = () => {
+		if (!detailsDate) {
+			return;
+		}
+
+		setAddDate(detailsDate);
+		setAddCameFromDetails(true);
+		setDetailsDate(null);
+	};
+
+	const handleBackFromAdd = () => {
+		if (!addDate) {
+			return;
+		}
+
+		setAddDate(null);
+
+		// Arriving from a day's details returns there.
+		if (addCameFromDetails) {
+			setDetailsDate(addDate);
+			setAddCameFromDetails(false);
+		}
+	};
+
 	const detailsEntries = detailsDate
 		? (sessionsByDate.get(
 				getSessionDateKey(
@@ -421,7 +440,6 @@ export default function BookLogMonthGrid() {
 						Current month
 					</Button>
 					<Button
-						disabled={!canGoPreviousMonth}
 						size={isMobile ? "icon-sm" : "icon"}
 						variant="outline"
 						onClick={goToPreviousMonth}
@@ -509,10 +527,54 @@ export default function BookLogMonthGrid() {
 
 				{/* Mobile day sessions list - shows below the grid on small screens */}
 				<BookLogMobileDayList
+					onAdd={() => {
+						if (!selectedDate) {
+							return;
+						}
+
+						setAddDate({
+							day: selectedDate.day,
+							month: selectedDate.month,
+							year: selectedDate.year,
+						});
+						setAddCameFromDetails(false);
+					}}
+					onAddFromDetails={() => {
+						if (!selectedDate) {
+							return;
+						}
+
+						setAddDate({
+							day: selectedDate.day,
+							month: selectedDate.month,
+							year: selectedDate.year,
+						});
+						setAddCameFromDetails(true);
+					}}
 					selectedDate={selectedDate}
 					entries={getSelectedDateEntries()}
 				/>
 			</div>
+
+			<BookLogAddSessionDialog
+				dateKey={
+					addDate
+						? getSessionDateKey(
+								addDate.year,
+								addDate.month,
+								addDate.day,
+							)
+						: null
+				}
+				onBack={addCameFromDetails ? handleBackFromAdd : undefined}
+				open={addDate !== null}
+				onOpenChange={(open) => {
+					if (!open) {
+						setAddDate(null);
+						setAddCameFromDetails(false);
+					}
+				}}
+			/>
 
 			<BookLogDayDetailsDialog
 				dateKey={
@@ -525,6 +587,11 @@ export default function BookLogMonthGrid() {
 						: null
 				}
 				entries={detailsEntries}
+				onAddBook={
+					detailsEntries.length > 0
+						? handleAddBookFromDetails
+						: undefined
+				}
 				open={detailsDate !== null}
 				onOpenChange={(open) => {
 					if (!open) {

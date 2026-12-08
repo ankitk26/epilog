@@ -1,7 +1,6 @@
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/button";
 import { Skeleton } from "@/components/skeleton";
-import { cn } from "@/lib/utils";
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -19,27 +18,6 @@ const months = [
 	"Nov",
 	"Dec",
 ];
-
-// Mirrors the reading-log day card: day number plus a cover area.
-function LogCellSkeleton({
-	isCurrentMonth = false,
-}: {
-	isCurrentMonth?: boolean;
-}) {
-	return (
-		<div
-			className={cn(
-				"col-span-1 flex min-h-14 flex-col gap-1 rounded-xl bg-card/70 p-1 sm:min-h-28 sm:gap-2 sm:p-2 lg:min-h-32 lg:p-3",
-				isCurrentMonth ? "" : "opacity-50",
-			)}
-		>
-			<Skeleton className="h-3 w-4" />
-			{isCurrentMonth ? (
-				<Skeleton className="min-h-0 w-full flex-1 rounded-md" />
-			) : null}
-		</div>
-	);
-}
 
 export default function MediaBookLogLoadingState() {
 	return (
@@ -83,8 +61,8 @@ export default function MediaBookLogLoadingState() {
 						</span>
 					))}
 					{Array.from({ length: 35 }).map((_, index) => (
-						<LogCellSkeleton
-							isCurrentMonth={index >= 3 && index < 31}
+						<Skeleton
+							className="col-span-1 min-h-14 rounded-xl sm:min-h-28 lg:min-h-32"
 							key={`book-log-cell-skeleton-${index + 1}`}
 						/>
 					))}

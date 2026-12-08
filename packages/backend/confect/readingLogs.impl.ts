@@ -3,11 +3,18 @@ import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import databaseSchema from "./_generated/schema";
-import { DatabaseReader } from "./_generated/services";
+import { DatabaseReader, DatabaseWriter } from "./_generated/services";
 import { seedNovemberReadingDemo } from "./lib/readingDemo";
+import { eventDateKey } from "./lib/readingSessions";
 import RequireUserImpl from "./middleware/RequireUser.impl";
 import { CurrentUser } from "./middleware/RequireUser.spec";
-import readingLogs, { ReadingLogEntry } from "./readingLogs.spec";
+import readingLogs, {
+	InvalidSessionDate,
+	LogNotFound,
+	MediaNotFound,
+	ReadingLogEntry,
+	SessionNotFound,
+} from "./readingLogs.spec";
 
 const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 	Effect.gen(function* () {
@@ -108,9 +115,151 @@ const seedNovemberDemo = FunctionImpl.make(
 		}),
 );
 
+const updatePages = FunctionImpl.make(
+	databaseSchema,
+	readingLogs,
+	"updatePages",
+	({ readingLogId, pages }) =>
+		Effect.gen(function* () {
+			const reader = yield* DatabaseReader;
+			const writer = yield* DatabaseWriter;
+			const { user } = yield* CurrentUser;
+
+			const session = yield* reader
+				.table("readingLogs")
+				.get(readingLogId)
+				.pipe(Effect.option);
+
+			if (Option.isNone(session) || session.value.userId !== user._id) {
+				return yield* new SessionNotFound();
+			}
+
+			// Page counts are whole numbers and never negative.
+			const nextPages = Math.max(0, Math.floor(pages));
+
+			if (nextPages === session.value.pages) {
+				return "No changes" as const;
+			}
+
+			yield* writer
+				.table("readingLogs")
+				.patch(readingLogId, {
+					pages: nextPages,
+					updatedAt: Date.now(),
+				})
+				.pipe(Effect.orDie);
+
+			return "Pages updated" as const;
+		}),
+);
+
+const addSession = FunctionImpl.make(
+	databaseSchema,
+	readingLogs,
+	"addSession",
+	({ dbMediaId, eventDate, pages, pageCount }) =>
+		Effect.gen(function* () {
+			const reader = yield* DatabaseReader;
+			const writer = yield* DatabaseWriter;
+			const { user } = yield* CurrentUser;
+
+			const normalizedDate = eventDate.replaceAll("-", "");
+
+			if (!/^\d{8}$/.test(normalizedDate)) {
+				return yield* new InvalidSessionDate({ eventDate });
+			}
+
+			// Backfilling is for forgotten days: the future is not a valid
+			// target.
+			if (normalizedDate > eventDateKey()) {
+				return yield* new InvalidSessionDate({ eventDate });
+			}
+
+			const media = yield* reader
+				.table("media")
+				.get(dbMediaId)
+				.pipe(Effect.option);
+
+			if (Option.isNone(media) || media.value.type !== "book") {
+				return yield* new MediaNotFound();
+			}
+
+			const log = yield* reader
+				.table("logs")
+				.index("by_user_and_mediaId", (q) =>
+					q.eq("userId", user._id).eq("dbMediaId", dbMediaId),
+				)
+				.first()
+				.pipe(Effect.orDie);
+
+			if (Option.isNone(log)) {
+				return yield* new LogNotFound();
+			}
+
+			if (log.value.status === "finished") {
+				return "Book finished" as const;
+			}
+
+			// Logging pages on a book that isn't being read starts it: the
+			// library follows the reading log.
+			if (log.value.status !== "reading") {
+				yield* writer
+					.table("logs")
+					.patch(log.value._id, {
+						status: "reading",
+						updatedTime: Date.now(),
+					})
+					.pipe(Effect.orDie);
+			}
+
+			// The backfill dialog can also capture the book's total pages
+			// when it starts.
+			if (
+				pageCount !== undefined &&
+				pageCount > 0 &&
+				pageCount !== log.value.pageCount
+			) {
+				yield* writer
+					.table("logs")
+					.patch(log.value._id, { pageCount })
+					.pipe(Effect.orDie);
+			}
+
+			const existingSession = yield* reader
+				.table("readingLogs")
+				.index("by_user_and_mediaId_and_eventDate", (q) =>
+					q
+						.eq("userId", user._id)
+						.eq("dbMediaId", dbMediaId)
+						.eq("eventDate", normalizedDate),
+				)
+				.first()
+				.pipe(Effect.orDie);
+
+			if (Option.isSome(existingSession)) {
+				return "Already logged" as const;
+			}
+
+			yield* writer
+				.table("readingLogs")
+				.insert({
+					userId: user._id,
+					dbMediaId,
+					eventDate: normalizedDate,
+					pages: Math.max(0, Math.floor(pages)),
+					updatedAt: Date.now(),
+				})
+				.pipe(Effect.orDie);
+
+			return "Session added" as const;
+		}),
+);
+
 export default GroupImpl.make(databaseSchema, readingLogs).pipe(
 	Layer.provide(RequireUserImpl),
 	Layer.provide(getAll),
 	Layer.provide(seedNovemberDemo),
+	Layer.provide(updatePages),
+	Layer.provide(addSession),
 	GroupImpl.finalize,
 );
