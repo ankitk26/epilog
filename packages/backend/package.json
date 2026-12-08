@@ -14,15 +14,14 @@
 		"@convex-dev/better-auth": "catalog:",
 		"better-auth": "catalog:",
 		"convex": "catalog:",
-		"effect": "~4.1.7",
-		"zod": "catalog:"
+		"effect": "~4.1.7"
 	},
 	"devDependencies": {
 		"@confect/cli": "^10.6.0",
 		"@confect/test": "^10.6.0",
-		"@effect/vitest": "^4.1.6",
+		"@effect/vitest": "~4.1.7",
 		"@epilog/config": "workspace:*",
-		"convex-test": "^0.0.75",
+		"convex-test": "^0.0.76",
 		"typescript": "catalog:",
 		"vitest": "^5.1.2"
 	}

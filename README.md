@@ -143,7 +143,7 @@ Track everything you watch and read — movies, TV, anime, books, and manga — 
 5. Run the development servers (Vite and Convex together):
 
     ```bash
-    pnpm run dev:all
+    pnpm dev
     ```
 
 6. Open your browser and navigate to `http://localhost:3000`

@@ -3,9 +3,8 @@ import type { SystemTableNames } from "convex/server";
 
 export type TableNames = "logs" | "media" | "movieEvents" | "users";
 
-export type Id<TableName extends TableNames | SystemTableNames> =
-	GenericId.GenericId<TableName>;
+export type Id<TableName extends TableNames | SystemTableNames> = GenericId.GenericId<TableName>;
 
 export const Id = <const TableName extends TableNames | SystemTableNames>(
-	tableName: TableName,
+  tableName: TableName,
 ) => GenericId.GenericId(tableName);
