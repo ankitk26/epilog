@@ -3,12 +3,7 @@ import { assertFailure, assertEquals } from "@effect/vitest/utils";
 import * as Effect from "effect/Effect";
 import refs from "../confect/_generated/refs";
 import { NotSignedIn } from "../confect/middleware/RequireUser.spec";
-import {
-	asUser,
-	seedUser,
-	USER_A_AUTH_ID,
-	USER_B_AUTH_ID,
-} from "./helpers";
+import { asUser, seedUser, USER_A_AUTH_ID, USER_B_AUTH_ID } from "./helpers";
 import * as TestConfect from "./TestConfect";
 
 const bookMedia = {
@@ -21,7 +16,9 @@ const bookMedia = {
 // The UTC day key recordReadingSession writes today, in YYYYMMDD shape.
 const todayKey = () => {
 	const now = new Date();
-	return `${now.getUTCFullYear().toString().padStart(4, "0")}${(now.getUTCMonth() + 1)
+	return `${now.getUTCFullYear().toString().padStart(4, "0")}${(
+		now.getUTCMonth() + 1
+	)
 		.toString()
 		.padStart(2, "0")}${now.getUTCDate().toString().padStart(2, "0")}`;
 };
@@ -53,7 +50,10 @@ describe("readingLogs", () => {
 			});
 
 			// Nothing recorded by add itself: only progress jumps log sessions.
-			let groups = yield* asUserA.query(refs.public.readingLogs.getAll, {});
+			let groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
 			assertEquals(groups.length, 0);
 
 			const logs = yield* asUserA.query(refs.public.logs.all, {});
@@ -215,7 +215,10 @@ describe("readingLogs", () => {
 				pagesRead: 25,
 			});
 
-			let groups = yield* asUserA.query(refs.public.readingLogs.getAll, {});
+			let groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
 			assertEquals(groups.length, 1);
 
 			yield* asUserA.mutation(refs.public.logs.remove, {

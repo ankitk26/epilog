@@ -102,7 +102,9 @@ export default function BookLogDayDetailsDialog({
 									) : (
 										<div className="flex h-full w-full items-center justify-center">
 											<span className="text-xs text-muted-foreground/50">
-												{entry.name.charAt(0).toUpperCase()}
+												{entry.name
+													.charAt(0)
+													.toUpperCase()}
 											</span>
 										</div>
 									)}
@@ -120,7 +122,8 @@ export default function BookLogDayDetailsDialog({
 								</div>
 
 								<span className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground tabular-nums">
-									{entry.pages} {entry.pages === 1 ? "page" : "pages"}
+									{entry.pages}{" "}
+									{entry.pages === 1 ? "page" : "pages"}
 								</span>
 							</li>
 						))}

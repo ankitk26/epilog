@@ -88,6 +88,30 @@ export default function MovieCalendarMonthGrid() {
 		);
 	}
 
+	// Navigation is bounded by the logged history: nothing before the
+	// earliest event's month, nothing after the current month.
+	const firstEventDateKey =
+		movieCalendarEventsByDate.size > 0
+			? [...movieCalendarEventsByDate.keys()].reduce((a, b) =>
+					a < b ? a : b,
+				)
+			: null;
+	const firstEventMonth =
+		firstEventDateKey === null
+			? null
+			: {
+					year: Number(firstEventDateKey.slice(0, 4)),
+					month: Number(firstEventDateKey.slice(4, 6)) - 1,
+				};
+	const canGoPreviousMonth =
+		firstEventMonth !== null &&
+		(selectedYear > firstEventMonth.year ||
+			(selectedYear === firstEventMonth.year &&
+				selectedMonth > firstEventMonth.month));
+	const canGoNextMonth =
+		selectedYear < currentYear ||
+		(selectedYear === currentYear && selectedMonth < currentMonth);
+
 	const totalDaysInPreviousMonth = new Date(
 		selectedYear,
 		selectedMonth,
@@ -288,6 +312,20 @@ export default function MovieCalendarMonthGrid() {
 			Number(targetKey.slice(6, 8)),
 		);
 
+		const targetIsBeforeFirst =
+			firstEventMonth !== null &&
+			(targetDate.getFullYear() < firstEventMonth.year ||
+				(targetDate.getFullYear() === firstEventMonth.year &&
+					targetDate.getMonth() < firstEventMonth.month));
+		const targetIsAfterCurrent =
+			targetDate.getFullYear() > currentYear ||
+			(targetDate.getFullYear() === currentYear &&
+				targetDate.getMonth() > currentMonth);
+
+		if (targetIsBeforeFirst || targetIsAfterCurrent) {
+			return;
+		}
+
 		setSelectedMonth(targetDate.getMonth());
 		setSelectedYear(targetDate.getFullYear());
 		setPendingFocusDate(targetKey);
@@ -348,6 +386,7 @@ export default function MovieCalendarMonthGrid() {
 						Current month
 					</Button>
 					<Button
+						disabled={!canGoPreviousMonth}
 						size={isMobile ? "icon-sm" : "icon"}
 						variant="outline"
 						onClick={goToPreviousMonth}
@@ -355,6 +394,7 @@ export default function MovieCalendarMonthGrid() {
 						<CaretLeftIcon />
 					</Button>
 					<Button
+						disabled={!canGoNextMonth}
 						size={isMobile ? "icon-sm" : "icon"}
 						variant="outline"
 						onClick={goToNextMonth}

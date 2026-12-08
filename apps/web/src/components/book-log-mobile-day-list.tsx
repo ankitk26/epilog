@@ -25,10 +25,7 @@ const months = [
 	"Dec",
 ];
 
-export default function BookLogMobileDayList({
-	entries,
-	selectedDate,
-}: Props) {
+export default function BookLogMobileDayList({ entries, selectedDate }: Props) {
 	const [detailsOpen, setDetailsOpen] = useState(false);
 
 	useDialogHistory(
@@ -47,10 +44,11 @@ export default function BookLogMobileDayList({
 		selectedDate.day,
 	);
 	const dayOfWeek = weekDays[dateObj.getDay()];
-	const dateKey =
-		`${selectedDate.year.toString().padStart(4, "0")}${(selectedDate.month + 1)
-			.toString()
-			.padStart(2, "0")}${selectedDate.day.toString().padStart(2, "0")}`;
+	const dateKey = `${selectedDate.year.toString().padStart(4, "0")}${(
+		selectedDate.month + 1
+	)
+		.toString()
+		.padStart(2, "0")}${selectedDate.day.toString().padStart(2, "0")}`;
 
 	return (
 		<>
@@ -92,7 +90,9 @@ export default function BookLogMobileDayList({
 									) : (
 										<div className="flex h-full w-full items-center justify-center">
 											<span className="text-xs text-muted-foreground/50">
-												{entry.name.charAt(0).toUpperCase()}
+												{entry.name
+													.charAt(0)
+													.toUpperCase()}
 											</span>
 										</div>
 									)}
@@ -103,7 +103,8 @@ export default function BookLogMobileDayList({
 										{entry.name}
 									</h4>
 									<p className="text-xs text-muted-foreground tabular-nums">
-										{entry.pages} {entry.pages === 1 ? "page" : "pages"}
+										{entry.pages}{" "}
+										{entry.pages === 1 ? "page" : "pages"}
 									</p>
 								</div>
 							</button>

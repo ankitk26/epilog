@@ -3,6 +3,7 @@
 	"ignorePatterns": [
 		"pnpm-lock.yaml",
 		"packages/backend/convex/_generated/*",
+		"packages/backend/confect/_generated/*",
 		"apps/web/src/routeTree.gen.ts"
 	],
 	"useTabs": true,

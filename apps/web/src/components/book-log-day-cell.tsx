@@ -108,7 +108,9 @@ export default function BookLogDayCell({
 							) : (
 								<div className="flex h-full w-full items-center justify-center">
 									<span className="text-xs text-muted-foreground/70">
-										{primaryEntry.name.charAt(0).toUpperCase()}
+										{primaryEntry.name
+											.charAt(0)
+											.toUpperCase()}
 									</span>
 								</div>
 							)}
@@ -125,7 +127,7 @@ export default function BookLogDayCell({
 			</div>
 
 			{/* Desktop: covers fill the card */}
-			<div className="hidden min-h-0 flex-1 p-1 sm:block">
+			<div className="relative hidden min-h-0 flex-1 p-1 sm:block">
 				{entries.length === 1 ? (
 					<div className="relative h-full w-full overflow-hidden rounded-md bg-secondary">
 						{entries[0].image ? (
@@ -146,27 +148,31 @@ export default function BookLogDayCell({
 					</div>
 				) : (
 					entries.length > 1 && (
-						<div className="flex min-h-0 flex-1 flex-col gap-1">
+						<div className="absolute inset-1 flex flex-col gap-1">
 							{entries.slice(0, 3).map((entry) => (
 								<div
-									className="aspect-[2/3] w-8 shrink-0 overflow-hidden rounded-sm bg-secondary"
+									className="flex min-h-0 flex-1 items-center"
 									key={entry.readingLogId}
 								>
-									{entry.image ? (
-										<Image
-											alt={entry.name}
-											className="h-full w-full object-cover"
-											height={72}
-											src={entry.image}
-											width={48}
-										/>
-									) : (
-										<div className="flex h-full w-full items-center justify-center">
-											<span className="text-xs text-muted-foreground/70">
-												{entry.name.charAt(0).toUpperCase()}
-											</span>
-										</div>
-									)}
+									<div className="aspect-[2/3] h-full overflow-hidden rounded-sm bg-secondary">
+										{entry.image ? (
+											<Image
+												alt={entry.name}
+												className="h-full w-full object-cover"
+												height={180}
+												src={entry.image}
+												width={120}
+											/>
+										) : (
+											<div className="flex h-full w-full items-center justify-center">
+												<span className="text-xs text-muted-foreground/70">
+													{entry.name
+														.charAt(0)
+														.toUpperCase()}
+												</span>
+											</div>
+										)}
+									</div>
 								</div>
 							))}
 						</div>

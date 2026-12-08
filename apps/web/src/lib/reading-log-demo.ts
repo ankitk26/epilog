@@ -1,6 +1,6 @@
 import { api } from "@convex/_generated/api";
-import type { FunctionReturnType } from "convex/server";
 import type { Id } from "@convex/_generated/dataModel";
+import type { FunctionReturnType } from "convex/server";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
 type LibraryLog = FunctionReturnType<typeof api.logs.all>[0];
@@ -54,8 +54,12 @@ export const buildDemoReadingLogGroups = (
 				.toString()
 				.padStart(2, "0")}`;
 
+			// SAFETY: demo ids never reach the backend, so any unique string
+			// stands in for the generated readingLogs document id.
+			const readingLogId = `demo:${index}-${day}` as Id<"readingLogs">;
+
 			const entry: ReadingLogEntry = {
-				readingLogId: `demo:${index}-${day}` as Id<"readingLogs">,
+				readingLogId,
 				pages: perDay + (day < remainder ? 1 : 0),
 				name: log.metadata.name,
 				image: log.customImage ?? log.metadata.image,

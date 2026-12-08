@@ -74,14 +74,16 @@ export default function BookLogMonthGrid() {
 	// Demo-only preview: with no real history yet, dev builds render
 	// November from the library's finished/reading books so the view can
 	// be tried without seeding.
+	// SAFETY: logs is already the api.logs.all payload shape, exactly what
+	// the demo builder consumes.
+	const demoGroups =
+		import.meta.env.DEV && readingLogGroups.length === 0
+			? buildDemoReadingLogGroups(
+					logs as FunctionReturnType<typeof api.logs.all>,
+				)
+			: [];
 	const sourceGroups =
-		readingLogGroups.length > 0
-			? readingLogGroups
-			: import.meta.env.DEV
-				? buildDemoReadingLogGroups(
-						logs as FunctionReturnType<typeof api.logs.all>,
-					)
-				: [];
+		readingLogGroups.length > 0 ? readingLogGroups : demoGroups;
 
 	const sessionsByDate = new Map<string, ReadingLogEntry[]>();
 
@@ -102,7 +104,9 @@ export default function BookLogMonthGrid() {
 	}
 
 	// Month summary: everything logged inside the displayed month only.
-	const monthPrefix = `${selectedYear.toString().padStart(4, "0")}${(selectedMonth + 1)
+	const monthPrefix = `${selectedYear.toString().padStart(4, "0")}${(
+		selectedMonth + 1
+	)
 		.toString()
 		.padStart(2, "0")}`;
 	const monthBooks = new Set<string>();
@@ -116,6 +120,28 @@ export default function BookLogMonthGrid() {
 			monthBooks.add(entry.name);
 		}
 	}
+
+	// Navigation is bounded by the logged history: nothing before the
+	// earliest session's month, nothing after the current month.
+	const firstSessionDateKey =
+		sessionsByDate.size > 0
+			? [...sessionsByDate.keys()].reduce((a, b) => (a < b ? a : b))
+			: null;
+	const firstSessionMonth =
+		firstSessionDateKey === null
+			? null
+			: {
+					year: Number(firstSessionDateKey.slice(0, 4)),
+					month: Number(firstSessionDateKey.slice(4, 6)) - 1,
+				};
+	const canGoPreviousMonth =
+		firstSessionMonth !== null &&
+		(selectedYear > firstSessionMonth.year ||
+			(selectedYear === firstSessionMonth.year &&
+				selectedMonth > firstSessionMonth.month));
+	const canGoNextMonth =
+		selectedYear < currentYear ||
+		(selectedYear === currentYear && selectedMonth < currentMonth);
 
 	const totalDaysInPreviousMonth = new Date(
 		selectedYear,
@@ -231,9 +257,7 @@ export default function BookLogMonthGrid() {
 		});
 	}
 
-	const weekRows: Array<
-		Array<(typeof cells)[number] & { col: number }>
-	> = [];
+	const weekRows: Array<Array<(typeof cells)[number] & { col: number }>> = [];
 	for (let index = 0; index < cells.length; index += 7) {
 		weekRows.push(
 			cells.slice(index, index + 7).map((cell, col) => ({
@@ -315,6 +339,20 @@ export default function BookLogMonthGrid() {
 			Number(targetKey.slice(6, 8)),
 		);
 
+		const targetIsBeforeFirst =
+			firstSessionMonth !== null &&
+			(targetDate.getFullYear() < firstSessionMonth.year ||
+				(targetDate.getFullYear() === firstSessionMonth.year &&
+					targetDate.getMonth() < firstSessionMonth.month));
+		const targetIsAfterCurrent =
+			targetDate.getFullYear() > currentYear ||
+			(targetDate.getFullYear() === currentYear &&
+				targetDate.getMonth() > currentMonth);
+
+		if (targetIsBeforeFirst || targetIsAfterCurrent) {
+			return;
+		}
+
 		setSelectedMonth(targetDate.getMonth());
 		setSelectedYear(targetDate.getFullYear());
 		setPendingFocusDate(targetKey);
@@ -329,7 +367,11 @@ export default function BookLogMonthGrid() {
 		if (isMobile) {
 			handleSelectDate(cell.day, cell.month, cell.year);
 		} else {
-			setDetailsDate({ day: cell.day, month: cell.month, year: cell.year });
+			setDetailsDate({
+				day: cell.day,
+				month: cell.month,
+				year: cell.year,
+			});
 		}
 	};
 
@@ -359,7 +401,11 @@ export default function BookLogMonthGrid() {
 
 	const detailsEntries = detailsDate
 		? (sessionsByDate.get(
-				getSessionDateKey(detailsDate.year, detailsDate.month, detailsDate.day),
+				getSessionDateKey(
+					detailsDate.year,
+					detailsDate.month,
+					detailsDate.day,
+				),
 			) ?? [])
 		: [];
 
@@ -375,6 +421,7 @@ export default function BookLogMonthGrid() {
 						Current month
 					</Button>
 					<Button
+						disabled={!canGoPreviousMonth}
 						size={isMobile ? "icon-sm" : "icon"}
 						variant="outline"
 						onClick={goToPreviousMonth}
@@ -382,6 +429,7 @@ export default function BookLogMonthGrid() {
 						<CaretLeftIcon />
 					</Button>
 					<Button
+						disabled={!canGoNextMonth}
 						size={isMobile ? "icon-sm" : "icon"}
 						variant="outline"
 						onClick={goToNextMonth}
@@ -397,7 +445,8 @@ export default function BookLogMonthGrid() {
 
 			{monthBooks.size > 0 && (
 				<p className="flex flex-wrap items-center gap-2 px-1 text-sm text-muted-foreground">
-					{monthBooks.size} {monthBooks.size === 1 ? "book" : "books"} read
+					{monthBooks.size} {monthBooks.size === 1 ? "book" : "books"}{" "}
+					read
 				</p>
 			)}
 

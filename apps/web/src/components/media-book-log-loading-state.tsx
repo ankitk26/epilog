@@ -21,7 +21,11 @@ const months = [
 ];
 
 // Mirrors the reading-log day card: day number plus a cover area.
-function LogCellSkeleton({ isCurrentMonth = false }: { isCurrentMonth?: boolean }) {
+function LogCellSkeleton({
+	isCurrentMonth = false,
+}: {
+	isCurrentMonth?: boolean;
+}) {
 	return (
 		<div
 			className={cn(

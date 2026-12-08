@@ -1,5 +1,4 @@
 import {
-	BookOpenIcon,
 	CalendarBlankIcon,
 	SquaresFourIcon,
 	ListIcon,
@@ -34,7 +33,7 @@ export default function MediaViewToolbar() {
 		{ value: "grid", label: "Grid", icon: SquaresFourIcon },
 		{ value: "list", label: "List", icon: ListIcon },
 		{ value: "calendar", label: "Calendar", icon: CalendarBlankIcon },
-		{ value: "log", label: "Reading log", icon: BookOpenIcon },
+		{ value: "log", label: "Reading log", icon: CalendarBlankIcon },
 	];
 
 	const visibleOptions = viewOptions.filter((option) => {

@@ -4,8 +4,8 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import databaseSchema from "./_generated/schema";
 import { DatabaseReader, DatabaseWriter } from "./_generated/services";
-import { seedNovemberReadingDemo } from "./lib/readingDemo";
 import devData from "./devData.spec";
+import { seedNovemberReadingDemo } from "./lib/readingDemo";
 
 // The library entries the demo seed created, by their source media ids.
 const demoSourceMediaIds = [
@@ -117,7 +117,9 @@ const clearReadingDemo = FunctionImpl.make(
 					const log = yield* reader
 						.table("logs")
 						.index("by_user_and_mediaId", (q) =>
-							q.eq("userId", user._id).eq("dbMediaId", media.value._id),
+							q
+								.eq("userId", user._id)
+								.eq("dbMediaId", media.value._id),
 						)
 						.first()
 						.pipe(Effect.orDie);

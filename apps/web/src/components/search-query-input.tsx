@@ -10,11 +10,7 @@ type Props = {
 	value: string;
 };
 
-export default function SearchQueryInput({
-	onChange,
-	onSubmit,
-	value,
-}: Props) {
+export default function SearchQueryInput({ onChange, onSubmit, value }: Props) {
 	function handleQuerySubmit(e: FormEvent) {
 		e.preventDefault();
 		e.stopPropagation();

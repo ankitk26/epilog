@@ -417,10 +417,7 @@ const updateStatus = FunctionImpl.make(
 
 			// Marking a book finished jumps its progress, so the jump lands
 			// in today's reading session.
-			if (
-				pagesRead !== undefined &&
-				pagesRead > (log.pagesRead ?? 0)
-			) {
+			if (pagesRead !== undefined && pagesRead > (log.pagesRead ?? 0)) {
 				yield* recordReadingSession(
 					reader,
 					writer,
