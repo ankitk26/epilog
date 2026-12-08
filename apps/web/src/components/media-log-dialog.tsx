@@ -163,14 +163,25 @@ function MediaLogDialogForm({
 	const hasValidPageProgress =
 		pageCount === undefined ||
 		(pageCount > 0 && (pagesRead ?? 0) <= pageCount);
+	// While the progress field is visible, an empty "pages read" input
+	// means 0, not "leave unchanged" — otherwise a reset could never be
+	// saved, because the backend treats a missing value as "keep the old
+	// one". The raw state stays undefined so the input can display empty.
+	const effectivePagesRead = isBookWithProgress
+		? (pagesRead ?? 0)
+		: pagesRead;
 	const hasChanges =
 		status !== (initialStatus ?? null) ||
 		pageCount !== initialPageCount ||
-		pagesRead !== initialPagesRead;
+		effectivePagesRead !== initialPagesRead;
 	// Adding a new entry only needs a status; editing one is saved once
-	// something actually changed.
+	// something actually changed. Both modes still require valid page
+	// progress, otherwise the backend InvalidPageCount rejection reaches the
+	// user only as a generic error toast.
 	const canSubmit =
-		mode === "add" ? status !== null : hasChanges && hasValidPageProgress;
+		mode === "add"
+			? status !== null && hasValidPageProgress
+			: hasChanges && hasValidPageProgress;
 	const progressPercent =
 		isBookWithProgress && pageCount !== undefined && pageCount > 0
 			? Math.min(100, Math.round(((pagesRead ?? 0) / pageCount) * 100))
@@ -178,7 +189,11 @@ function MediaLogDialogForm({
 
 	const handleSubmit = () => {
 		if (!status) return;
-		onSubmit({ pageCount, pagesRead, status });
+		onSubmit({
+			pageCount,
+			pagesRead: effectivePagesRead,
+			status,
+		});
 	};
 
 	const statusListRef = useRef<HTMLDivElement>(null);

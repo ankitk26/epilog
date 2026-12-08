@@ -45,7 +45,7 @@ const dayPills = definePrimitive({
 
 					if (event.key === "Escape") {
 						event.preventDefault();
-						target.closest("[data-date]")?.focus();
+						target.closest<HTMLElement>("[data-date]")?.focus();
 						return;
 					}
 

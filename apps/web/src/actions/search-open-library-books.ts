@@ -119,23 +119,6 @@ function hasUsableEdition(book: OpenLibraryBookDoc): boolean {
 	return getSearchEditionTitle(book) !== null;
 }
 
-// OpenLibrary edition titles can bake series parentheticals into the
-// name ("Golden Son (Red Rising, #2 of 3)"); strip trailing series
-// parentheticals.
-const seriesSuffix =
-	/\s*\((?:[^()]*series[^()]*|[^()]*#\d+ of \d+[^()]*|[^()]*Book \d+[^()]*)\)\s*$/i;
-
-function stripSeriesInfo(name: string): string {
-	let out = name.trim();
-	for (;;) {
-		const next = out.replace(seriesSuffix, "").trim();
-		if (next === "" || next === out) {
-			return out;
-		}
-		out = next;
-	}
-}
-
 function mapOpenLibraryBook(book: OpenLibraryBookDoc) {
 	const coverId = getSearchEditionCoverId(book) ?? book.cover_i ?? null;
 	const imageUrl = coverId
@@ -144,7 +127,7 @@ function mapOpenLibraryBook(book: OpenLibraryBookDoc) {
 
 	return {
 		id: book.key.replace(/^\/works\//, ""),
-		title: stripSeriesInfo(getSearchEditionTitle(book) ?? book.title),
+		title: getSearchEditionTitle(book) ?? book.title,
 		author: getAuthorName(book),
 		imageUrl,
 		publishYear: book.first_publish_year ?? null,
