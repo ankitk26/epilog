@@ -55,6 +55,10 @@ export default function BookLogDayCell({
 
 	const totalPages = entries.reduce((sum, entry) => sum + entry.pages, 0);
 
+	// Mobile cells fit a single cover, so the day's biggest read represents
+	// it and the rest show behind a +N chip.
+	const primaryEntry = [...entries].sort((a, b) => b.pages - a.pages)[0];
+
 	const ariaLabel =
 		`${months[month]} ${label}, ${year}` +
 		(entries.length > 0
@@ -82,24 +86,41 @@ export default function BookLogDayCell({
 			<div className="flex items-center justify-between gap-1 sm:gap-2">
 				<span>{label}</span>
 				{totalPages > 0 && (
-					<span className="rounded-full bg-primary px-1 text-xs leading-tight font-semibold text-primary-foreground tabular-nums">
+					<span className="hidden rounded-full bg-primary px-1 text-xs leading-tight font-semibold text-primary-foreground tabular-nums sm:inline-flex">
 						{totalPages}
 					</span>
 				)}
 			</div>
 
-			{/* Mobile: colored bars per book */}
-			<div className="flex flex-col gap-1 sm:hidden">
-				{entries.slice(0, 3).map((entry) => (
-					<div
-						className="h-1.5 w-full rounded-full bg-primary"
-						key={entry.readingLogId}
-					/>
-				))}
-				{entries.length > 3 && (
-					<div className="text-center text-xs text-muted-foreground">
-						+{entries.length - 3}
-					</div>
+			{/* Mobile: the day's main cover, page count below it */}
+			<div className="flex min-h-0 flex-1 flex-col gap-1 sm:hidden">
+				{primaryEntry && (
+					<>
+						<div className="min-h-0 w-full flex-1 overflow-hidden rounded-md bg-secondary">
+							{primaryEntry.image ? (
+								<Image
+									alt={primaryEntry.name}
+									className="h-full w-full object-cover"
+									height={90}
+									src={primaryEntry.image}
+									width={60}
+								/>
+							) : (
+								<div className="flex h-full w-full items-center justify-center">
+									<span className="text-xs text-muted-foreground/70">
+										{primaryEntry.name.charAt(0).toUpperCase()}
+									</span>
+								</div>
+							)}
+						</div>
+						{entries.length > 1 && (
+							<span className="flex justify-center">
+								<span className="rounded-md bg-secondary px-1 text-[10px] leading-tight font-semibold text-foreground tabular-nums">
+									+{entries.length - 1}
+								</span>
+							</span>
+						)}
+					</>
 				)}
 			</div>
 
