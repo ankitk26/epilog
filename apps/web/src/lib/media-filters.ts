@@ -40,13 +40,18 @@ export const normalizeStatusFilter = (
 	return currentStatusByMediaType[type];
 };
 
-// Calendar is only supported for movies, so invalid combinations fall back
-// to the same grid default the old store used.
+// Views are type-specific, so invalid combinations fall back to the same
+// grid default the old store used: calendar belongs to movies, the
+// reading log to books.
 export const normalizeMediaFilterView = (
 	type: MediaType,
 	view: FilterMediaView,
 ) => {
 	if (type !== "movie" && view === "calendar") {
+		return defaultMediaFilters.view;
+	}
+
+	if (type !== "book" && view === "log") {
 		return defaultMediaFilters.view;
 	}
 

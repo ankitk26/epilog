@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-export const filterMediaViews = ["grid", "list", "calendar"] as const;
+export const filterMediaViews = [
+	"grid",
+	"list",
+	"calendar",
+	"log",
+] as const;
 export type FilterMediaView = (typeof filterMediaViews)[number];
 
 export {

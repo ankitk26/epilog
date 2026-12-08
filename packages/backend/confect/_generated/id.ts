@@ -1,7 +1,7 @@
 import { GenericId } from "@confect/core";
 import type { SystemTableNames } from "convex/server";
 
-export type TableNames = "logs" | "media" | "movieEvents" | "users";
+export type TableNames = "logs" | "media" | "movieEvents" | "readingLogs" | "users";
 
 export type Id<TableName extends TableNames | SystemTableNames> = GenericId.GenericId<TableName>;
 

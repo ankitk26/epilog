@@ -1,0 +1,25 @@
+import { Table } from "@confect/core";
+import * as Schema from "effect/Schema";
+import { Id } from "../_generated/id";
+
+// One row per user, book, and day: the pages read that day. Written by
+// logs.update / updateStatus whenever a book's page progress increases,
+// so the reading-log calendar can replay a month day by day.
+export default Table.make(() =>
+	Schema.Struct({
+		userId: Id("users"),
+		dbMediaId: Id("media"),
+		// Normalized YYYYMMDD date key, matching movieEvents.eventDate.
+		eventDate: Schema.String,
+		// Pages read on this date. Positive page-progress deltas accumulate
+		// here when the same book is updated more than once per day.
+		pages: Schema.Number,
+		updatedAt: Schema.Number,
+	}),
+)
+	.index("by_user_and_eventDate", ["userId", "eventDate"])
+	.index("by_user_and_mediaId_and_eventDate", [
+		"userId",
+		"dbMediaId",
+		"eventDate",
+	]);

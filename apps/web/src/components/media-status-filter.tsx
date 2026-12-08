@@ -21,8 +21,9 @@ export default function MediaStatusFilter() {
 
 	const { data: logs } = useSuspenseQuery(convexQuery(api.logs.all, {}));
 
-	// Calendar shows movie events rather than status groups.
-	if (view === "calendar") {
+	// Calendar shows movie events and the reading log shows daily page
+	// sessions rather than status groups.
+	if (view === "calendar" || view === "log") {
 		return null;
 	}
 

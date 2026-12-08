@@ -14,6 +14,10 @@ import {
 	validStatusesByMediaType,
 } from "./lib/mediaStatuses";
 import type { LogStatus } from "./lib/mediaTypes";
+import {
+	recordReadingSession,
+	removeReadingSessions,
+} from "./lib/readingSessions";
 import logs, {
 	InvalidPageCount,
 	InvalidStatus,
@@ -336,6 +340,14 @@ const remove = FunctionImpl.make(databaseSchema, logs, "remove", ({ logId }) =>
 
 		yield* writer.table("logs").delete(logId);
 
+		// The book's daily reading log goes with its library entry.
+		yield* removeReadingSessions(
+			reader,
+			writer,
+			existingLog.value.userId,
+			existingLog.value.dbMediaId,
+		);
+
 		// Media is shared between users, so only remove it once no logs still
 		// reference it.
 		const remainingLog = yield* reader
@@ -402,6 +414,21 @@ const updateStatus = FunctionImpl.make(
 					...(pagesRead !== undefined && { pagesRead }),
 				})
 				.pipe(Effect.orDie);
+
+			// Marking a book finished jumps its progress, so the jump lands
+			// in today's reading session.
+			if (
+				pagesRead !== undefined &&
+				pagesRead > (log.pagesRead ?? 0)
+			) {
+				yield* recordReadingSession(
+					reader,
+					writer,
+					user._id,
+					log.dbMediaId,
+					pagesRead - (log.pagesRead ?? 0),
+				);
+			}
 
 			return null;
 		}),
@@ -475,6 +502,23 @@ const update = FunctionImpl.make(
 					...(customImage !== undefined && { customImage }),
 				})
 				.pipe(Effect.orDie);
+
+			// A positive jump in pages read is today's reading session in the
+			// reading-log calendar; shrinking the count corrects an entry and
+			// records nothing.
+			if (
+				mediaType === "book" &&
+				computedPagesRead !== undefined &&
+				computedPagesRead > (log.pagesRead ?? 0)
+			) {
+				yield* recordReadingSession(
+					reader,
+					writer,
+					user._id,
+					log.dbMediaId,
+					computedPagesRead - (log.pagesRead ?? 0),
+				);
+			}
 
 			return null;
 		}),
@@ -601,6 +645,21 @@ const bulkDelete = FunctionImpl.make(
 			yield* Effect.forEach(
 				logIds,
 				(id) => writer.table("logs").delete(id),
+				{ concurrency: "unbounded" },
+			);
+
+			// The books' daily reading logs go with their library entries.
+			yield* Effect.forEach(
+				logsFound,
+				(log) =>
+					Option.isSome(log)
+						? removeReadingSessions(
+								reader,
+								writer,
+								log.value.userId,
+								log.value.dbMediaId,
+							)
+						: Effect.void,
 				{ concurrency: "unbounded" },
 			);
 

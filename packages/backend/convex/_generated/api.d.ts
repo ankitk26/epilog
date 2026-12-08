@@ -9,9 +9,11 @@
  */
 
 import type * as betterAuth from "../betterAuth.js";
+import type * as devData from "../devData.js";
 import type * as http from "../http.js";
 import type * as logs from "../logs.js";
 import type * as movieEvents from "../movieEvents.js";
+import type * as readingLogs from "../readingLogs.js";
 import type * as users from "../users.js";
 
 import type {
@@ -22,9 +24,11 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   betterAuth: typeof betterAuth;
+  devData: typeof devData;
   http: typeof http;
   logs: typeof logs;
   movieEvents: typeof movieEvents;
+  readingLogs: typeof readingLogs;
   users: typeof users;
 }>;
 
