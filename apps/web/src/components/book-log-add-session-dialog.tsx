@@ -86,17 +86,23 @@ export default function BookLogAddSessionDialog({
 }: Props) {
 	const { data: logs = [] } = useQuery(convexQuery(api.logs.all));
 
-	// The picker offers the library's books in any status except finished:
-	// a forgotten day can also belong to a book not currently being read.
+	// The picker offers the library's books in any status; a finished one
+	// only joins for a day before the browser's local today, since its
+	// reading belongs to the past.
 	// SAFETY: logs is already the api.logs.all payload shape, exactly what
 	// the picker consumes.
 	const books = useMemo(
 		() =>
 			(logs as FunctionReturnType<typeof api.logs.all>).filter(
 				(log) =>
-					log.metadata.type === "book" && log.status !== "finished",
+					log.metadata.type === "book" &&
+					(log.status !== "finished" ||
+						(dateKey !== null &&
+							/^\d{8}$/.test(dateKey) &&
+							dateKey < getLocalDateKey())),
 			),
-		[logs],
+		// dateKey picks the dialog's day, which decides the finished filter.
+		[logs, dateKey],
 	);
 
 	const booksByStatus = useMemo(() => {
@@ -178,8 +184,12 @@ export default function BookLogAddSessionDialog({
 	const addSessionMutation = useMutation({
 		mutationFn: useConvexMutation(api.readingLogs.addSession),
 		onSuccess: (result) => {
-			if (result === "Session added") {
-				toast.success("Reading added");
+			if (result === "Session added" || result === "Session updated") {
+				toast.success(
+					result === "Session added"
+						? "Reading added"
+						: "Day updated",
+				);
 				onOpenChange(false);
 				return;
 			}

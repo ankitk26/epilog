@@ -62,10 +62,12 @@ export const updatePages = FunctionSpec.publicMutation({
 });
 
 // Backfills a forgotten day: pages read for one book on one date. The
-// book must sit in the user's library with any status except finished.
-// An optional pageCount stores the book's total pages alongside the
-// session, and an optional localToday (the client's local date) guards
-// against logging into the future without trusting the server clock.
+// book must sit in the user's library; a finished one can only be
+// backfilled for a day before the client's local date. An optional
+// pageCount stores the book's total pages alongside the session, and an
+// optional localToday (the client's local date) guards against logging
+// into the future without trusting the server clock. A session that
+// already exists for the book and date takes the new page count.
 export const addSession = FunctionSpec.publicMutation({
 	name: "addSession",
 	args: () => ({
@@ -78,6 +80,7 @@ export const addSession = FunctionSpec.publicMutation({
 	returns: () =>
 		Schema.Literals([
 			"Session added",
+			"Session updated",
 			"Already logged",
 			"Book finished",
 			"Book updated",

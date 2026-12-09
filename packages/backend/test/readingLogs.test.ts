@@ -448,10 +448,62 @@ describe("readingLogs", () => {
 					dbMediaId: log.dbMediaId,
 					eventDate: "20261105",
 					pages: 20,
+					localToday: "20261231",
 				},
 			);
 			assertEquals(result, "Session added");
 
+			// The same book and day again: the day's pages take the new count.
+			const update = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 50,
+					localToday: "20261231",
+				},
+			);
+			assertEquals(update, "Session updated");
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const dayGroup = groups[0];
+			if (!dayGroup) throw new Error("expected one day group");
+			const entries = dayGroup["20261105"];
+			if (!entries) throw new Error("expected the backfilled session");
+			assertEquals(entries.length, 1);
+			const entry = entries[0];
+			if (!entry) throw new Error("expected one entry");
+			assertEquals(entry.pages, 50);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession allows sessions beyond the book's total", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261105",
+				pages: 400,
+				localToday: "20261231",
+			});
+
+			// Rereading counts: an edit can pass the total too.
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
 				{},
@@ -462,22 +514,28 @@ describe("readingLogs", () => {
 			if (!entries) throw new Error("expected the backfilled session");
 			const entry = entries[0];
 			if (!entry) throw new Error("expected one entry");
-			assertEquals(entry.pages, 20);
+			assertEquals(entry.pages, 400);
 
-			// One session per book and day.
-			const duplicate = yield* asUserA.mutation(
-				refs.public.readingLogs.addSession,
-				{
-					dbMediaId: log.dbMediaId,
-					eventDate: "20261105",
-					pages: 30,
-				},
+			yield* asUserA.mutation(refs.public.readingLogs.updatePages, {
+				readingLogId: entry.readingLogId,
+				pages: 450,
+			});
+
+			const afterGroups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
 			);
-			assertEquals(duplicate, "Already logged");
+			const afterDayGroup = afterGroups[0];
+			if (!afterDayGroup) throw new Error("expected one day group");
+			const afterEntries = afterDayGroup["20261105"];
+			if (!afterEntries) throw new Error("expected the session");
+			const afterEntry = afterEntries[0];
+			if (!afterEntry) throw new Error("expected one entry");
+			assertEquals(afterEntry.pages, 450);
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
-	it.effect("addSession rejects finished books and future dates", () =>
+	it.effect("addSession allows finished books for past days only", () =>
 		Effect.gen(function* () {
 			const c = yield* TestConfect.TestConfect;
 			yield* seedUser(c, USER_A_AUTH_ID);
@@ -498,15 +556,46 @@ describe("readingLogs", () => {
 				status: "finished",
 			});
 
-			const finished = yield* asUserA.mutation(
+			// Past day with a local date: the backfill lands, and the book
+			// stays finished.
+			const past = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
 					dbMediaId: log.dbMediaId,
 					eventDate: "20261105",
 					pages: 20,
+					localToday: "20261231",
 				},
 			);
-			assertEquals(finished, "Book finished");
+			assertEquals(past, "Session added");
+
+			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
+			const logAfter = logsAfter[0];
+			if (!logAfter) throw new Error("expected one log");
+			assertEquals(logAfter.status, "finished");
+
+			// Today or later: rejected.
+			const today = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261231",
+					pages: 20,
+					localToday: "20261231",
+				},
+			);
+			assertEquals(today, "Book finished");
+
+			// Past day without a local date: nothing is allowed.
+			const withoutDate = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261106",
+					pages: 20,
+				},
+			);
+			assertEquals(withoutDate, "Book finished");
 
 			const future = yield* asUserA
 				.mutation(refs.public.readingLogs.addSession, {

@@ -133,7 +133,8 @@ const updatePages = FunctionImpl.make(
 				return yield* new SessionNotFound();
 			}
 
-			// Page counts are whole numbers and never negative.
+			// Page counts are whole numbers and never negative. A session
+			// may pass the book's total: rereading counts as reading.
 			const nextPages = Math.max(0, Math.floor(pages));
 
 			if (nextPages === session.value.pages) {
@@ -202,7 +203,17 @@ const addSession = FunctionImpl.make(
 			}
 
 			if (log.value.status === "finished") {
-				return "Book finished" as const;
+				// A finished book can only be backfilled for a day before the
+				// client's local today: its reading already belongs to the
+				// past. Without a local date, nothing is allowed.
+				const isPast =
+					localToday !== undefined &&
+					/^\d{8}$/.test(localToday) &&
+					normalizedDate < localToday;
+
+				if (!isPast) {
+					return "Book finished" as const;
+				}
 			}
 
 			const nextPages = Math.max(0, Math.floor(pages));
@@ -227,8 +238,12 @@ const addSession = FunctionImpl.make(
 			}
 
 			// Logging pages on a book that isn't being read starts it: the
-			// library follows the reading log.
-			if (log.value.status !== "reading") {
+			// library follows the reading log. A finished book stays
+			// finished — a backfill only fills its history.
+			if (
+				log.value.status !== "reading" &&
+				log.value.status !== "finished"
+			) {
 				yield* writer
 					.table("logs")
 					.patch(log.value._id, {
@@ -250,7 +265,16 @@ const addSession = FunctionImpl.make(
 				.pipe(Effect.orDie);
 
 			if (Option.isSome(existingSession)) {
-				return "Already logged" as const;
+				// Same book, same day: the day's pages become the new count.
+				yield* writer
+					.table("readingLogs")
+					.patch(existingSession.value._id, {
+						pages: nextPages,
+						updatedAt: Date.now(),
+					})
+					.pipe(Effect.orDie);
+
+				return "Session updated" as const;
 			}
 
 			yield* writer
