@@ -33,6 +33,7 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
+import { getLocalDateKey } from "@/lib/local-date-key";
 import { statusLabel } from "@/lib/media-labels";
 import { cn } from "@/lib/utils";
 import type { LogStatus } from "@/types";
@@ -70,13 +71,12 @@ const parsePagesValue = (value: string): number | null => {
 	return parseInt(digits, 10);
 };
 
-// A dialog that is a bottom sheet on mobile and a centered modal on sm:.
-// On sm: the panel holds a fixed height and an explicit width so the
-// status pills line up on one row and the panel stops resizing with its
-// content. The bottom border returns on sm: so the centered panel keeps
-// a uniform border.
+// A dialog that fills the screen on mobile and floats as a fixed-size
+// centered modal on sm:. Full height on mobile matches the media-log
+// dialog; the bottom border returns on sm: so the centered panel keeps a
+// uniform border.
 const dialogContentClass =
-	"top-auto right-0 bottom-0 left-0 m-0 flex translate-x-0 translate-y-0 flex-col rounded-none border border-b-0 border-border sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-[36rem] sm:w-[calc(100%-3rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border-b";
+	"top-auto right-0 bottom-0 left-0 m-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-background sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-[36rem] sm:w-[calc(100%-3rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
 export default function BookLogAddSessionDialog({
 	dateKey,
@@ -132,14 +132,17 @@ export default function BookLogAddSessionDialog({
 			const initialStatus = statusPills.includes("reading")
 				? "reading"
 				: (statusPills[0] ?? null);
+			const initialLog = initialStatus
+				? booksByStatus.get(initialStatus)?.[0]
+				: undefined;
 			setSelectedStatus(initialStatus);
-			setSelectedMediaId(
-				initialStatus
-					? (booksByStatus.get(initialStatus)?.[0]?.dbMediaId ?? null)
-					: null,
-			);
+			setSelectedMediaId(initialLog?.dbMediaId ?? null);
 			setPages("");
-			setTotalPages("");
+			setTotalPages(
+				initialLog && initialLog.pageCount !== undefined
+					? String(initialLog.pageCount)
+					: "",
+			);
 			// The dialog stays mounted between opens, so land the focus on
 			// the checked book right as it appears.
 			radioController.focus();
@@ -148,29 +151,27 @@ export default function BookLogAddSessionDialog({
 		// the preselect depends on it by design.
 	}, [open, dateKey, statusPills, booksByStatus, radioController]);
 
-	const selectedBook = selectedMediaId
-		? books.find((log) => log.dbMediaId === selectedMediaId)
-		: undefined;
-	const showTotalPages =
-		selectedBook !== undefined && selectedBook.status !== "reading";
-
 	const handleStatusChange = (next: LogStatus) => {
 		setSelectedStatus(next);
-		setSelectedMediaId(booksByStatus.get(next)?.[0]?.dbMediaId ?? null);
-		setTotalPages("");
+		// Switching status picks the group's first book; prefilling its
+		// total pages keeps the field in sync with the new selection.
+		const firstLog = booksByStatus.get(next)?.[0];
+		setSelectedMediaId(firstLog?.dbMediaId ?? null);
+		setTotalPages(
+			firstLog && firstLog.pageCount !== undefined
+				? String(firstLog.pageCount)
+				: "",
+		);
 	};
 
 	const handleSelectBook = (dbMediaId: Id<"media">) => {
 		setSelectedMediaId(dbMediaId);
-		// Starting a book from another status asks for its total pages;
-		// prefill the count the log already holds.
+		// Prefill the total pages the log already holds.
 		const log = books.find(
 			(candidate) => candidate.dbMediaId === dbMediaId,
 		);
 		setTotalPages(
-			log && log.status !== "reading" && log.pageCount !== undefined
-				? String(log.pageCount)
-				: "",
+			log && log.pageCount !== undefined ? String(log.pageCount) : "",
 		);
 	};
 
@@ -179,6 +180,12 @@ export default function BookLogAddSessionDialog({
 		onSuccess: (result) => {
 			if (result === "Session added") {
 				toast.success("Reading added");
+				onOpenChange(false);
+				return;
+			}
+
+			if (result === "Book updated") {
+				toast.success("Book updated");
 				onOpenChange(false);
 				return;
 			}
@@ -203,12 +210,14 @@ export default function BookLogAddSessionDialog({
 			return;
 		}
 
-		const parsedTotal = showTotalPages ? parsePagesValue(totalPages) : null;
+		const parsedTotal = parsePagesValue(totalPages);
 
 		addSessionMutation.mutate({
 			dbMediaId: selectedMediaId,
 			eventDate: dateKey,
 			pages: parsePagesValue(pages) ?? 0,
+			// The future guard runs against the browser's local date.
+			localToday: getLocalDateKey(),
 			...(parsedTotal !== null &&
 				parsedTotal > 0 && { pageCount: parsedTotal }),
 		});
@@ -373,7 +382,7 @@ export default function BookLogAddSessionDialog({
 
 						<RadioGroup
 							aria-label="Books"
-							className="flex max-h-64 flex-col gap-1 overflow-y-auto p-1 sm:max-h-none sm:min-h-0 sm:flex-1"
+							className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-1"
 							controller={radioController}
 							value={selectedMediaId}
 							onValueChange={(next) => {
@@ -462,29 +471,25 @@ export default function BookLogAddSessionDialog({
 				)}
 
 				<div className="flex shrink-0 items-end justify-between gap-3">
-					{showTotalPages && (
-						<div className="flex min-w-0 flex-1 flex-col gap-2">
-							<label
-								className="section-label"
-								htmlFor="add-total-pages"
-							>
-								Total pages
-							</label>
-							<Input
-								className="bg-input/40 text-center text-sm tabular-nums"
-								id="add-total-pages"
-								inputMode="numeric"
-								onChange={(event) =>
-									setTotalPages(event.target.value)
-								}
-								onFocus={(event) =>
-									event.currentTarget.select()
-								}
-								placeholder="0"
-								value={totalPages}
-							/>
-						</div>
-					)}
+					<div className="flex min-w-0 flex-1 flex-col gap-2">
+						<label
+							className="section-label"
+							htmlFor="add-total-pages"
+						>
+							Total pages
+						</label>
+						<Input
+							className="bg-input/40 text-center text-sm tabular-nums"
+							id="add-total-pages"
+							inputMode="numeric"
+							onChange={(event) =>
+								setTotalPages(event.target.value)
+							}
+							onFocus={(event) => event.currentTarget.select()}
+							placeholder="0"
+							value={totalPages}
+						/>
+					</div>
 
 					<div className="flex min-w-0 flex-1 flex-col gap-2">
 						<label className="section-label" htmlFor="add-pages">

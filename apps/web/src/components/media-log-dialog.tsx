@@ -5,6 +5,12 @@ import {
 	XIcon,
 } from "@phosphor-icons/react";
 import {
+	Dialog,
+	DialogBackdrop,
+	DialogClose,
+	DialogContent,
+} from "@ui-sdk/react/dialog";
+import {
 	createRadioGroupController,
 	Radio,
 	RadioGroup,
@@ -19,11 +25,6 @@ import type {
 	Ref,
 } from "react";
 import { useEffect, useRef, useState } from "react";
-import {
-	BottomSheetDialogContent,
-	Dialog,
-	DialogClose,
-} from "@/components/bottom-sheet-dialog";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Progress } from "@/components/progress";
@@ -101,10 +102,10 @@ export default function MediaLogDialog({
 }: MediaLogDialogProps) {
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<BottomSheetDialogContent
-				className="h-dvh max-h-dvh w-full max-w-none rounded-none border-0 bg-background sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%-3rem)] sm:max-w-5xl sm:rounded-xl"
+			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogContent
+				className="safe-area-bottom top-auto right-0 bottom-0 left-0 m-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-background p-0 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%-3rem)] sm:max-w-5xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
 				initialFocus="none"
-				showCloseButton={false}
 			>
 				{body ?? (
 					<MediaLogDialogForm
@@ -125,7 +126,7 @@ export default function MediaLogDialog({
 						submittingLabel={submittingLabel}
 					/>
 				)}
-			</BottomSheetDialogContent>
+			</DialogContent>
 		</Dialog>
 	);
 }

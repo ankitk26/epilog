@@ -101,7 +101,13 @@ export const remove = FunctionSpec.publicMutation({
 
 export const updateStatus = FunctionSpec.publicMutation({
 	name: "updateStatus",
-	args: () => ({ logId: Id("logs"), status: LogStatusSchema }),
+	args: () => ({
+		logId: Id("logs"),
+		status: LogStatusSchema,
+		// The client's local date (YYYYMMDD) the update happened on, used
+		// for the daily reading log when progress jumps.
+		readingSession: Schema.optional(Schema.String),
+	}),
 	returns: () => Schema.Null,
 	error: () => Schema.Union([LogNotFound, MediaNotFound, InvalidStatus]),
 });
@@ -116,6 +122,8 @@ export const update = FunctionSpec.publicMutation({
 		customImage: Schema.optional(
 			Schema.Union([Schema.String, Schema.Null]),
 		),
+		// See updateStatus: the client's local date for the daily log.
+		readingSession: Schema.optional(Schema.String),
 	}),
 	returns: () => Schema.Null,
 	error: () =>

@@ -7,7 +7,8 @@ type Reader = typeof DatabaseReader.Service;
 type Writer = typeof DatabaseWriter.Service;
 
 // The reading log's date key: the UTC day the pages were updated, in the
-// same YYYYMMDD shape movieEvents uses.
+// same YYYYMMDD shape movieEvents uses. Used only as a fallback when a
+// client does not supply its local date.
 export const eventDateKey = () => {
 	const now = new Date();
 	return `${now.getUTCFullYear().toString().padStart(4, "0")}${(
@@ -17,22 +18,21 @@ export const eventDateKey = () => {
 		.padStart(2, "0")}${now.getUTCDate().toString().padStart(2, "0")}`;
 };
 
-// Records a book's page progress for the day it was updated. The log
-// only tracks progress forward: shrinking "pages read" corrects an
-// entry rather than un-reading pages, so it never subtracts.
+// Records a book's page progress on the given date. The log only tracks
+// progress forward: shrinking "pages read" corrects an entry rather than
+// un-reading pages, so it never subtracts.
 export const recordReadingSession = (
 	reader: Reader,
 	writer: Writer,
 	userId: Id<"users">,
 	dbMediaId: Id<"media">,
 	delta: number,
+	eventDate: string,
 ): Effect.Effect<void> =>
 	Effect.gen(function* () {
 		if (delta <= 0) {
 			return;
 		}
-
-		const eventDate = eventDateKey();
 
 		const existingSession = yield* reader
 			.table("readingLogs")

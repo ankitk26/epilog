@@ -513,6 +513,7 @@ describe("readingLogs", () => {
 					dbMediaId: log.dbMediaId,
 					eventDate: "20991231",
 					pages: 20,
+					localToday: "20261231",
 				})
 				.pipe(Effect.result);
 
@@ -520,6 +521,37 @@ describe("readingLogs", () => {
 				future,
 				new InvalidSessionDate({ eventDate: "20991231" }),
 			);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession trusts the client's local date over the clock", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			// A timezone ahead of the server can already be on a date the
+			// server's UTC clock calls tomorrow.
+			const result = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20991231",
+					pages: 20,
+					localToday: "20991231",
+				},
+			);
+			assertEquals(result, "Session added");
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
@@ -588,6 +620,47 @@ describe("readingLogs", () => {
 			if (!logAfter) throw new Error("expected one log");
 			assertEquals(logAfter.status, "reading");
 			assertEquals(logAfter.pageCount, 350);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession with zero pages only stores total pages", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			const result = yield* asUserA.mutation(
+				refs.public.readingLogs.addSession,
+				{
+					dbMediaId: log.dbMediaId,
+					eventDate: "20261105",
+					pages: 0,
+					pageCount: 300,
+				},
+			);
+			assertEquals(result, "Book updated");
+
+			// No session row for a day without reading.
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			assertEquals(groups.length, 0);
+
+			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
+			const logAfter = logsAfter[0];
+			if (!logAfter) throw new Error("expected one log");
+			assertEquals(logAfter.pageCount, 300);
+			assertEquals(logAfter.status, "reading");
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 

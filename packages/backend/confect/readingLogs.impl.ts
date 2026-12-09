@@ -5,7 +5,6 @@ import * as Option from "effect/Option";
 import databaseSchema from "./_generated/schema";
 import { DatabaseReader, DatabaseWriter } from "./_generated/services";
 import { seedNovemberReadingDemo } from "./lib/readingDemo";
-import { eventDateKey } from "./lib/readingSessions";
 import RequireUserImpl from "./middleware/RequireUser.impl";
 import { CurrentUser } from "./middleware/RequireUser.spec";
 import readingLogs, {
@@ -157,7 +156,7 @@ const addSession = FunctionImpl.make(
 	databaseSchema,
 	readingLogs,
 	"addSession",
-	({ dbMediaId, eventDate, pages, pageCount }) =>
+	({ dbMediaId, eventDate, pages, pageCount, localToday }) =>
 		Effect.gen(function* () {
 			const reader = yield* DatabaseReader;
 			const writer = yield* DatabaseWriter;
@@ -169,9 +168,15 @@ const addSession = FunctionImpl.make(
 				return yield* new InvalidSessionDate({ eventDate });
 			}
 
-			// Backfilling is for forgotten days: the future is not a valid
-			// target.
-			if (normalizedDate > eventDateKey()) {
+			// Backfilling is for forgotten days: the client bounds
+			// navigation to the current month, so the only future guard
+			// needed is against the client's own local date. Without one
+			// (older clients) no date is rejected as future.
+			if (
+				localToday !== undefined &&
+				/^\d{8}$/.test(localToday) &&
+				normalizedDate > localToday
+			) {
 				return yield* new InvalidSessionDate({ eventDate });
 			}
 
@@ -200,6 +205,27 @@ const addSession = FunctionImpl.make(
 				return "Book finished" as const;
 			}
 
+			const nextPages = Math.max(0, Math.floor(pages));
+
+			// The backfill dialog can also capture the book's total pages
+			// alongside the session.
+			if (
+				pageCount !== undefined &&
+				pageCount > 0 &&
+				pageCount !== log.value.pageCount
+			) {
+				yield* writer
+					.table("logs")
+					.patch(log.value._id, { pageCount })
+					.pipe(Effect.orDie);
+			}
+
+			// Zero pages means nothing was read that day: only the total
+			// page count gets saved, with no session and no status change.
+			if (nextPages === 0) {
+				return "Book updated" as const;
+			}
+
 			// Logging pages on a book that isn't being read starts it: the
 			// library follows the reading log.
 			if (log.value.status !== "reading") {
@@ -209,19 +235,6 @@ const addSession = FunctionImpl.make(
 						status: "reading",
 						updatedTime: Date.now(),
 					})
-					.pipe(Effect.orDie);
-			}
-
-			// The backfill dialog can also capture the book's total pages
-			// when it starts.
-			if (
-				pageCount !== undefined &&
-				pageCount > 0 &&
-				pageCount !== log.value.pageCount
-			) {
-				yield* writer
-					.table("logs")
-					.patch(log.value._id, { pageCount })
 					.pipe(Effect.orDie);
 			}
 
@@ -246,7 +259,7 @@ const addSession = FunctionImpl.make(
 					userId: user._id,
 					dbMediaId,
 					eventDate: normalizedDate,
-					pages: Math.max(0, Math.floor(pages)),
+					pages: nextPages,
 					updatedAt: Date.now(),
 				})
 				.pipe(Effect.orDie);

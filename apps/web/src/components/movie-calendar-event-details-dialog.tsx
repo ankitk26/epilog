@@ -52,10 +52,12 @@ function eventPhrase(type: MediaType, date: string): string {
 const isoEventDate = (eventDate: string) =>
 	`${eventDate.slice(0, 4)}-${eventDate.slice(4, 6)}-${eventDate.slice(6, 8)}`;
 
-// A dialog that is a bottom sheet on mobile and a centered modal on sm:.
-// No height of its own: the panel grows with its content.
+// A dialog that fills the screen on mobile and floats as a centered
+// modal on sm:. Full height on mobile matches the media-log dialog; the
+// bottom border returns on sm: so the centered panel keeps a uniform
+// border.
 const dialogContentClass =
-	"top-auto right-0 bottom-0 left-0 m-0 flex translate-x-0 translate-y-0 flex-col rounded-none border border-b-0 border-border sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl";
+	"top-auto right-0 bottom-0 left-0 m-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-background sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
 export default function MovieCalendarEventDetailsDialog({
 	event,

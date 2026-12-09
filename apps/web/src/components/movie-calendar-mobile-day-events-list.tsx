@@ -60,7 +60,7 @@ export default function MovieCalendarMobileDayEventsList({
 
 	return (
 		<>
-			<div className="mt-4 pt-4 sm:hidden">
+			<div className="sm:hidden">
 				<div className="mb-4 flex items-center justify-between px-2">
 					<div className="flex items-center gap-2">
 						<span

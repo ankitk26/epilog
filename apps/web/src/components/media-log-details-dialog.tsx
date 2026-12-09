@@ -10,6 +10,7 @@ import { Button } from "@/components/button";
 import MediaLogDialog, {
 	type MediaLogDialogValues,
 } from "@/components/media-log-dialog";
+import { getLocalDateKey } from "@/lib/local-date-key";
 import { formatLogDate, statusPhrase } from "@/lib/media-labels";
 import type { LogStatus } from "@/types";
 
@@ -96,6 +97,8 @@ function MediaLogDetailsDialogContent({
 		updateMutation.mutate({
 			logId: log._id,
 			status: values.status,
+			// The daily reading log day follows the browser's local date.
+			readingSession: getLocalDateKey(),
 			...(values.pageCount !== undefined && {
 				pageCount: values.pageCount,
 			}),

@@ -118,27 +118,39 @@ export default function MovieCalendarMonthGrid() {
 		0,
 	).getDay();
 
+	// The list below the grid must follow the displayed month: keep today
+	// selected in the current month, otherwise the month's first day.
+	const selectDefaultDate = (month: number, year: number) => ({
+		day:
+			month === currentMonth && year === currentYear
+				? today.getDate()
+				: 1,
+		month,
+		year,
+	});
+
 	const goToPreviousMonth = () => {
-		if (selectedMonth === 0) {
-			setSelectedMonth(11);
-			setSelectedYear((prev) => prev - 1);
-		} else {
-			setSelectedMonth((prev) => prev - 1);
-		}
+		const nextMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
+		const nextYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+
+		setSelectedMonth(nextMonth);
+		setSelectedYear(nextYear);
+		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
 	};
 
 	const goToNextMonth = () => {
-		if (selectedMonth === 11) {
-			setSelectedMonth(0);
-			setSelectedYear((prev) => prev + 1);
-		} else {
-			setSelectedMonth((prev) => prev + 1);
-		}
+		const nextMonth = selectedMonth === 11 ? 0 : selectedMonth + 1;
+		const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
+
+		setSelectedMonth(nextMonth);
+		setSelectedYear(nextYear);
+		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
 	};
 
 	const goToCurrentMonth = () => {
-		setSelectedMonth(new Date().getMonth());
-		setSelectedYear(new Date().getFullYear());
+		setSelectedMonth(currentMonth);
+		setSelectedYear(currentYear);
+		setSelectedDate(selectDefaultDate(currentMonth, currentYear));
 	};
 
 	const getEventDateKey = (year: number, month: number, day: number) =>
@@ -305,6 +317,9 @@ export default function MovieCalendarMonthGrid() {
 
 		setSelectedMonth(targetDate.getMonth());
 		setSelectedYear(targetDate.getFullYear());
+		setSelectedDate(
+			selectDefaultDate(targetDate.getMonth(), targetDate.getFullYear()),
+		);
 		setPendingFocusDate(targetKey);
 	};
 
@@ -442,13 +457,13 @@ export default function MovieCalendarMonthGrid() {
 						</CalendarGridRow>
 					))}
 				</CalendarGrid>
-
-				{/* Mobile Events List - Shows below calendar on mobile screens */}
-				<MovieCalendarMobileDayEventsList
-					selectedDate={selectedDate}
-					events={getSelectedDateEvents()}
-				/>
 			</div>
+
+			{/* Mobile Events List - Shows below calendar on mobile screens */}
+			<MovieCalendarMobileDayEventsList
+				selectedDate={selectedDate}
+				events={getSelectedDateEvents()}
+			/>
 
 			{/* Desktop: Add Movie Dialog */}
 			{addMovieDate && (

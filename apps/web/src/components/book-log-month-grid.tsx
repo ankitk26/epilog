@@ -159,27 +159,39 @@ export default function BookLogMonthGrid() {
 		0,
 	).getDay();
 
+	// The list below the grid must follow the displayed month: keep today
+	// selected in the current month, otherwise the month's first day.
+	const selectDefaultDate = (month: number, year: number) => ({
+		day:
+			month === currentMonth && year === currentYear
+				? today.getDate()
+				: 1,
+		month,
+		year,
+	});
+
 	const goToPreviousMonth = () => {
-		if (selectedMonth === 0) {
-			setSelectedMonth(11);
-			setSelectedYear((prev) => prev - 1);
-		} else {
-			setSelectedMonth((prev) => prev - 1);
-		}
+		const nextMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
+		const nextYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+
+		setSelectedMonth(nextMonth);
+		setSelectedYear(nextYear);
+		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
 	};
 
 	const goToNextMonth = () => {
-		if (selectedMonth === 11) {
-			setSelectedMonth(0);
-			setSelectedYear((prev) => prev + 1);
-		} else {
-			setSelectedMonth((prev) => prev + 1);
-		}
+		const nextMonth = selectedMonth === 11 ? 0 : selectedMonth + 1;
+		const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
+
+		setSelectedMonth(nextMonth);
+		setSelectedYear(nextYear);
+		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
 	};
 
 	const goToCurrentMonth = () => {
-		setSelectedMonth(new Date().getMonth());
-		setSelectedYear(new Date().getFullYear());
+		setSelectedMonth(currentMonth);
+		setSelectedYear(currentYear);
+		setSelectedDate(selectDefaultDate(currentMonth, currentYear));
 	};
 
 	const getSessionDateKey = (year: number, month: number, day: number) =>
@@ -342,6 +354,9 @@ export default function BookLogMonthGrid() {
 
 		setSelectedMonth(targetDate.getMonth());
 		setSelectedYear(targetDate.getFullYear());
+		setSelectedDate(
+			selectDefaultDate(targetDate.getMonth(), targetDate.getFullYear()),
+		);
 		setPendingFocusDate(targetKey);
 	};
 
@@ -524,37 +539,37 @@ export default function BookLogMonthGrid() {
 						</CalendarGridRow>
 					))}
 				</CalendarGrid>
-
-				{/* Mobile day sessions list - shows below the grid on small screens */}
-				<BookLogMobileDayList
-					onAdd={() => {
-						if (!selectedDate) {
-							return;
-						}
-
-						setAddDate({
-							day: selectedDate.day,
-							month: selectedDate.month,
-							year: selectedDate.year,
-						});
-						setAddCameFromDetails(false);
-					}}
-					onAddFromDetails={() => {
-						if (!selectedDate) {
-							return;
-						}
-
-						setAddDate({
-							day: selectedDate.day,
-							month: selectedDate.month,
-							year: selectedDate.year,
-						});
-						setAddCameFromDetails(true);
-					}}
-					selectedDate={selectedDate}
-					entries={getSelectedDateEntries()}
-				/>
 			</div>
+
+			{/* Mobile day sessions list - shows below the grid on small screens */}
+			<BookLogMobileDayList
+				onAdd={() => {
+					if (!selectedDate) {
+						return;
+					}
+
+					setAddDate({
+						day: selectedDate.day,
+						month: selectedDate.month,
+						year: selectedDate.year,
+					});
+					setAddCameFromDetails(false);
+				}}
+				onAddFromDetails={() => {
+					if (!selectedDate) {
+						return;
+					}
+
+					setAddDate({
+						day: selectedDate.day,
+						month: selectedDate.month,
+						year: selectedDate.year,
+					});
+					setAddCameFromDetails(true);
+				}}
+				selectedDate={selectedDate}
+				entries={getSelectedDateEntries()}
+			/>
 
 			<BookLogAddSessionDialog
 				dateKey={

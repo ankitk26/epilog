@@ -14,6 +14,7 @@ import {
 	validStatusesByMediaType,
 } from "./lib/mediaStatuses";
 import type { LogStatus } from "./lib/mediaTypes";
+import { eventDateKey } from "./lib/readingSessions";
 import {
 	recordReadingSession,
 	removeReadingSessions,
@@ -30,6 +31,13 @@ import { CurrentUser } from "./middleware/RequireUser.spec";
 
 type Reader = typeof DatabaseReader.Service;
 type LogItem = typeof LogWithMetadata.Type;
+
+// The reading-log day for an update: the client's local date when it
+// supplies one, the server's UTC day otherwise.
+const readingSessionDateKey = (readingSession: string | undefined) =>
+	readingSession !== undefined && /^\d{8}$/.test(readingSession)
+		? readingSession
+		: eventDateKey();
 
 const logWithMetadata = (
 	reader: Reader,
@@ -370,7 +378,7 @@ const updateStatus = FunctionImpl.make(
 	databaseSchema,
 	logs,
 	"updateStatus",
-	({ logId, status: nextStatus }) =>
+	({ logId, status: nextStatus, readingSession }) =>
 		Effect.gen(function* () {
 			const reader = yield* DatabaseReader;
 			const writer = yield* DatabaseWriter;
@@ -424,6 +432,7 @@ const updateStatus = FunctionImpl.make(
 					user._id,
 					log.dbMediaId,
 					pagesRead - (log.pagesRead ?? 0),
+					readingSessionDateKey(readingSession),
 				);
 			}
 
@@ -435,7 +444,14 @@ const update = FunctionImpl.make(
 	databaseSchema,
 	logs,
 	"update",
-	({ logId, status: nextStatus, pageCount, pagesRead, customImage }) =>
+	({
+		logId,
+		status: nextStatus,
+		pageCount,
+		pagesRead,
+		customImage,
+		readingSession,
+	}) =>
 		Effect.gen(function* () {
 			const reader = yield* DatabaseReader;
 			const writer = yield* DatabaseWriter;
@@ -514,6 +530,7 @@ const update = FunctionImpl.make(
 					user._id,
 					log.dbMediaId,
 					computedPagesRead - (log.pagesRead ?? 0),
+					readingSessionDateKey(readingSession),
 				);
 			}
 
