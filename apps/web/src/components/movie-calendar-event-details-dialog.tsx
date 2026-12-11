@@ -134,7 +134,10 @@ export default function MovieCalendarEventDetailsDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
 			<DialogContent
-				ref={sheetRef}
+				ref={(element) => {
+					sheetRef.current = element;
+					contentRef.current = element;
+				}}
 				className={cn(
 					dialogContentClass,
 					"gap-6 p-6",
@@ -145,7 +148,6 @@ export default function MovieCalendarEventDetailsDialog({
 						'input[data-slot="date-input-segment"]',
 					)
 				}
-				ref={contentRef}
 				style={{
 					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
 				}}

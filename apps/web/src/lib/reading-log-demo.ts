@@ -21,7 +21,7 @@ const dayRanges = [
 ];
 
 export const buildDemoReadingLogGroups = (
-	logs: LibraryLog[],
+	logs: readonly LibraryLog[],
 ): Array<Record<string, ReadingLogEntry[]>> => {
 	const demoBooks = logs
 		.filter(

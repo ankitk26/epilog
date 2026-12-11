@@ -109,13 +109,9 @@ export default function BookLogMonthGrid() {
 	// Demo-only preview: with no real history yet, dev builds render
 	// November from the library's finished/reading books so the view can
 	// be tried without seeding.
-	// SAFETY: logs is already the api.logs.all payload shape, exactly what
-	// the demo builder consumes.
 	const demoGroups =
 		import.meta.env.DEV && readingLogGroups.length === 0
-			? buildDemoReadingLogGroups(
-					logs as FunctionReturnType<typeof api.logs.all>,
-				)
+			? buildDemoReadingLogGroups(logs)
 			: [];
 	const sourceGroups =
 		readingLogGroups.length > 0 ? readingLogGroups : demoGroups;
