@@ -68,12 +68,39 @@ export default function BookLogMonthGrid() {
 		null,
 	);
 
+	const handleAddBookFromDetails = () => {
+		if (!detailsDate) {
+			return;
+		}
+
+		setAddDate(detailsDate);
+		setAddCameFromDetails(true);
+		setDetailsDate(null);
+	};
+
+	const handleBackFromAdd = () => {
+		if (!addDate) {
+			return;
+		}
+
+		setAddDate(null);
+
+		// Arriving from a day's details returns there.
+		if (addCameFromDetails) {
+			setDetailsDate(addDate);
+			setAddCameFromDetails(false);
+		}
+	};
+
 	useDialogHistory(
 		!!detailsDate,
 		() => setDetailsDate(null),
 		"book-log-day-details",
 	);
-	useDialogHistory(!!addDate, () => setAddDate(null), "book-log-add-session");
+	// The back history closes the add dialog exactly like its own back
+	// arrow, so a back press from the add flow also returns to the day's
+	// details when it came from there.
+	useDialogHistory(!!addDate, handleBackFromAdd, "book-log-add-session");
 	const { data: readingLogGroups = [] } = useQuery(
 		convexQuery(api.readingLogs.getAll),
 	);
@@ -407,30 +434,6 @@ export default function BookLogMonthGrid() {
 				),
 			) ?? []
 		);
-	};
-
-	const handleAddBookFromDetails = () => {
-		if (!detailsDate) {
-			return;
-		}
-
-		setAddDate(detailsDate);
-		setAddCameFromDetails(true);
-		setDetailsDate(null);
-	};
-
-	const handleBackFromAdd = () => {
-		if (!addDate) {
-			return;
-		}
-
-		setAddDate(null);
-
-		// Arriving from a day's details returns there.
-		if (addCameFromDetails) {
-			setDetailsDate(addDate);
-			setAddCameFromDetails(false);
-		}
 	};
 
 	const detailsEntries = detailsDate

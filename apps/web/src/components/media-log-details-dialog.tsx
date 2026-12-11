@@ -4,12 +4,13 @@ import { ImagesIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
 import type { FunctionReturnType } from "convex/server";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import BookCoverPicker from "@/components/book-cover-picker";
 import { Button } from "@/components/button";
 import MediaLogDialog, {
 	type MediaLogDialogValues,
 } from "@/components/media-log-dialog";
+import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { getLocalDateKey } from "@/lib/local-date-key";
 import { formatLogDate, statusPhrase } from "@/lib/media-labels";
 import type { LogStatus } from "@/types";
@@ -58,6 +59,19 @@ function MediaLogDetailsDialogContent({
 	const [customImage, setCustomImage] = useState<string | null | undefined>(
 		log.customImage ?? undefined,
 	);
+
+	// The covers picker is a nested step: hardware back returns to the
+	// main view, and closing the dialog resets it so a reopen starts fresh.
+	useDialogHistory(
+		open && view === "covers",
+		() => setView("main"),
+		"log-covers",
+	);
+	useEffect(() => {
+		if (!open && view !== "main") {
+			setView("main");
+		}
+	}, [open, view]);
 
 	const updateCoverMutation = useMutation({
 		mutationFn: useConvexMutation(api.logs.updateCover),
