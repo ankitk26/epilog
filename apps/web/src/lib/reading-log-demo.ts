@@ -60,6 +60,7 @@ export const buildDemoReadingLogGroups = (
 
 			const entry: ReadingLogEntry = {
 				readingLogId,
+				dbMediaId: log.dbMediaId,
 				pages: perDay + (day < remainder ? 1 : 0),
 				name: log.metadata.name,
 				image: log.customImage ?? log.metadata.image,

@@ -471,13 +471,13 @@ export default function BookLogMonthGrid() {
 					</Button>
 				</div>
 
-				<h1 className="order-first px-0 text-2xl font-light tracking-tight text-foreground sm:order-none">
+				<h1 className="display-serif order-first px-0 text-3xl text-foreground sm:order-none">
 					{months[selectedMonth]} {selectedYear}
 				</h1>
 			</div>
 
 			{monthBooks.size > 0 && (
-				<p className="flex flex-wrap items-center gap-2 px-1 text-sm text-muted-foreground">
+				<p className="meta-mono flex flex-wrap items-center gap-2 px-1">
 					{monthBooks.size} {monthBooks.size === 1 ? "book" : "books"}{" "}
 					read
 				</p>
@@ -501,7 +501,7 @@ export default function BookLogMonthGrid() {
 					<CalendarGridRow className="contents">
 						{weekDays.map((weekDay) => (
 							<span
-								className="col-span-1 mb-2 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase sm:mb-3"
+								className="label-mono col-span-1 mb-2 text-center sm:mb-3"
 								key={weekDay}
 								role="columnheader"
 							>
@@ -554,18 +554,6 @@ export default function BookLogMonthGrid() {
 						year: selectedDate.year,
 					});
 					setAddCameFromDetails(false);
-				}}
-				onAddFromDetails={() => {
-					if (!selectedDate) {
-						return;
-					}
-
-					setAddDate({
-						day: selectedDate.day,
-						month: selectedDate.month,
-						year: selectedDate.year,
-					});
-					setAddCameFromDetails(true);
 				}}
 				selectedDate={selectedDate}
 				entries={getSelectedDateEntries()}

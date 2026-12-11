@@ -27,6 +27,7 @@ export class LogNotFound extends Schema.TaggedError<LogNotFound>()(
 // read on that date.
 export const ReadingLogEntry = Schema.Struct({
 	readingLogId: Id("readingLogs"),
+	dbMediaId: Id("media"),
 	pages: Schema.Number,
 	name: Schema.String,
 	image: Schema.optional(Schema.Union([Schema.String, Schema.Null])),
@@ -57,7 +58,8 @@ export const updatePages = FunctionSpec.publicMutation({
 		readingLogId: Id("readingLogs"),
 		pages: Schema.Number,
 	}),
-	returns: () => Schema.Literals(["Pages updated", "No changes"]),
+	returns: () =>
+		Schema.Literals(["Session removed", "Pages updated", "No changes"]),
 	error: () => SessionNotFound,
 });
 
@@ -80,6 +82,7 @@ export const addSession = FunctionSpec.publicMutation({
 	returns: () =>
 		Schema.Literals([
 			"Session added",
+			"Session removed",
 			"Session updated",
 			"Already logged",
 			"Book finished",

@@ -33,11 +33,13 @@ import type { FunctionReturnType } from "convex/server";
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
+import { useFullSheet } from "@/hooks/use-full-sheet";
 import { getLocalDateKey } from "@/lib/local-date-key";
 import { statusLabel } from "@/lib/media-labels";
 import { cn } from "@/lib/utils";
 import type { LogStatus } from "@/types";
 import { statusOrderByMediaType } from "@/types";
+import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
 type Props = {
 	dateKey: string | null;
@@ -76,7 +78,7 @@ const parsePagesValue = (value: string): number | null => {
 // dialog; the bottom border returns on sm: so the centered panel keeps a
 // uniform border.
 const dialogContentClass =
-	"top-auto right-0 bottom-0 left-0 m-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-background sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-[36rem] sm:w-[calc(100%-3rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
+	"top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-[36rem] sm:w-[calc(100%-3rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
 export default function BookLogAddSessionDialog({
 	dateKey,
@@ -84,7 +86,23 @@ export default function BookLogAddSessionDialog({
 	onOpenChange,
 	open,
 }: Props) {
+	const { isFull, ref: sheetRef } = useFullSheet(open);
 	const { data: logs = [] } = useQuery(convexQuery(api.logs.all));
+	const { data: readingLogGroups = [] } = useQuery(
+		convexQuery(api.readingLogs.getAll),
+	);
+
+	// The day's already-logged sessions, used to prefill "pages read"
+	// with the day total the save will replace.
+	const dayEntries = useMemo<ReadingLogEntry[]>(() => {
+		if (!dateKey) {
+			return [];
+		}
+		const group = readingLogGroups.find((dayGroup) => dateKey in dayGroup);
+		// SAFETY: getAll groups entries by date, so the matching record's
+		// value is exactly this day's ReadingLogEntry[] from the api type.
+		return (group?.[dateKey] ?? []) as ReadingLogEntry[];
+	}, [readingLogGroups, dateKey]);
 
 	// The picker offers the library's books in any status; a finished one
 	// only joins for a day before the browser's local today, since its
@@ -132,6 +150,22 @@ export default function BookLogAddSessionDialog({
 		createRadioGroupController<Id<"media">>(),
 	);
 
+	const prefillForBook = (dbMediaId: Id<"media">) => {
+		// Total pages come from the log; "pages read" prefill is the day's
+		// already-logged total, since the save replaces the day's count.
+		const log = books.find(
+			(candidate) => candidate.dbMediaId === dbMediaId,
+		);
+		setTotalPages(
+			log && log.pageCount !== undefined ? String(log.pageCount) : "",
+		);
+
+		const existingSession = dayEntries.find(
+			(entry) => entry.dbMediaId === dbMediaId,
+		);
+		setPages(existingSession ? String(existingSession.pages) : "");
+	};
+
 	useEffect(() => {
 		if (open) {
 			// Most forgotten days belong to the book currently being read.
@@ -143,52 +177,60 @@ export default function BookLogAddSessionDialog({
 				: undefined;
 			setSelectedStatus(initialStatus);
 			setSelectedMediaId(initialLog?.dbMediaId ?? null);
-			setPages("");
-			setTotalPages(
-				initialLog && initialLog.pageCount !== undefined
-					? String(initialLog.pageCount)
-					: "",
-			);
+			if (initialLog) {
+				prefillForBook(initialLog.dbMediaId);
+			} else {
+				setPages("");
+				setTotalPages("");
+			}
 			// The dialog stays mounted between opens, so land the focus on
 			// the checked book right as it appears.
 			radioController.focus();
 		}
 		// The picker rebuilds from the library snapshot on every open, so
 		// the preselect depends on it by design.
-	}, [open, dateKey, statusPills, booksByStatus, radioController]);
+	}, [
+		open,
+		dateKey,
+		statusPills,
+		booksByStatus,
+		radioController,
+		dayEntries,
+	]);
 
 	const handleStatusChange = (next: LogStatus) => {
 		setSelectedStatus(next);
-		// Switching status picks the group's first book; prefilling its
-		// total pages keeps the field in sync with the new selection.
+		// Switching status picks the group's first book; prefilling keeps
+		// the fields in sync with the new selection.
 		const firstLog = booksByStatus.get(next)?.[0];
 		setSelectedMediaId(firstLog?.dbMediaId ?? null);
-		setTotalPages(
-			firstLog && firstLog.pageCount !== undefined
-				? String(firstLog.pageCount)
-				: "",
-		);
+		if (firstLog) {
+			prefillForBook(firstLog.dbMediaId);
+		} else {
+			setPages("");
+			setTotalPages("");
+		}
 	};
 
 	const handleSelectBook = (dbMediaId: Id<"media">) => {
 		setSelectedMediaId(dbMediaId);
-		// Prefill the total pages the log already holds.
-		const log = books.find(
-			(candidate) => candidate.dbMediaId === dbMediaId,
-		);
-		setTotalPages(
-			log && log.pageCount !== undefined ? String(log.pageCount) : "",
-		);
+		prefillForBook(dbMediaId);
 	};
 
 	const addSessionMutation = useMutation({
 		mutationFn: useConvexMutation(api.readingLogs.addSession),
 		onSuccess: (result) => {
-			if (result === "Session added" || result === "Session updated") {
+			if (
+				result === "Session added" ||
+				result === "Session updated" ||
+				result === "Session removed"
+			) {
 				toast.success(
 					result === "Session added"
 						? "Reading added"
-						: "Day updated",
+						: result === "Session removed"
+							? "Session removed"
+							: "Day updated",
 				);
 				onOpenChange(false);
 				return;
@@ -237,7 +279,12 @@ export default function BookLogAddSessionDialog({
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
 			<DialogContent
-				className={cn(dialogContentClass, "gap-5 p-6")}
+				ref={sheetRef}
+				className={cn(
+					dialogContentClass,
+					"gap-5 p-6",
+					isFull ? "rounded-none" : "rounded-t-2xl",
+				)}
 				style={{
 					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
 				}}
@@ -270,8 +317,10 @@ export default function BookLogAddSessionDialog({
 
 				<header
 					className={cn(
-						"flex shrink-0 flex-col gap-1",
-						onBack ? "py-4 pr-10 pl-12" : "pr-10",
+						"flex shrink-0 flex-col gap-1 pr-10",
+						// The back arrow floats above the header, so the
+						// title clears it instead of hugging it.
+						onBack && "pt-8 pb-4",
 					)}
 				>
 					<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">

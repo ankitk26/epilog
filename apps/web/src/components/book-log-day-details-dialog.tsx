@@ -16,6 +16,7 @@ import { Image } from "@unpic/react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
+import { useFullSheet } from "@/hooks/use-full-sheet";
 import { cn } from "@/lib/utils";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
@@ -45,7 +46,7 @@ const formatDate = (dateKey: string) =>
 // bottom border returns on sm: so the centered panel keeps a uniform
 // border.
 const dialogContentClass =
-	"top-auto right-0 bottom-0 left-0 m-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-background sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
+	"top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
 const parsePagesValue = (value: string): number | null => {
 	const digits = value.replace(/\D/g, "");
@@ -62,6 +63,7 @@ export default function BookLogDayDetailsDialog({
 	open,
 	onOpenChange,
 }: Props) {
+	const { isFull, ref: sheetRef } = useFullSheet(open);
 	const [editingId, setEditingId] = useState<Id<"readingLogs"> | null>(null);
 	const [draftPages, setDraftPages] = useState("");
 	// Escape discards the draft, but the unmounting input still fires blur
@@ -70,6 +72,17 @@ export default function BookLogDayDetailsDialog({
 
 	const updatePagesMutation = useMutation({
 		mutationFn: useConvexMutation(api.readingLogs.updatePages),
+		onSuccess: (result) => {
+			if (result === "Session removed") {
+				toast.success("Session removed");
+
+				// A single-session view has nothing left to show once its
+				// session is gone; the whole-day view can stay open.
+				if (entries.length <= 1) {
+					onOpenChange(false);
+				}
+			}
+		},
 		onError: () => {
 			toast.error("Something went wrong!");
 		},
@@ -129,7 +142,12 @@ export default function BookLogDayDetailsDialog({
 		<Dialog open={open} onOpenChange={handleOpenChange}>
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
 			<DialogContent
-				className={cn(dialogContentClass, "gap-6 p-6")}
+				ref={sheetRef}
+				className={cn(
+					dialogContentClass,
+					"gap-6 p-6",
+					isFull ? "rounded-none" : "rounded-t-2xl",
+				)}
 				style={{
 					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
 				}}
@@ -152,7 +170,9 @@ export default function BookLogDayDetailsDialog({
 					<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
 						{formatDate(dateKey)}
 					</DialogTitle>
-					<DialogDescription className="text-sm text-muted-foreground">
+					{/* Mobile already lists every session below, so the
+					    count summary is desktop-only detail. */}
+					<DialogDescription className="hidden text-sm text-muted-foreground sm:block">
 						{entries.length > 0
 							? `${entries.length} ${entries.length === 1 ? "book" : "books"}, ${totalPages} ${totalPages === 1 ? "page" : "pages"} read`
 							: "No reading logged"}
@@ -241,7 +261,7 @@ export default function BookLogDayDetailsDialog({
 						</ul>
 						{onAddBook && (
 							<Button
-								className="w-full"
+								className="hidden w-full sm:inline-flex"
 								onClick={onAddBook}
 								variant="outline"
 							>

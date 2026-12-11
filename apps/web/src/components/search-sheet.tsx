@@ -116,10 +116,10 @@ function SearchSheetContent({
 						>
 							<XIcon aria-hidden="true" />
 						</DrawerClose>
-						<DrawerTitle className="text-lg font-medium tracking-tight text-foreground">
+						<DrawerTitle className="display-serif text-3xl text-foreground">
 							Search the catalog
 						</DrawerTitle>
-						<DrawerDescription className="text-sm text-muted-foreground">
+						<DrawerDescription className="body-mono">
 							Find something new to add to your library.
 						</DrawerDescription>
 					</div>

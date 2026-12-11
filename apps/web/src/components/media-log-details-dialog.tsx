@@ -166,7 +166,7 @@ function MediaLogDetailsDialogContent({
 			posterAction={
 				canChangeCover ? (
 					<Button
-						className="w-full gap-1 text-xs"
+						className="w-full"
 						onClick={() => setView("covers")}
 						size="sm"
 						variant="secondary"

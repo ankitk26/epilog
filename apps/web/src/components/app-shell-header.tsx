@@ -64,7 +64,7 @@ export default function AppShellHeader() {
 			<div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-6 lg:h-20">
 				<div className="flex min-w-0 items-center gap-6">
 					<Link
-						className="shrink-0 text-base font-semibold tracking-tight text-foreground"
+						className="display-serif shrink-0 text-2xl text-foreground"
 						search={defaultMediaFilters}
 						to="/"
 					>
@@ -73,7 +73,7 @@ export default function AppShellHeader() {
 
 					<MediaTypeNav
 						aria-label="Media types"
-						className="no-scrollbar relative hidden min-w-0 items-center gap-4 overflow-x-auto py-2 lg:flex"
+						className="no-scrollbar relative hidden min-w-0 items-center gap-6 overflow-x-auto py-2 lg:flex"
 						value={type}
 					>
 						<MediaTypeNavUnderline
@@ -87,7 +87,7 @@ export default function AppShellHeader() {
 							.map((item) => (
 								<Link
 									className={cn(
-										"shrink-0 text-sm font-medium no-underline hover:text-foreground",
+										"label-mono shrink-0 no-underline hover:text-foreground",
 										item.type === type
 											? "text-foreground"
 											: "text-muted-foreground",

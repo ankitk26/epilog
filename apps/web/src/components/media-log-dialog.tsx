@@ -1,9 +1,4 @@
-import {
-	CheckIcon,
-	SpinnerIcon,
-	TrashSimpleIcon,
-	XIcon,
-} from "@phosphor-icons/react";
+import { SpinnerIcon, TrashSimpleIcon, XIcon } from "@phosphor-icons/react";
 import {
 	Dialog,
 	DialogBackdrop,
@@ -28,6 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Progress } from "@/components/progress";
+import { useFullSheet } from "@/hooks/use-full-sheet";
 import { creatorPhrase } from "@/lib/creator-phrase";
 import {
 	getStatusIcon,
@@ -100,11 +96,17 @@ export default function MediaLogDialog({
 	submitLabel,
 	submittingLabel,
 }: MediaLogDialogProps) {
+	const { isFull, ref: sheetRef } = useFullSheet(open);
+
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
 			<DialogContent
-				className="safe-area-bottom top-auto right-0 bottom-0 left-0 m-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-none border-0 bg-background p-0 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%-3rem)] sm:max-w-5xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl"
+				ref={sheetRef}
+				className={cn(
+					"safe-area-bottom top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background p-0 pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-auto sm:max-h-[92dvh] sm:w-[calc(100%-3rem)] sm:max-w-5xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
+					isFull ? "rounded-none" : "rounded-t-2xl",
+				)}
 				initialFocus="none"
 			>
 				{body ?? (
@@ -276,7 +278,7 @@ function MediaLogDialogForm({
 
 	return (
 		<form
-			className="relative flex min-h-0 flex-col overflow-y-auto"
+			className="relative flex min-h-0 flex-col overflow-y-auto pb-4"
 			onSubmit={(event) => {
 				event.preventDefault();
 				handleSubmit();
@@ -297,14 +299,13 @@ function MediaLogDialogForm({
 
 			<div className="relative grid gap-6 p-4 sm:gap-8 sm:p-6 md:grid-cols-[16rem_1fr] lg:grid-cols-[18rem_1fr]">
 				<aside className="flex justify-center gap-4 md:flex-col md:justify-start">
-					<div className="flex w-28 shrink-0 flex-col items-center gap-2 md:w-full md:items-start">
+					<div className="flex w-28 shrink-0 flex-col gap-2 md:w-full">
 						<MediaLogPoster
 							imageUrl={media.imageUrl}
 							title={title}
 						/>
 						{posterAction && (
 							<div
-								className="w-full"
 								onKeyDown={handlePosterActionKeyDown}
 								ref={posterActionRef}
 							>
@@ -324,7 +325,9 @@ function MediaLogDialogForm({
 					/>
 
 					<section className="flex flex-col gap-3">
-						<h3 className="section-label">Status</h3>
+						<h3 className="display-serif text-lg text-foreground">
+							Status
+						</h3>
 						<MediaLogStatusList
 							disabled={isSubmitting}
 							mediaType={media.type}
@@ -497,28 +500,26 @@ function MediaLogDialogHeader({
 
 	return (
 		<header className="flex flex-col gap-2 pr-10">
-			<h2 className="line-clamp-2 text-xl leading-tight font-semibold tracking-tight text-foreground sm:text-3xl">
+			<h2 className="display-serif line-clamp-2 text-3xl leading-tight text-foreground sm:text-4xl">
 				{title}
 			</h2>
 
 			{(showYear || creator) && (
-				<p className="flex flex-wrap items-center gap-2 text-sm">
+				<p className="meta-mono flex flex-wrap items-center gap-2">
 					{showYear && (
-						<span className="rounded-md bg-secondary/60 px-1 text-xs text-muted-foreground tabular-nums">
+						<span className="rounded-full bg-secondary/60 px-2 py-0.5 tabular-nums">
 							{releaseYear}
 						</span>
 					)}
 					{creator && (
-						<span className="font-medium text-foreground">
+						<span className="text-foreground">
 							{creatorPhrase(mediaType, creator)}
 						</span>
 					)}
 				</p>
 			)}
 
-			{statusNote && (
-				<p className="text-xs text-muted-foreground">{statusNote}</p>
-			)}
+			{statusNote && <p className="body-mono">{statusNote}</p>}
 		</header>
 	);
 }
@@ -551,7 +552,7 @@ function MediaLogStatusList({
 	return (
 		<RadioGroup
 			aria-label="Status"
-			className="flex flex-col gap-1"
+			className="grid grid-cols-3 gap-2"
 			controller={controller}
 			disabled={disabled}
 			loop={false}
@@ -564,7 +565,7 @@ function MediaLogStatusList({
 				}
 			}}
 		>
-			{statusOrderByMediaType[mediaType].map((status, index) => {
+			{statusOrderByMediaType[mediaType].map((status) => {
 				const StatusIcon = getStatusIcon(status);
 
 				return (
@@ -574,26 +575,20 @@ function MediaLogStatusList({
 							<button
 								{...props}
 								className={cn(
-									"flex h-10 w-full items-center gap-3 rounded-md border-0 bg-transparent px-3 text-left text-sm",
+									"flex h-20 w-full flex-col items-center justify-center gap-2 rounded-lg border bg-transparent px-2 text-center",
 									state.checked
-										? "bg-primary text-primary-foreground"
-										: "text-muted-foreground fine-hover:hover:bg-secondary fine-hover:hover:text-foreground",
+										? "border-transparent bg-primary text-primary-foreground"
+										: "border-border text-muted-foreground fine-hover:hover:bg-secondary fine-hover:hover:text-foreground",
 								)}
 								type="button"
 							>
-								<span className="w-4 text-xs tabular-nums opacity-70">
-									{index + 1}
-								</span>
 								<StatusIcon
-									className="size-4 shrink-0"
+									className="size-5 shrink-0"
 									weight={state.checked ? "fill" : "regular"}
 								/>
-								<span className="flex-1 truncate">
+								<span className="label-mono">
 									{statusLabel(status, mediaType)}
 								</span>
-								{state.checked && (
-									<CheckIcon className="size-4 shrink-0" />
-								)}
 							</button>
 						)}
 						value={status}
@@ -649,19 +644,19 @@ function ReadingProgressSection({
 }) {
 	return (
 		<div className="space-y-3">
-			<h3 className="text-sm font-semibold tracking-tight text-foreground">
+			<h3 className="display-serif text-lg text-foreground">
 				Reading progress
 			</h3>
 			{children}
-			{error && <p className="text-xs text-destructive">{error}</p>}
+			{error && <p className="meta-mono text-destructive">{error}</p>}
 			{progressPercent !== undefined && (
 				<div className="flex w-full items-center gap-2">
 					<Progress
 						aria-label={`Reading progress ${progressPercent}%`}
-						className="min-w-0 flex-1 [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-secondary"
+						className="min-w-0 flex-1 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-track]]:rounded-full [&_[data-slot=progress-track]]:bg-secondary"
 						value={progressPercent}
 					/>
-					<span className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
+					<span className="meta-mono shrink-0 tabular-nums">
 						{progressPercent}%
 					</span>
 				</div>

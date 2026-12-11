@@ -1,5 +1,6 @@
 import { Image } from "@unpic/react";
 import { useState } from "react";
+import { Button } from "@/components/button";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 import BookLogDayDetailsDialog from "./book-log-day-details-dialog";
@@ -7,7 +8,6 @@ import BookLogDayDetailsDialog from "./book-log-day-details-dialog";
 type Props = {
 	entries: ReadingLogEntry[];
 	onAdd: () => void;
-	onAddFromDetails: () => void;
 	selectedDate: { day: number; month: number; year: number } | null;
 };
 
@@ -30,10 +30,15 @@ const months = [
 export default function BookLogMobileDayList({
 	entries,
 	onAdd,
-	onAddFromDetails,
 	selectedDate,
 }: Props) {
 	const [detailsOpen, setDetailsOpen] = useState(false);
+	// Tapping a session scopes the details dialog to that one session —
+	// the day list already shows every session, so reopening the whole
+	// day there would just repeat it.
+	const [selectedEntryId, setSelectedEntryId] = useState<
+		ReadingLogEntry["readingLogId"] | null
+	>(null);
 
 	useDialogHistory(
 		detailsOpen,
@@ -69,6 +74,16 @@ export default function BookLogMobileDayList({
 							{dayOfWeek}
 						</span>
 					</div>
+					{entries.length > 0 && (
+						<Button
+							aria-label="Add reading"
+							onClick={onAdd}
+							size="sm"
+							variant="outline"
+						>
+							Add reading
+						</Button>
+					)}
 				</div>
 
 				<div className="flex flex-col gap-2">
@@ -91,7 +106,10 @@ export default function BookLogMobileDayList({
 							<button
 								className="flex items-center gap-3 rounded-lg bg-card px-3 py-3 text-left fine-hover:hover:bg-secondary"
 								key={entry.readingLogId}
-								onClick={() => setDetailsOpen(true)}
+								onClick={() => {
+									setSelectedEntryId(entry.readingLogId);
+									setDetailsOpen(true);
+								}}
 								type="button"
 							>
 								<div className="aspect-2/3 w-10 shrink-0 overflow-hidden rounded-md bg-secondary">
@@ -131,19 +149,19 @@ export default function BookLogMobileDayList({
 
 			<BookLogDayDetailsDialog
 				dateKey={dateKey}
-				entries={entries}
-				onAddBook={
-					entries.length > 0
-						? () => {
-								setDetailsOpen(false);
-								onAddFromDetails();
-							}
-						: undefined
+				entries={
+					selectedEntryId
+						? entries.filter(
+								(entry) =>
+									entry.readingLogId === selectedEntryId,
+							)
+						: []
 				}
 				open={detailsOpen}
 				onOpenChange={(open) => {
 					if (!open) {
 						setDetailsOpen(false);
+						setSelectedEntryId(null);
 					}
 				}}
 			/>

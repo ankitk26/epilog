@@ -394,7 +394,7 @@ export default function MovieCalendarMonthGrid() {
 					</Button>
 				</div>
 
-				<h1 className="order-first px-0 text-2xl font-light tracking-tight text-foreground sm:order-none">
+				<h1 className="display-serif order-first px-0 text-3xl text-foreground sm:order-none">
 					{months[selectedMonth]} {selectedYear}
 				</h1>
 			</div>
@@ -417,7 +417,7 @@ export default function MovieCalendarMonthGrid() {
 					<CalendarGridRow className="contents">
 						{weekDays.map((weekDay) => (
 							<span
-								className="col-span-1 mb-2 text-center text-xs font-medium tracking-wide text-muted-foreground uppercase sm:mb-3"
+								className="label-mono col-span-1 mb-2 text-center sm:mb-3"
 								key={weekDay}
 								role="columnheader"
 							>

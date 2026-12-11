@@ -79,6 +79,7 @@ const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 
 			const entry: ReadingLogEntry = {
 				readingLogId: session._id,
+				dbMediaId: session.dbMediaId,
 				pages: session.pages,
 				name: media.name,
 				image: log?.customImage ?? media.image,
@@ -139,6 +140,14 @@ const updatePages = FunctionImpl.make(
 
 			if (nextPages === session.value.pages) {
 				return "No changes" as const;
+			}
+
+			// Zeroing a session out means nothing was read that day after
+			// all: the session goes away instead of lingering at 0.
+			if (nextPages === 0) {
+				yield* writer.table("readingLogs").delete(readingLogId);
+
+				return "Session removed" as const;
 			}
 
 			yield* writer
@@ -233,7 +242,29 @@ const addSession = FunctionImpl.make(
 
 			// Zero pages means nothing was read that day: only the total
 			// page count gets saved, with no session and no status change.
+			// A session that already exists for that day is removed —
+			// zeroing the day erases it rather than leaving a 0 behind.
 			if (nextPages === 0) {
+				const existingSession = yield* reader
+					.table("readingLogs")
+					.index("by_user_and_mediaId_and_eventDate", (q) =>
+						q
+							.eq("userId", user._id)
+							.eq("dbMediaId", dbMediaId)
+							.eq("eventDate", normalizedDate),
+					)
+					.first()
+					.pipe(Effect.orDie);
+
+				if (Option.isSome(existingSession)) {
+					yield* writer
+						.table("readingLogs")
+						.delete(existingSession.value._id)
+						.pipe(Effect.orDie);
+
+					return "Session removed" as const;
+				}
+
 				return "Book updated" as const;
 			}
 

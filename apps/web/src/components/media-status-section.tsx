@@ -20,12 +20,9 @@ type Props = {
 export default function MediaSectionByStatus(props: Props) {
 	const { view } = useMediaFilters();
 	const isMobile = useIsMobile();
-	const effectiveView =
-		isMobile && view === "grid"
-			? "list"
-			: !isMobile && view === "list"
-				? "grid"
-				: view;
+	// On mobile the grid view is a covers-only wall; the labeled grid
+	// needs the width of a desktop screen.
+	const isCoverGrid = isMobile && view === "grid";
 
 	const [selectedLog, setSelectedLog] = useState<
 		FunctionReturnType<typeof api.logs.all>[0] | null
@@ -36,21 +33,27 @@ export default function MediaSectionByStatus(props: Props) {
 	return (
 		<section>
 			{props.logs.length === 0 && (
-				<p className="text-xs text-muted-foreground">
-					Nothing here yet
-				</p>
+				<p className="meta-mono">Nothing here yet</p>
 			)}
 			<div
 				className={
-					effectiveView === "list"
-						? "flex flex-col gap-4 sm:gap-8"
-						: "grid auto-rows-max grid-cols-2 items-start gap-8 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] lg:gap-8"
+					isCoverGrid
+						? "grid grid-cols-3 items-start gap-4"
+						: view === "list"
+							? "flex flex-col gap-4 sm:gap-8"
+							: "grid auto-rows-max grid-cols-2 items-start gap-8 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] lg:gap-8"
 				}
 			>
 				{props.logs.map((log) => {
 					const progress = getBookProgress(log);
 
-					return effectiveView === "list" ? (
+					return isCoverGrid ? (
+						<MediaCard.Cover
+							key={log._id}
+							media={toMediaCardMedia(log)}
+							onClick={() => setSelectedLog(log)}
+						/>
+					) : view === "list" ? (
 						<MediaCard.List
 							key={log._id}
 							media={toMediaCardMedia(log)}

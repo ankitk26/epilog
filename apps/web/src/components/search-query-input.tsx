@@ -21,7 +21,7 @@ export default function SearchQueryInput({ onChange, onSubmit, value }: Props) {
 		<form onSubmit={handleQuerySubmit}>
 			<InputGroup
 				className={cn(
-					"h-8 w-full rounded-md border border-transparent bg-input/60 pr-1 pl-3 outline-none",
+					"h-10 w-full rounded-full border border-transparent bg-input/60 pr-1 pl-4 outline-none",
 					"focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25",
 					"disabled:cursor-not-allowed disabled:opacity-50",
 				)}

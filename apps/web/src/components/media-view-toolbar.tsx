@@ -4,26 +4,13 @@ import {
 	ListIcon,
 } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
-import { useEffect } from "react";
 import { Button } from "@/components/button";
 import { useMediaFilters } from "@/hooks/use-media-filters";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { cn } from "@/lib/utils";
 import type { FilterMediaView } from "@/types";
 
 export default function MediaViewToolbar() {
 	const { setView, type, view } = useMediaFilters();
-	const isMobile = useIsMobile();
-
-	useEffect(() => {
-		if (isMobile && view === "grid") {
-			setView("list");
-		}
-
-		if (!isMobile && view === "list") {
-			setView("grid");
-		}
-	}, [isMobile, setView, view]);
 
 	const viewOptions: {
 		value: FilterMediaView;
@@ -45,10 +32,7 @@ export default function MediaViewToolbar() {
 			return false;
 		}
 
-		return !(
-			(isMobile && option.value === "grid") ||
-			(!isMobile && option.value === "list")
-		);
+		return true;
 	});
 
 	// A single view leaves nothing to switch between.

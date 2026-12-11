@@ -48,7 +48,7 @@ export default function MediaStatusFilter() {
 		<>
 			<SegmentedControl
 				aria-label="Filter by status"
-				className="hidden max-w-full gap-2 overflow-x-auto border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)] sm:inline-flex"
+				className="hidden max-w-full gap-1 overflow-x-auto border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)] sm:inline-flex"
 				value={status}
 				onValueChange={(next) => {
 					if (next) {
@@ -56,19 +56,19 @@ export default function MediaStatusFilter() {
 					}
 				}}
 			>
-				<SegmentedControlIndicator className="rounded-md transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
+				<SegmentedControlIndicator className="rounded-full transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
 				{items.map((item) => {
 					const isActive = status === item.status;
 					return (
 						<SegmentedControlItem
-							className="group flex-none gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+							className="label-mono group flex-none gap-2 rounded-full px-3 py-1.5 data-checked:text-primary-foreground"
 							key={item.status}
 							value={item.status}
 						>
 							{item.label}
 							<span
 								className={cn(
-									"flex min-w-5 items-center justify-center rounded-full px-1 text-xs leading-none",
+									"flex min-w-5 items-center justify-center rounded-full px-1 text-[0.625rem] leading-4",
 									isActive
 										? "bg-primary-foreground/20 text-primary-foreground"
 										: "bg-secondary text-muted-foreground fine-hover:group-hover:text-foreground",

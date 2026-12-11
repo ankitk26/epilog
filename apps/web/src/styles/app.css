@@ -2,11 +2,31 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 @import "tw-animate-css";
-@import "@fontsource-variable/instrument-sans";
+@import "@fontsource/instrument-serif";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
 
 /* ui-sdk's web.css underlines every anchor; this app draws its own. */
 a {
 	text-decoration: none;
+}
+
+/* Dialog headings speak in the app's serif voice; descriptions in the
+   mono voice. One rule here covers every dialog in the app. */
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+	font-family: var(--font-display);
+	font-weight: 400;
+	line-height: 1.1;
+	letter-spacing: -0.01em;
+	font-size: 1.5rem;
+}
+
+:is([data-slot="dialog-description"], [data-slot="alert-dialog-description"]) {
+	font-family: var(--font-mono);
+	font-size: 0.75rem;
+	line-height: 1.6;
+	letter-spacing: 0.02em;
+	color: var(--muted-foreground);
 }
 
 /* Tooltip look follows the design system (web.css only gets you partway). */
@@ -84,8 +104,12 @@ a {
 	--color-sidebar-border: var(--sidebar-border);
 	--color-sidebar-ring: var(--sidebar-ring);
 
-	--font-sans:
-		"Instrument Sans Variable", "Instrument Sans", ui-sans-serif, sans-serif;
+	/* The app speaks only serif (display) and mono (everything else).
+	   --font-sans is aliased to the mono stack so every `font-sans`
+	   utility, ui-sdk component and body default lands on mono too. */
+	--font-sans: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+	--font-display: "Instrument Serif", Georgia, "Times New Roman", serif;
+	--font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
 
 	--animate-reveal-up: reveal-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 	--animate-reveal-fade: reveal-fade 0.9s ease-out both;
@@ -112,33 +136,33 @@ a {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   Light: Derived light theme — soft red paper
+   Light: Derived light theme — warm cream paper, ink text
    ═══════════════════════════════════════════════════════════════ */
 :root {
 	color-scheme: light;
 	--radius: 0.5rem;
 
-	--background: #fff7f7;
-	--foreground: #1d1515;
-	--card: #f5eded;
-	--card-foreground: #1d1515;
-	--popover: #f5eded;
-	--popover-foreground: #1d1515;
-	--primary: #1d1515;
-	--primary-foreground: #fff7f7;
-	--secondary: #ede6e6;
-	--secondary-foreground: #1d1515;
-	--muted: #ede6e6;
-	--muted-foreground: #716a6a;
-	--accent: #ede6e6;
-	--accent-foreground: #1d1515;
+	--background: #f7f3ea;
+	--foreground: #191611;
+	--card: #f0ebe0;
+	--card-foreground: #191611;
+	--popover: #f0ebe0;
+	--popover-foreground: #191611;
+	--primary: #191611;
+	--primary-foreground: #f7f3ea;
+	--secondary: #e9e3d7;
+	--secondary-foreground: #191611;
+	--muted: #e9e3d7;
+	--muted-foreground: #7a7365;
+	--accent: #e9e3d7;
+	--accent-foreground: #191611;
 	--destructive: #d30000;
-	--border: #dbd4d4;
+	--border: #ddd6c8;
 	--input: color-mix(in srgb, var(--foreground) 10%, transparent);
-	--ring: #716a6a;
+	--ring: #7a7365;
 
-	--brand: #1d1515;
-	--brand-foreground: #fff7f7;
+	--brand: #191611;
+	--brand-foreground: #f7f3ea;
 	--sage: var(--muted-foreground);
 	--wheat: var(--border);
 	--river: var(--muted-foreground);
@@ -162,20 +186,20 @@ a {
 	--ui-font-size: 0.875rem;
 	--ui-font-sans: var(--font-sans);
 
-	--chart-1: #1d1515;
-	--chart-2: #716a6a;
-	--chart-3: #dbd4d4;
+	--chart-1: #191611;
+	--chart-2: #7a7365;
+	--chart-3: #ddd6c8;
 	--chart-4: #434345;
-	--chart-5: #1d1515;
+	--chart-5: #191611;
 
-	--sidebar: #f5eded;
-	--sidebar-foreground: #1d1515;
-	--sidebar-primary: #1d1515;
-	--sidebar-primary-foreground: #fff7f7;
-	--sidebar-accent: #ede6e6;
-	--sidebar-accent-foreground: #1d1515;
-	--sidebar-border: #dbd4d4;
-	--sidebar-ring: #716a6a;
+	--sidebar: #f0ebe0;
+	--sidebar-foreground: #191611;
+	--sidebar-primary: #191611;
+	--sidebar-primary-foreground: #f7f3ea;
+	--sidebar-accent: #e9e3d7;
+	--sidebar-accent-foreground: #191611;
+	--sidebar-border: #ddd6c8;
+	--sidebar-ring: #7a7365;
 
 	--space-xxs: 0.25rem;
 	--space-xs: 0.5rem;
@@ -193,45 +217,45 @@ a {
    ═══════════════════════════════════════════════════════════════ */
 .dark {
 	color-scheme: dark;
-	--background: #07080a;
-	--foreground: #ffffff;
-	--card: #111214;
-	--card-foreground: #ffffff;
-	--popover: #111214;
-	--popover-foreground: #ffffff;
-	--primary: #e6e6e6;
-	--primary-foreground: #2f3031;
-	--secondary: #1b1c1e;
-	--secondary-foreground: #ffffff;
-	--muted: #1b1c1e;
-	--muted-foreground: #9c9c9d;
-	--accent: #1b1c1e;
-	--accent-foreground: #ffffff;
+	--background: #0c0b09;
+	--foreground: #f3efe7;
+	--card: #121110;
+	--card-foreground: #f3efe7;
+	--popover: #161513;
+	--popover-foreground: #f3efe7;
+	--primary: #f3efe7;
+	--primary-foreground: #161513;
+	--secondary: #1e1c19;
+	--secondary-foreground: #f3efe7;
+	--muted: #1e1c19;
+	--muted-foreground: #918b81;
+	--accent: #1e1c19;
+	--accent-foreground: #f3efe7;
 	--destructive: #ff6363;
-	--border: #1b1c1e;
+	--border: #262320;
 	--input: color-mix(in srgb, var(--foreground) 12%, transparent);
-	--ring: #9c9c9d;
+	--ring: #918b81;
 
-	--brand: #e6e6e6;
-	--brand-foreground: #2f3031;
+	--brand: #f3efe7;
+	--brand-foreground: #161513;
 	--sage: var(--muted-foreground);
 	--wheat: var(--border);
 	--river: var(--muted-foreground);
 
-	--chart-1: #e6e6e6;
-	--chart-2: #e6e6e6;
-	--chart-3: #9c9c9d;
+	--chart-1: #f3efe7;
+	--chart-2: #f3efe7;
+	--chart-3: #918b81;
 	--chart-4: #434345;
-	--chart-5: #1b1c1e;
+	--chart-5: #1e1c19;
 
-	--sidebar: #111214;
-	--sidebar-foreground: #ffffff;
-	--sidebar-primary: #e6e6e6;
-	--sidebar-primary-foreground: #2f3031;
-	--sidebar-accent: #1b1c1e;
-	--sidebar-accent-foreground: #ffffff;
-	--sidebar-border: #1b1c1e;
-	--sidebar-ring: #9c9c9d;
+	--sidebar: #121110;
+	--sidebar-foreground: #f3efe7;
+	--sidebar-primary: #f3efe7;
+	--sidebar-primary-foreground: #161513;
+	--sidebar-accent: #1e1c19;
+	--sidebar-accent-foreground: #f3efe7;
+	--sidebar-border: #262320;
+	--sidebar-ring: #918b81;
 }
 
 @layer base {
@@ -356,14 +380,53 @@ a {
 		padding-bottom: env(safe-area-inset-bottom) !important;
 	}
 
-	/* Caption-uppercase section label */
+	/* Caption-uppercase section label (mono voice) */
 	.section-label {
-		font-family: var(--font-sans);
-		font-size: 0.75rem;
-		line-height: 1.15;
+		font-size: 0.6875rem;
+		line-height: 1.2;
 		font-weight: 500;
-		letter-spacing: 0.2px;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
+		color: var(--muted-foreground);
+	}
+
+	/* ───────────────────────────────────────────────────────────────
+	   Luxe type system — the three voices of the app
+	   ───────────────────────────────────────────────────────────────
+	   .display-serif : editorial serif headlines (Instrument Serif)
+	   .label-mono    : mono uppercase labels — tabs, counts, badges
+	   .meta-mono     : quiet mono uppercase detail lines
+	   ─────────────────────────────────────────────────────────────── */
+	.display-serif {
+		font-family: var(--font-display);
+		font-weight: 400;
+		line-height: 1.05;
+		letter-spacing: -0.01em;
+	}
+
+	.label-mono {
+		font-size: 0.6875rem;
+		line-height: 1.2;
+		font-weight: 500;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+	}
+
+	.meta-mono {
+		font-size: 0.625rem;
+		line-height: 1.6;
+		font-weight: 400;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: var(--muted-foreground);
+	}
+
+	/* Mono body copy — full sentences stay sentence case */
+	.body-mono {
+		font-size: 0.75rem;
+		line-height: 1.6;
+		font-weight: 400;
+		letter-spacing: 0.02em;
 		color: var(--muted-foreground);
 	}
 

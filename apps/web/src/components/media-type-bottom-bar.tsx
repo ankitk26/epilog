@@ -24,7 +24,7 @@ export default function MediaTypeBottomBar() {
 	return (
 		<nav
 			aria-label="Media type"
-			className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pt-2 pb-2 sm:hidden"
+			className="fixed inset-x-0 bottom-0 z-30 bg-background pt-2 pb-2 sm:hidden"
 		>
 			<div className="flex items-stretch">
 				{!isReady
@@ -59,7 +59,7 @@ export default function MediaTypeBottomBar() {
 									/>
 									<span
 										className={cn(
-											"text-xs leading-none font-medium",
+											"label-mono leading-none",
 											isActive
 												? "text-foreground"
 												: "text-muted-foreground",

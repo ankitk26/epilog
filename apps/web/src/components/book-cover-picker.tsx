@@ -71,11 +71,14 @@ export default function BookCoverPicker({
 
 	// The cover view mounts per open; once the editions have rendered,
 	// put focus on the selected tile so arrows continue from there.
+	// preventScroll: focusing must not scroll the sheet — the selected
+	// tile can sit below the fold, and the browser would otherwise open
+	// the view pre-scrolled.
 	useEffect(() => {
 		if (isPending || !editions?.length) return;
 		gridScrollRef.current
 			?.querySelector<HTMLElement>("[aria-selected='true']")
-			?.focus();
+			?.focus({ preventScroll: true });
 	}, [isPending, editions]);
 
 	return (

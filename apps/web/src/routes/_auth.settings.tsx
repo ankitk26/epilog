@@ -24,8 +24,8 @@ function SettingsPage() {
 	return (
 		<div className="animate-reveal-fade space-y-8 lg:space-y-10">
 			<div className="space-y-2">
-				<p className="section-label">Settings</p>
-				<h1 className="text-2xl font-medium text-foreground lg:text-3xl">
+				<p className="meta-mono">Settings</p>
+				<h1 className="display-serif text-3xl text-foreground lg:text-4xl">
 					Your profile
 				</h1>
 			</div>
@@ -57,7 +57,7 @@ function SettingsLoading() {
 			<div className="space-y-4">
 				<Skeleton className="h-3 w-16" />
 				<Skeleton className="h-3 w-72" />
-				<div className="rounded-2xl border border-border bg-background p-6">
+				<div className="paper-panel rounded-2xl p-6">
 					<div className="flex flex-wrap gap-2">
 						{mediaTypes.map((type) => (
 							<Skeleton
@@ -77,9 +77,9 @@ function AccountSection() {
 	const { data: session } = authClient.useSession();
 
 	return (
-		<section className="space-y-4">
+		<section className="space-y-3">
 			<p className="section-label">Account</p>
-			<div className="flex items-center gap-4 rounded-2xl border border-border bg-background p-6">
+			<div className="paper-panel flex items-center gap-4 rounded-2xl p-6">
 				<Avatar className="size-12">
 					<AvatarImage
 						alt={session?.user.name}
@@ -88,10 +88,10 @@ function AccountSection() {
 					<AvatarFallback>{session?.user.name[0]}</AvatarFallback>
 				</Avatar>
 				<div className="min-w-0">
-					<p className="truncate text-sm font-medium text-foreground">
+					<p className="truncate text-base font-medium text-foreground">
 						{session?.user.name}
 					</p>
-					<p className="mt-1 truncate text-xs text-muted-foreground">
+					<p className="body-mono mt-1 truncate">
 						{session?.user.email}
 					</p>
 				</div>
@@ -156,17 +156,17 @@ function LibrarySettingsSection() {
 	).length;
 
 	return (
-		<section className="space-y-4">
+		<section className="space-y-3">
 			<div className="space-y-1">
 				<p className="section-label">Library</p>
-				<p className="text-sm text-muted-foreground">
+				<p className="body-mono max-w-md">
 					Choose the media types you track. They control the tabs in
 					your library and search.
 				</p>
 			</div>
 
-			<div className="rounded-2xl border border-border bg-background p-6">
-				<div className="flex flex-wrap items-center gap-2">
+			<div className="paper-panel rounded-2xl p-6">
+				<div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
 					{mediaTypes.map((type) => {
 						const isActive = enabledTypes.has(type);
 						const isLastEnabled =
@@ -175,7 +175,6 @@ function LibrarySettingsSection() {
 						return (
 							<Button
 								aria-pressed={isActive}
-								className="text-xs"
 								disabled={isLastEnabled}
 								key={type}
 								onClick={() => toggle(type)}
@@ -199,7 +198,7 @@ function LibrarySettingsSection() {
 				</div>
 
 				{hiddenLogCount > 0 && (
-					<p className="mt-4 text-xs text-muted-foreground">
+					<p className="body-mono mt-4">
 						{hiddenLogCount}{" "}
 						{hiddenLogCount === 1 ? "title" : "titles"} in your
 						library are hidden by this setting — nothing gets

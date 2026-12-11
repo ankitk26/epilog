@@ -42,7 +42,7 @@ export const Route = createRootRouteWithContext<{
 			{
 				id: "theme-color",
 				name: "theme-color",
-				content: "#07080a",
+				content: "#0c0b09",
 			},
 			{
 				title: "epilog",
@@ -102,7 +102,7 @@ function ThemeColorSync() {
 			const themeColor =
 				document.querySelector<HTMLMetaElement>("meta#theme-color");
 
-			themeColor?.setAttribute("content", isDark ? "#07080a" : "#fff7f7");
+			themeColor?.setAttribute("content", isDark ? "#0c0b09" : "#f7f3ea");
 		};
 
 		updateThemeColor();

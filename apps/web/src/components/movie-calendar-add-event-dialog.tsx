@@ -11,6 +11,8 @@ import { SubmitEvent, useEffect, useState, type ReactElement } from "react";
 import { searchTmdbMoviesAndTv } from "@/actions/search-tmdb-movies-and-tv";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
+import { useFullSheet } from "@/hooks/use-full-sheet";
+import { cn } from "@/lib/utils";
 import MovieCalendarSearchResultRow from "./movie-calendar-search-result-row";
 
 type Props = {
@@ -32,6 +34,7 @@ export default function MovieCalendarAddEventDialog({
 }: Props) {
 	const [internalOpen, setInternalOpen] = useState(false);
 	const isOpen = controlledOpen ?? internalOpen;
+	const { isFull, ref: sheetRef } = useFullSheet(isOpen);
 	const setIsOpen = (value: boolean) => {
 		if (onOpenChange) {
 			onOpenChange(value);
@@ -69,7 +72,13 @@ export default function MovieCalendarAddEventDialog({
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			{children && <DialogTrigger render={children} />}
 			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
-			<DialogContent className="flex h-dvh max-h-dvh w-full max-w-none flex-col gap-6 overflow-hidden rounded-none border-0 bg-background p-6 text-sm text-popover-foreground sm:h-auto sm:max-h-[80dvh] sm:w-auto sm:max-w-md sm:rounded-xl sm:border sm:border-border sm:bg-popover">
+			<DialogContent
+				ref={sheetRef}
+				className={cn(
+					"flex h-auto max-h-dvh w-full max-w-none flex-col gap-6 overflow-hidden rounded-b-none border-0 bg-background p-6 text-sm text-popover-foreground sm:h-auto sm:max-h-[80dvh] sm:w-auto sm:max-w-md sm:rounded-xl sm:border sm:border-border sm:bg-popover",
+					isFull ? "rounded-none" : "rounded-t-2xl",
+				)}
+			>
 				<div className="flex flex-col gap-2 pb-2">
 					<DialogTitle className="text-lg tracking-tight">
 						Add movie

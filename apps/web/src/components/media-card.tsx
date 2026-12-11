@@ -101,7 +101,7 @@ function Secondary({ media }: { media: MediaCardMedia }) {
 	const text = media.secondaryText ?? media.creator;
 	if (!text) return null;
 
-	return <p className="line-clamp-1 text-xs text-muted-foreground">{text}</p>;
+	return <p className="meta-mono line-clamp-1">{text}</p>;
 }
 
 function ReleaseYear({ media }: { media: MediaCardMedia }) {
@@ -110,7 +110,7 @@ function ReleaseYear({ media }: { media: MediaCardMedia }) {
 	}
 
 	return (
-		<p className="line-clamp-1 text-xs text-muted-foreground tabular-nums">
+		<p className="meta-mono line-clamp-1 tabular-nums">
 			{media.releaseYear}
 		</p>
 	);
@@ -125,10 +125,10 @@ function ProgressMeter({ progress }: { progress: MediaCardProgressData }) {
 		<div className="flex items-center gap-2">
 			<Progress
 				aria-label={`Reading progress ${progress.percent}%`}
-				className="min-w-0 flex-1 [&_[data-slot=progress-track]]:h-1.5 [&_[data-slot=progress-track]]:bg-secondary"
+				className="min-w-0 flex-1 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-track]]:rounded-full [&_[data-slot=progress-track]]:bg-secondary"
 				value={progress.percent}
 			/>
-			<span className="shrink-0 text-xs font-semibold text-muted-foreground tabular-nums">
+			<span className="meta-mono shrink-0 tabular-nums">
 				{progress.percent}%
 			</span>
 		</div>
@@ -151,7 +151,7 @@ function ProgressFooter({
 
 function LoggedBadge() {
 	return (
-		<span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
+		<span className="label-mono inline-flex items-center gap-1.5 text-primary">
 			<CheckCircleIcon className="size-3" weight="fill" />
 			In library
 		</span>
@@ -187,12 +187,12 @@ function List({ children, footer, media, onClick }: MediaCardLayoutProps) {
 			<Poster
 				fallbackIconClassName="size-5 text-muted-foreground/40"
 				media={media}
-				className="aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-md bg-secondary"
+				className="aspect-[2/3] w-20 flex-shrink-0 overflow-hidden rounded-md bg-secondary sm:w-24"
 				size={{ height: 132, width: 88 }}
 			/>
-			<div className="flex min-w-0 flex-1 flex-col gap-3">
+			<div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3">
 				<Title
-					className="text-sm leading-tight font-medium tracking-tight text-foreground"
+					className="display-serif line-clamp-2 text-xl leading-tight text-foreground sm:text-2xl"
 					media={media}
 				/>
 				<Secondary media={media} />
@@ -204,7 +204,21 @@ function List({ children, footer, media, onClick }: MediaCardLayoutProps) {
 	);
 }
 
+function Cover({ media, onClick }: MediaCardLayoutProps) {
+	return (
+		<Root className="w-full" onClick={onClick}>
+			<Poster
+				fallbackIconClassName="size-8 text-muted-foreground/40"
+				media={media}
+				className="relative aspect-2/3 w-full overflow-hidden rounded-md bg-secondary"
+				size={{ height: 396, width: 264 }}
+			/>
+		</Root>
+	);
+}
+
 const MediaCard = {
+	Cover,
 	Footer,
 	Grid,
 	List,
@@ -215,6 +229,7 @@ const MediaCard = {
 
 export default MediaCard;
 export {
+	Cover as MediaCardCover,
 	Footer as MediaCardFooter,
 	Grid as MediaCardGrid,
 	List as MediaCardList,
