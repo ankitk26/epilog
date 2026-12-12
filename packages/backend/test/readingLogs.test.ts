@@ -365,17 +365,13 @@ describe("readingLogs", () => {
 				pages: -5,
 			});
 
+			// A zeroed session is erased rather than lingering at 0:
+			// nothing was read that day after all.
 			const groupsAfter = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
 				{},
 			);
-			const dayGroupAfter = groupsAfter[0];
-			if (!dayGroupAfter) throw new Error("expected one day group");
-			const entriesAfter = dayGroupAfter[todayKey()];
-			if (!entriesAfter) throw new Error("expected today's session");
-			const entryAfter = entriesAfter[0];
-			if (!entryAfter) throw new Error("expected one entry");
-			assertEquals(entryAfter.pages, 0);
+			assertEquals(groupsAfter.length, 0);
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
@@ -610,6 +606,115 @@ describe("readingLogs", () => {
 				future,
 				new InvalidSessionDate({ eventDate: "20991231" }),
 			);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession syncs the log's pagesRead with the session sum", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			// Two days backfilled: pages read so far becomes the sum.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261105",
+				pages: 20,
+				localToday: "20261231",
+			});
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261106",
+				pages: 26,
+				localToday: "20261231",
+			});
+
+			const afterAdd = yield* asUserA.query(refs.public.logs.all, {});
+			const afterLog = afterAdd[0];
+			if (!afterLog) throw new Error("expected one log");
+			assertEquals(afterLog.pagesRead, 46);
+
+			// Rewriting a day replaces its pages, not adds to them.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261106",
+				pages: 10,
+				localToday: "20261231",
+			});
+
+			const afterUpdate = yield* asUserA.query(refs.public.logs.all, {});
+			const updatedLog = afterUpdate[0];
+			if (!updatedLog) throw new Error("expected one log");
+			assertEquals(updatedLog.pagesRead, 30);
+
+			// Zeroing a day removes its session and drops the sum.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261106",
+				pages: 0,
+				localToday: "20261231",
+			});
+
+			const afterZero = yield* asUserA.query(refs.public.logs.all, {});
+			const zeroLog = afterZero[0];
+			if (!zeroLog) throw new Error("expected one log");
+			assertEquals(zeroLog.pagesRead, 20);
+
+			// The sum never runs past the page count.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261107",
+				pages: 500,
+				localToday: "20261231",
+			});
+
+			const afterClamp = yield* asUserA.query(refs.public.logs.all, {});
+			const clampedLog = afterClamp[0];
+			if (!clampedLog) throw new Error("expected one log");
+			assertEquals(clampedLog.pagesRead, 300);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("addSession keeps a dialog-seeded pagesRead intact", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+
+			// The dialog seeds "50 pages already read" without a session.
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+				pagesRead: 50,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261105",
+				pages: 20,
+				localToday: "20261231",
+			});
+
+			const after = yield* asUserA.query(refs.public.logs.all, {});
+			const afterLog = after[0];
+			if (!afterLog) throw new Error("expected one log");
+			assertEquals(afterLog.pagesRead, 70);
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 

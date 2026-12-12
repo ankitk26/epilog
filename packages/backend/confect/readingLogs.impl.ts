@@ -5,6 +5,7 @@ import * as Option from "effect/Option";
 import databaseSchema from "./_generated/schema";
 import { DatabaseReader, DatabaseWriter } from "./_generated/services";
 import { seedNovemberReadingDemo } from "./lib/readingDemo";
+import { shiftLogPagesRead } from "./lib/readingSessions";
 import RequireUserImpl from "./middleware/RequireUser.impl";
 import { CurrentUser } from "./middleware/RequireUser.spec";
 import readingLogs, {
@@ -147,6 +148,15 @@ const updatePages = FunctionImpl.make(
 			if (nextPages === 0) {
 				yield* writer.table("readingLogs").delete(readingLogId);
 
+				// Zeroing the day un-reads its pages.
+				yield* shiftLogPagesRead(
+					reader,
+					writer,
+					user._id,
+					session.value.dbMediaId,
+					-session.value.pages,
+				);
+
 				return "Session removed" as const;
 			}
 
@@ -157,6 +167,15 @@ const updatePages = FunctionImpl.make(
 					updatedAt: Date.now(),
 				})
 				.pipe(Effect.orDie);
+
+			// The day's total replaces the old one.
+			yield* shiftLogPagesRead(
+				reader,
+				writer,
+				user._id,
+				session.value.dbMediaId,
+				nextPages - session.value.pages,
+			);
 
 			return "Pages updated" as const;
 		}),
@@ -262,6 +281,15 @@ const addSession = FunctionImpl.make(
 						.delete(existingSession.value._id)
 						.pipe(Effect.orDie);
 
+					// Zeroing the day un-reads its pages.
+					yield* shiftLogPagesRead(
+						reader,
+						writer,
+						user._id,
+						dbMediaId,
+						-existingSession.value.pages,
+					);
+
 					return "Session removed" as const;
 				}
 
@@ -305,6 +333,15 @@ const addSession = FunctionImpl.make(
 					})
 					.pipe(Effect.orDie);
 
+				// The day's total replaces the old one.
+				yield* shiftLogPagesRead(
+					reader,
+					writer,
+					user._id,
+					dbMediaId,
+					nextPages - existingSession.value.pages,
+				);
+
 				return "Session updated" as const;
 			}
 
@@ -318,6 +355,8 @@ const addSession = FunctionImpl.make(
 					updatedAt: Date.now(),
 				})
 				.pipe(Effect.orDie);
+
+			yield* shiftLogPagesRead(reader, writer, user._id, dbMediaId, nextPages);
 
 			return "Session added" as const;
 		}),
