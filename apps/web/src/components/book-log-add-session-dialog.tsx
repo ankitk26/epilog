@@ -258,7 +258,7 @@ export default function BookLogAddSessionDialog({
 	}
 
 	const handleSave = () => {
-		if (!selectedMediaId) {
+		if (!selectedMediaId || addSessionMutation.isPending) {
 			return;
 		}
 
@@ -529,7 +529,14 @@ export default function BookLogAddSessionDialog({
 					</p>
 				)}
 
-				<div className="flex shrink-0 items-end justify-between gap-3">
+				<form
+					className="flex shrink-0 items-end justify-between gap-3"
+					onSubmit={(event) => {
+						// Enter in either field saves, like pressing Save.
+						event.preventDefault();
+						handleSave();
+					}}
+				>
 					<div className="flex min-w-0 flex-1 flex-col gap-2">
 						<label
 							className="section-label"
@@ -570,11 +577,11 @@ export default function BookLogAddSessionDialog({
 						disabled={
 							!selectedMediaId || addSessionMutation.isPending
 						}
-						onClick={handleSave}
+						type="submit"
 					>
 						Save
 					</Button>
-				</div>
+				</form>
 			</DialogContent>
 		</Dialog>
 	);
