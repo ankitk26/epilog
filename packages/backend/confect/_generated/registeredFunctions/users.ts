@@ -9,4 +9,5 @@ const definitions = ConvexFunctionDefinitions.buildForGroup<typeof import("../..
 export default {
 ["me"]: RegisteredConvexFunction.register({ ...definitions["me"], handler: forward(definitions["me"].handler) }),
 ["updateMediaTypes"]: RegisteredConvexFunction.register({ ...definitions["updateMediaTypes"], handler: forward(definitions["updateMediaTypes"].handler) }),
+["updateDefaultMediaType"]: RegisteredConvexFunction.register({ ...definitions["updateDefaultMediaType"], handler: forward(definitions["updateDefaultMediaType"].handler) }),
 } as RegisteredFunctions.RegisteredFunctionsForGroupSpec<typeof import("../../users.spec")["default"]>;

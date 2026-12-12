@@ -20,17 +20,26 @@ export function useMediaFilters() {
 	// route has no active match.
 	const search = useSearch({ strict: false });
 	const navigate = useNavigate();
-	const { enabled, isReady } = useProfileMediaTypes();
+	const { enabled, defaultMediaType, isReady } = useProfileMediaTypes();
+
+	// The media the app opens with: the profile's default when set and
+	// still enabled, otherwise the first enabled type. While the profile
+	// loads we cannot know it yet, so the static default applies.
+	const openDefault = isReady
+		? defaultMediaType && enabled.includes(defaultMediaType)
+			? defaultMediaType
+			: (enabled[0] ?? defaultMediaFilters.type)
+		: defaultMediaFilters.type;
 
 	// While the profile is loading we cannot validate the type yet, so the
 	// URL type is used as-is. Once ready, a type disabled in settings is
 	// derived away immediately — no wrong-content frame and no redirect.
-	const urlType = search.type ?? defaultMediaFilters.type;
+	const urlType = search.type;
 	const type = isReady
-		? enabled.includes(urlType)
+		? urlType && enabled.includes(urlType)
 			? urlType
-			: (enabled[0] ?? defaultMediaFilters.type)
-		: urlType;
+			: openDefault
+		: (urlType ?? openDefault);
 	const view = normalizeMediaFilterView(
 		type,
 		search.view ?? defaultMediaFilters.view,

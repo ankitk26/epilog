@@ -78,6 +78,28 @@ describe("users", () => {
 			}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
+	it.effect("updateDefaultMediaType persists the choice", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+
+			// Unset until the user picks a default.
+			const before = yield* asUserA.query(refs.public.users.me, {});
+			assertEquals(before.defaultMediaType, undefined);
+
+			const result = yield* asUserA.mutation(
+				refs.public.users.updateDefaultMediaType,
+				{ mediaType: "book" },
+			);
+			assertEquals(result, null);
+
+			const me = yield* asUserA.query(refs.public.users.me, {});
+			assertEquals(me.defaultMediaType, "book");
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
 	it.effect("fails with NotSignedIn when identity has no users doc", () =>
 		Effect.gen(function* () {
 			const c = yield* TestConfect.TestConfect;

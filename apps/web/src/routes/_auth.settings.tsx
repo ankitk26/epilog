@@ -33,6 +33,7 @@ function SettingsPage() {
 			<Suspense fallback={<SettingsLoading />}>
 				<AccountSection />
 				<LibrarySettingsSection />
+				<DefaultMediaSection />
 			</Suspense>
 		</div>
 	);
@@ -69,6 +70,22 @@ function SettingsLoading() {
 					<Skeleton className="mt-4 h-3 w-64" />
 				</div>
 			</div>
+
+			{/* Default media section */}
+			<div className="space-y-4">
+				<Skeleton className="h-3 w-16" />
+				<Skeleton className="h-3 w-64" />
+				<div className="paper-panel rounded-2xl p-6">
+					<div className="flex flex-wrap gap-2">
+						{mediaTypes.map((type) => (
+							<Skeleton
+								className="h-7 w-24 rounded-md"
+								key={type}
+							/>
+						))}
+					</div>
+				</div>
+			</div>
 		</div>
 	);
 }
@@ -94,6 +111,90 @@ function AccountSection() {
 					<p className="body-mono mt-1 truncate">
 						{session?.user.email}
 					</p>
+				</div>
+			</div>
+		</section>
+	);
+}
+
+function DefaultMediaSection() {
+	const { data: profile } = useSuspenseQuery(userProfileQueryOptions);
+	const queryClient = useQueryClient();
+
+	const applyOptimistic = (mediaType: MediaType) => {
+		queryClient.setQueryData(userProfileQueryOptions.queryKey, (old) =>
+			old ? { ...old, defaultMediaType: mediaType } : old,
+		);
+	};
+
+	const updateMutation = useMutation({
+		mutationFn: useConvexMutation(api.users.updateDefaultMediaType),
+	});
+
+	// Only enabled types are selectable — the library never opens on a
+	// type its tabs don't show. A stored default whose type was later
+	// disabled falls back to the first enabled type.
+	const enabledTypes = mediaTypes.filter((type) =>
+		profile.mediaTypes.includes(type),
+	);
+	const defaultType =
+		profile.defaultMediaType &&
+		enabledTypes.includes(profile.defaultMediaType)
+			? profile.defaultMediaType
+			: (enabledTypes[0] ?? mediaTypes[0]);
+
+	return (
+		<section className="space-y-3">
+			<div className="space-y-1">
+				<p className="section-label">Default media</p>
+				<p className="body-mono max-w-md">
+					The media type your library opens with. It applies when no
+					media type is selected in the URL — after picking a tab,
+					your last choice sticks until the app is reopened.
+				</p>
+			</div>
+
+			<div className="paper-panel rounded-2xl p-6">
+				<div
+					className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+					role="radiogroup"
+					aria-label="Default media type"
+				>
+					{enabledTypes.map((type) => {
+						const isActive = type === defaultType;
+
+						return (
+							<Button
+								aria-checked={isActive}
+								key={type}
+								onClick={() => {
+									if (isActive) {
+										return;
+									}
+
+									applyOptimistic(type);
+									updateMutation.mutate({
+										mediaType: type,
+									});
+								}}
+								role="radio"
+								size="sm"
+								type="button"
+								variant={isActive ? "default" : "outline"}
+							>
+								<MediaTypeIcon
+									data-icon="inline-start"
+									className={cn(
+										isActive
+											? "text-primary-foreground"
+											: "text-muted-foreground",
+									)}
+									type={type}
+								/>
+								{mediaTypeLabels[type]}
+							</Button>
+						);
+					})}
 				</div>
 			</div>
 		</section>

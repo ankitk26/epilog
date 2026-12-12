@@ -19,6 +19,7 @@ const me = FunctionImpl.make(databaseSchema, users, "me", () =>
 		return {
 			email: user.email,
 			mediaTypes: [...enabled],
+			defaultMediaType: user.defaultMediaType,
 		};
 	}),
 );
@@ -52,9 +53,28 @@ const updateMediaTypes = FunctionImpl.make(
 		}),
 );
 
+const updateDefaultMediaType = FunctionImpl.make(
+	databaseSchema,
+	users,
+	"updateDefaultMediaType",
+	({ mediaType }) =>
+		Effect.gen(function* () {
+			const { user } = yield* CurrentUser;
+			const writer = yield* DatabaseWriter;
+
+			yield* writer
+				.table("users")
+				.patch(user._id, { defaultMediaType: mediaType })
+				.pipe(Effect.orDie);
+
+			return null;
+		}),
+);
+
 export default GroupImpl.make(databaseSchema, users).pipe(
 	Layer.provide(RequireUserImpl),
 	Layer.provide(me),
 	Layer.provide(updateMediaTypes),
+	Layer.provide(updateDefaultMediaType),
 	GroupImpl.finalize,
 );
