@@ -73,11 +73,30 @@ const mediaFiltersSearchSchema = z
 			.catch(defaultMediaFilters.view)
 			.transform((value) => value ?? defaultMediaFilters.view),
 		status: z.enum(logStatuses).optional().catch(undefined),
+		// The calendar grids' browsed month (1–12) and year. Invalid or
+		// missing values mean "the current month" — resolved by
+		// useCalendarMonthState.
+		month: z.coerce
+			.number()
+			.int()
+			.min(1)
+			.max(12)
+			.optional()
+			.catch(undefined),
+		year: z.coerce
+			.number()
+			.int()
+			.min(1900)
+			.max(2099)
+			.optional()
+			.catch(undefined),
 	})
-	.transform(({ type, view, status }) => ({
+	.transform(({ type, view, status, month, year }) => ({
 		type,
 		view: normalizeMediaFilterView(type, view),
 		status: normalizeStatusFilter(type, status),
+		month,
+		year,
 	}));
 
 export const mediaFiltersSearchValidator = zodValidator({

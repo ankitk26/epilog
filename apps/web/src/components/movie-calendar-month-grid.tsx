@@ -10,6 +10,7 @@ import {
 	CalendarGridRow,
 } from "@/components/calendar-grid-parts";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
+import { useCalendarMonthState } from "@/hooks/use-calendar-month-state";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
 import MovieCalendarAddEventDialog from "./movie-calendar-add-event-dialog";
@@ -39,8 +40,10 @@ export default function MovieCalendarMonthGrid() {
 	const currentYear = today.getFullYear();
 	const isMobile = useIsMobile();
 
-	const [selectedMonth, setSelectedMonth] = useState(currentMonth);
-	const [selectedYear, setSelectedYear] = useState(currentYear);
+	// Month and year live in the URL so a browsed month survives
+	// refreshes and tab switches; without params the current month.
+	const { month: selectedMonth, year: selectedYear, setMonthYear } =
+		useCalendarMonthState();
 	const [selectedDate, setSelectedDate] = useState<{
 		day: number;
 		month: number;
@@ -133,8 +136,7 @@ export default function MovieCalendarMonthGrid() {
 		const nextMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
 		const nextYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
 
-		setSelectedMonth(nextMonth);
-		setSelectedYear(nextYear);
+		setMonthYear(nextMonth, nextYear);
 		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
 	};
 
@@ -142,14 +144,12 @@ export default function MovieCalendarMonthGrid() {
 		const nextMonth = selectedMonth === 11 ? 0 : selectedMonth + 1;
 		const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
 
-		setSelectedMonth(nextMonth);
-		setSelectedYear(nextYear);
+		setMonthYear(nextMonth, nextYear);
 		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
 	};
 
 	const goToCurrentMonth = () => {
-		setSelectedMonth(currentMonth);
-		setSelectedYear(currentYear);
+		setMonthYear(currentMonth, currentYear);
 		setSelectedDate(selectDefaultDate(currentMonth, currentYear));
 	};
 
@@ -315,8 +315,7 @@ export default function MovieCalendarMonthGrid() {
 			return;
 		}
 
-		setSelectedMonth(targetDate.getMonth());
-		setSelectedYear(targetDate.getFullYear());
+		setMonthYear(targetDate.getMonth(), targetDate.getFullYear());
 		setSelectedDate(
 			selectDefaultDate(targetDate.getMonth(), targetDate.getFullYear()),
 		);

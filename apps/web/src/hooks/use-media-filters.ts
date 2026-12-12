@@ -51,12 +51,14 @@ export function useMediaFilters() {
 	// Setters always write the effective type (already normalized against
 	// the profile's enabled types), so a pill click can never be reverted
 	// by the route validator seeing a status invalid for a stale URL type.
+	// Spreading prev keeps the calendar's URL month/year alongside them.
 	const setType = (nextType: MediaType) => {
 		void navigate({
 			replace: true,
 			// SAFETY: the hook also runs outside "/_auth/" where no route is
 			// active, so navigate cannot infer the target route's search schema.
 			search: ((prev: MediaFiltersSearch) => ({
+				...prev,
 				type: nextType,
 				view: normalizeMediaFilterView(
 					nextType,
@@ -71,6 +73,7 @@ export function useMediaFilters() {
 			replace: true,
 			// SAFETY: see setType.
 			search: ((prev: MediaFiltersSearch) => ({
+				...prev,
 				type,
 				view: normalizeMediaFilterView(type, nextView),
 				status: normalizeStatusFilter(type, prev.status),
@@ -83,6 +86,7 @@ export function useMediaFilters() {
 			replace: true,
 			// SAFETY: see setType.
 			search: ((prev: MediaFiltersSearch) => ({
+				...prev,
 				type,
 				view: normalizeMediaFilterView(
 					type,
