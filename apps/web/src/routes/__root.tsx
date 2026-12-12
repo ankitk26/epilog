@@ -144,7 +144,13 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 					<ServiceWorkerRegistration />
 					<ThemeColorSync />
 					{children}
-					<OverlayHost toast={{ align: "end", side: "bottom" }} />
+					<OverlayHost
+						toast={{
+							align: "end",
+							side: "bottom",
+							className: "max-md:hidden",
+						}}
+					/>
 				</ThemeProvider>
 				<Scripts />
 			</body>
