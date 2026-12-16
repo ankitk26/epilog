@@ -11,9 +11,11 @@ export default Table.make(() =>
 		dbMediaId: Id("media"),
 		// Normalized YYYYMMDD date key, matching movieEvents.eventDate.
 		eventDate: Schema.String,
-		// Pages read on this date. Positive page-progress deltas accumulate
-		// here when the same book is updated more than once per day.
-		pages: Schema.Number,
+		// The position the user asserted for this day: the pages read up to
+		// and including it, seed included. A day's own pages derive from
+		// the previous day's position, so the calendar and the library
+		// dialog share one history.
+		pagesRead: Schema.Number,
 		updatedAt: Schema.Number,
 	}),
 )

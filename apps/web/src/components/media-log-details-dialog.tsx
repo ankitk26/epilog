@@ -89,7 +89,14 @@ function MediaLogDetailsDialogContent({
 
 	const updateMutation = useMutation({
 		mutationFn: useConvexMutation(api.logs.update),
-		onSuccess: () => {
+		onSuccess: (result) => {
+			if (result === "Behind history") {
+				// Only the calendar can lower a position past what an
+				// earlier day asserts.
+				toast.error("Your reading log already shows more pages read");
+				return;
+			}
+
 			toast.success("Log updated");
 			onOpenChange(false);
 		},

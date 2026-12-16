@@ -14,7 +14,11 @@ export const logFields = {
 	status: LogStatusSchema,
 	updatedTime: Schema.Number,
 	pageCount: Schema.optional(Schema.Number),
-	pagesRead: Schema.optional(Schema.Number),
+	// Pages read before tracking started, seeded through the dialog when
+	// a book is added. The dialog's position is never stored — it is
+	// computed from this seed plus the calendar session chain, so the
+	// library and the reading log cannot disagree.
+	seededPagesRead: Schema.optional(Schema.Number),
 	// User-selected edition cover. Falls back to media.image when null.
 	customImage: Schema.optional(Schema.Union([Schema.String, Schema.Null])),
 	// Denormalized display snapshot of the media this log points to. Keeps

@@ -41,8 +41,15 @@ const logMetadata = Schema.Union([
 	}),
 ]);
 
+// A log joined with its media metadata: either the full media document
+// (when a log has no snapshot) or the denormalized display snapshot
+// stored on the log itself. The seeded pages base rides along — the
+// calendar's add dialog prefills "pages read so far" with it for a
+// book's first logged day — while the pagesRead position is computed
+// from the seed plus the session chain.
 export const LogWithMetadata = Schema.Struct({
 	...logFields,
+	pagesRead: Schema.optional(Schema.Number),
 	_id: Id("logs"),
 	_creationTime: Schema.Number,
 	metadata: logMetadata,
@@ -125,7 +132,10 @@ export const update = FunctionSpec.publicMutation({
 		// See updateStatus: the client's local date for the daily log.
 		readingSession: Schema.optional(Schema.String),
 	}),
-	returns: () => Schema.Null,
+	// "Behind history": the requested pages read sits below days the
+	// calendar already asserts, and only the calendar can settle that.
+	returns: () =>
+		Schema.Union([Schema.Null, Schema.Literals(["Behind history"])]),
 	error: () =>
 		Schema.Union([
 			LogNotFound,

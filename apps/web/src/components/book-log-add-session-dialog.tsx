@@ -92,18 +92,6 @@ export default function BookLogAddSessionDialog({
 		convexQuery(api.readingLogs.getAll),
 	);
 
-	// The day's already-logged sessions, used to prefill "pages read"
-	// with the day total the save will replace.
-	const dayEntries = useMemo<ReadingLogEntry[]>(() => {
-		if (!dateKey) {
-			return [];
-		}
-		const group = readingLogGroups.find((dayGroup) => dateKey in dayGroup);
-		// SAFETY: getAll groups entries by date, so the matching record's
-		// value is exactly this day's ReadingLogEntry[] from the api type.
-		return (group?.[dateKey] ?? []) as ReadingLogEntry[];
-	}, [readingLogGroups, dateKey]);
-
 	// The picker offers the library's books in any status; a finished one
 	// only joins for a day before the browser's local today, since its
 	// reading belongs to the past.
@@ -122,6 +110,45 @@ export default function BookLogAddSessionDialog({
 		// dateKey picks the dialog's day, which decides the finished filter.
 		[logs, dateKey],
 	);
+
+	// Every logged day for one book, in date order, for the "pages read
+	// so far" prefill.
+	const entriesByMediaId = useMemo(() => {
+		const map = new Map<Id<"media">, ReadingLogEntry[]>();
+		for (const dayGroup of readingLogGroups) {
+			for (const entries of Object.values(dayGroup)) {
+				for (const entry of entries as ReadingLogEntry[]) {
+					const group = map.get(entry.dbMediaId) ?? [];
+					group.push(entry);
+					map.set(entry.dbMediaId, group);
+				}
+			}
+		}
+		for (const group of map.values()) {
+			group.sort((a, b) => a.eventDate.localeCompare(b.eventDate));
+		}
+		return map;
+	}, [readingLogGroups]);
+
+	// Where the user stood by a given day: the latest position at or
+	// before it, falling back to the book's seeded base. This is what the
+	// save will store for the day, and the day's own pages derive from
+	// whatever came before it.
+	const positionByDay = (
+		log: LibraryLog,
+		dbMediaId: Id<"media">,
+	): number => {
+		const entries = entriesByMediaId.get(dbMediaId) ?? [];
+		const atOrBefore = [...entries]
+			.reverse()
+			.find((entry) => dateKey === null || entry.eventDate <= dateKey);
+
+		if (atOrBefore?.pagesRead !== undefined) {
+			return atOrBefore.pagesRead;
+		}
+
+		return log.seededPagesRead ?? 0;
+	};
 
 	const booksByStatus = useMemo(() => {
 		const groups = new Map<LogStatus, LibraryLog[]>();
@@ -151,19 +178,18 @@ export default function BookLogAddSessionDialog({
 	);
 
 	const prefillForBook = (dbMediaId: Id<"media">) => {
-		// Total pages come from the log; "pages read" prefill is the day's
-		// already-logged total, since the save replaces the day's count.
+		// Total pages come from the log; "pages read so far" prefill is
+		// where the user stood by this day, since the save stores the
+		// position and the day's own pages derive from it.
 		const log = books.find(
 			(candidate) => candidate.dbMediaId === dbMediaId,
 		);
 		setTotalPages(
 			log && log.pageCount !== undefined ? String(log.pageCount) : "",
 		);
-
-		const existingSession = dayEntries.find(
-			(entry) => entry.dbMediaId === dbMediaId,
+		setPages(
+			log ? String(positionByDay(log, dbMediaId)) : "",
 		);
-		setPages(existingSession ? String(existingSession.pages) : "");
 	};
 
 	useEffect(() => {
@@ -195,7 +221,7 @@ export default function BookLogAddSessionDialog({
 		statusPills,
 		booksByStatus,
 		radioController,
-		dayEntries,
+		entriesByMediaId,
 	]);
 
 	const handleStatusChange = (next: LogStatus) => {
@@ -242,6 +268,16 @@ export default function BookLogAddSessionDialog({
 				return;
 			}
 
+			if (result === "Position too low") {
+				toast.error("Earlier days already show more pages read");
+				return;
+			}
+
+			if (result === "Position too high") {
+				toast.error("A later day already shows fewer pages read");
+				return;
+			}
+
 			toast.error(
 				result === "Already logged"
 					? "This book already has pages logged for that day"
@@ -263,11 +299,19 @@ export default function BookLogAddSessionDialog({
 		}
 
 		const parsedTotal = parsePagesValue(totalPages);
+		const parsedPosition = parsePagesValue(pages);
+
+		// An empty field changes nothing.
+		if (parsedPosition === null) {
+			return;
+		}
 
 		addSessionMutation.mutate({
 			dbMediaId: selectedMediaId,
 			eventDate: dateKey,
-			pages: parsePagesValue(pages) ?? 0,
+			// Where the user stood by this day; the day's own pages derive
+			// from the position before it.
+			pagesRead: parsedPosition,
 			// The future guard runs against the browser's local date.
 			localToday: getLocalDateKey(),
 			...(parsedTotal !== null &&
@@ -559,7 +603,7 @@ export default function BookLogAddSessionDialog({
 
 					<div className="flex min-w-0 flex-1 flex-col gap-2">
 						<label className="section-label" htmlFor="add-pages">
-							Pages read
+							Pages read so far
 						</label>
 						<Input
 							className="bg-input/40 text-center text-sm tabular-nums"

@@ -81,6 +81,16 @@ export default function BookLogDayDetailsDialog({
 				if (entries.length <= 1) {
 					onOpenChange(false);
 				}
+				return;
+			}
+
+			if (result === "Position too low") {
+				toast.error("Earlier days already show more pages read");
+				return;
+			}
+
+			if (result === "Position too high") {
+				toast.error("A later day already shows fewer pages read");
 			}
 		},
 		onError: () => {
@@ -104,19 +114,21 @@ export default function BookLogDayDetailsDialog({
 		setEditingId(null);
 		setDraftPages("");
 
-		if (parsed === null || parsed === entry.pages) {
+		// The draft takes the position the user reached by this day; the
+		// day's own pages derive from it.
+		if (parsed === null || parsed === (entry.pagesRead ?? entry.pages)) {
 			return;
 		}
 
 		updatePagesMutation.mutate({
 			readingLogId: entry.readingLogId,
-			pages: parsed,
+			pagesRead: parsed,
 		});
 	};
 
 	const startEdit = (entry: ReadingLogEntry) => {
 		setEditingId(entry.readingLogId);
-		setDraftPages(String(entry.pages));
+		setDraftPages(String(entry.pagesRead ?? entry.pages));
 	};
 
 	const handleOpenChange = (nextOpen: boolean) => {
@@ -220,7 +232,7 @@ export default function BookLogDayDetailsDialog({
 
 									{editingId === entry.readingLogId ? (
 										<Input
-											aria-label={`Pages read for ${entry.name}`}
+											aria-label={`Pages read up to this day for ${entry.name}`}
 											autoFocus
 											className="w-16 bg-input/40 px-2 text-center text-xs tabular-nums"
 											disabled={

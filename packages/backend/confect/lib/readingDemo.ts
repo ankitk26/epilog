@@ -144,14 +144,15 @@ export const seedNovemberReadingDemo = (
 				.pipe(Effect.orDie);
 
 			if (Option.isNone(existingLog)) {
-				const pagesRead = book.sessions.reduce(
+				const sessionPages = book.sessions.reduce(
 					(sum, session) => sum + session.pages,
 					0,
 				);
 
 				// The finished books read their totals; the reading ones sit
-				// mid-book, mirroring a real library state.
-				const isFinished = pagesRead >= book.pageCount;
+				// mid-book, mirroring a real library state. The seeded base is
+				// zero — the computed position derives from the sessions.
+				const isFinished = sessionPages >= book.pageCount;
 
 				yield* writer
 					.table("logs")
@@ -161,7 +162,7 @@ export const seedNovemberReadingDemo = (
 						updatedTime: Date.now(),
 						userId: user._id,
 						pageCount: book.pageCount,
-						pagesRead: Math.min(pagesRead, book.pageCount),
+						seededPagesRead: 0,
 						mediaName: book.name,
 						mediaImage: book.image,
 						mediaReleaseYear: book.releaseYear,
@@ -172,17 +173,26 @@ export const seedNovemberReadingDemo = (
 					.pipe(Effect.orDie);
 			}
 
+			// The seeded base is zero, so each row's position is the
+			// running page total.
+			let sessionPosition = 0;
+
 			yield* Effect.forEach(
 				book.sessions,
-				(session) =>
-					writer.table("readingLogs").insert({
+				(session) => {
+					// Each row asserts where the reader was by that day, so the
+					// day's own pages derive from the one before.
+					sessionPosition += session.pages;
+
+					return writer.table("readingLogs").insert({
 						dbMediaId: mediaId,
 						eventDate: `202611${session.day.toString().padStart(2, "0")}`,
-						pages: session.pages,
+						pagesRead: sessionPosition,
 						updatedAt: Date.now(),
 						userId: user._id,
-					}),
-				{ concurrency: "unbounded" },
+					});
+				},
+				{ concurrency: 1 },
 			).pipe(Effect.orDie);
 		}
 

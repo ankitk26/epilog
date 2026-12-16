@@ -13,11 +13,14 @@ import {
 	defaultStatusByMediaType,
 	validStatusesByMediaType,
 } from "./lib/mediaStatuses";
-import type { LogStatus } from "./lib/mediaTypes";
+import type { LogStatus, MediaType } from "./lib/mediaTypes";
 import { eventDateKey } from "./lib/readingSessions";
 import {
+	currentPosition,
+	pagesReadFor,
 	recordReadingSession,
 	removeReadingSessions,
+	sessionChain,
 } from "./lib/readingSessions";
 import logs, {
 	InvalidPageCount,
@@ -39,11 +42,53 @@ const readingSessionDateKey = (readingSession: string | undefined) =>
 		? readingSession
 		: eventDateKey();
 
+// The log's computed pages-read position: the book's session-chain
+// position, so the dialog and the calendar share one number. Book logs
+// only — other media types carry no pages.
+const computedPagesRead = (
+	reader: Reader,
+	log: LogsDoc,
+	mediaType: MediaType,
+): Effect.Effect<number | undefined> =>
+	mediaType !== "book"
+		? Effect.succeed(undefined)
+		: Effect.map(
+				currentPosition(
+					reader,
+					log.userId,
+					log.dbMediaId,
+					log.seededPagesRead ?? 0,
+				),
+				(position) => pagesReadFor(log, position),
+			);
+
+// The log with its computed position and its media metadata: either the
+// full media document (when a log has no snapshot) or the denormalized
+// display snapshot stored on the log itself. A precomputed position
+// skips the session lookup — the library list shares one scan.
 const logWithMetadata = (
 	reader: Reader,
 	log: LogsDoc,
+	position: number | undefined,
 ): Effect.Effect<Option.Option<LogItem>> =>
 	Effect.gen(function* () {
+		const withPosition = (
+			mediaType: MediaType,
+			metadata: LogItem["metadata"],
+		) =>
+			Effect.gen(function* () {
+				const pagesRead =
+					position !== undefined
+						? pagesReadFor(log, position)
+						: yield* computedPagesRead(reader, log, mediaType);
+
+				return Option.some({
+					...log,
+					...(pagesRead !== undefined && { pagesRead }),
+					metadata,
+				});
+			});
+
 		// Logs carry a denormalized media snapshot, so the common case needs
 		// no extra reads. Fall back to joining the media table when a log
 		// has no snapshot.
@@ -52,16 +97,13 @@ const logWithMetadata = (
 			log.mediaType !== undefined &&
 			log.mediaSourceMediaId !== undefined
 		) {
-			return Option.some({
-				...log,
-				metadata: {
-					name: log.mediaName,
-					image: log.mediaImage,
-					releaseYear: log.mediaReleaseYear ?? null,
-					creator: log.mediaCreator,
-					type: log.mediaType,
-					sourceMediaId: log.mediaSourceMediaId,
-				},
+			return yield* withPosition(log.mediaType, {
+				name: log.mediaName,
+				image: log.mediaImage,
+				releaseYear: log.mediaReleaseYear ?? null,
+				creator: log.mediaCreator,
+				type: log.mediaType,
+				sourceMediaId: log.mediaSourceMediaId,
 			});
 		}
 
@@ -74,7 +116,7 @@ const logWithMetadata = (
 			return Option.none();
 		}
 
-		return Option.some({ ...log, metadata: media.value });
+		return yield* withPosition(media.value.type, media.value);
 	});
 
 // Resolve the media type for a log: prefer the log's own denormalized
@@ -114,9 +156,32 @@ const all = FunctionImpl.make(databaseSchema, logs, "all", () =>
 			.collect()
 			.pipe(Effect.orDie);
 
+		// One scan over every reading session lands each book's chain on
+		// its current position, so the computed pages-read needs no
+		// per-log queries. Sessions only exist for books.
+		const sessions = yield* reader
+			.table("readingLogs")
+			.index("by_user_and_eventDate", (q) => q.eq("userId", user._id))
+			.collect()
+			.pipe(Effect.orDie);
+
+		const positionByMediaId = new Map<string, number>();
+		for (const session of sessions) {
+			positionByMediaId.set(session.dbMediaId, session.pagesRead);
+		}
+
 		return yield* Effect.forEach(
 			userLogs,
-			(log) => logWithMetadata(reader, log),
+			(log) =>
+				logWithMetadata(
+					reader,
+					log,
+					positionByMediaId.get(log.dbMediaId) ??
+						// A book without sessions sits at its seed.
+						(log.mediaType === "book"
+							? (log.seededPagesRead ?? 0)
+							: undefined),
+				),
 			{ concurrency: "unbounded" },
 		).pipe(
 			Effect.map(
@@ -207,7 +272,17 @@ const getBySourceMediaId = FunctionImpl.make(
 				return null;
 			}
 
-			return { ...log.value, metadata: media.value };
+			const pagesRead = yield* computedPagesRead(
+				reader,
+				log.value,
+				media.value.type,
+			);
+
+			return {
+				...log.value,
+				...(pagesRead !== undefined && { pagesRead }),
+				metadata: media.value,
+			};
 		}),
 );
 
@@ -313,10 +388,11 @@ const add = FunctionImpl.make(
 						status === "reading" || status === "paused"
 							? pageCount
 							: undefined,
-					pagesRead:
-						status === "reading" || status === "paused"
-							? (pagesRead ?? 0)
-							: undefined,
+					// The seeded base: pages read before tracking started. The
+					// dialog's position derives from it plus the session sum.
+					...(status === "reading" || status === "paused"
+						? { seededPagesRead: pagesRead ?? 0 }
+						: {}),
 					mediaName: snapshotSource.name,
 					mediaImage: snapshotSource.image,
 					mediaReleaseYear: snapshotSource.releaseYear,
@@ -419,21 +495,32 @@ const updateStatus = FunctionImpl.make(
 				.patch(logId, {
 					status: nextStatus,
 					updatedTime: Date.now(),
-					...(pagesRead !== undefined && { pagesRead }),
 				})
 				.pipe(Effect.orDie);
 
-			// Marking a book finished jumps its progress, so the jump lands
-			// in today's reading session.
-			if (pagesRead !== undefined && pagesRead > (log.pagesRead ?? 0)) {
-				yield* recordReadingSession(
+			// Marking a book finished jumps its progress to the page count,
+			// so the jump lands in today's reading session. The position
+			// itself is computed from the session chain — nothing to store
+			// here.
+			if (pagesRead !== undefined) {
+				const position = yield* currentPosition(
 					reader,
-					writer,
 					user._id,
 					log.dbMediaId,
-					pagesRead - (log.pagesRead ?? 0),
-					readingSessionDateKey(readingSession),
+					log.seededPagesRead ?? 0,
 				);
+				const jump = pagesRead - (pagesReadFor(log, position) ?? 0);
+
+				if (jump > 0) {
+					yield* recordReadingSession(
+						reader,
+						writer,
+						user._id,
+						log.dbMediaId,
+						pagesRead,
+						readingSessionDateKey(readingSession),
+					);
+				}
 			}
 
 			return null;
@@ -490,18 +577,32 @@ const update = FunctionImpl.make(
 
 			const totalPages =
 				pageCount !== undefined ? pageCount : log.pageCount;
-			const rawPagesRead =
-				pagesRead !== undefined ? pagesRead : log.pagesRead;
 
-			// finishing a book automatically marks it fully read
-			const computedPagesRead =
-				nextStatus === "finished" &&
-				mediaType === "book" &&
-				totalPages !== undefined
+			// What the update moves the position to: the dialog's explicit
+			// pages read, or the page count when finishing a book. Clamped
+			// to the page count like the computed total is. Pages are a book
+			// concern; other media types carry none.
+			const isBook = mediaType === "book";
+			const requested = isBook
+				? nextStatus === "finished" && totalPages !== undefined
 					? totalPages
-					: totalPages !== undefined && rawPagesRead !== undefined
-						? Math.min(rawPagesRead, totalPages)
-						: rawPagesRead;
+					: pagesRead !== undefined && totalPages !== undefined
+						? Math.min(pagesRead, totalPages)
+						: pagesRead
+				: undefined;
+
+			const seed = isBook ? (log.seededPagesRead ?? 0) : 0;
+			const chain = isBook
+				? yield* sessionChain(reader, user._id, log.dbMediaId, seed)
+				: undefined;
+
+			// The chain's landing position: the last day's assertion, or the
+			// seed before any day was logged.
+			const position = chain !== undefined
+				? (chain.at(-1)?.position ?? seed)
+				: undefined;
+			const computedPagesRead =
+				position !== undefined ? pagesReadFor(log, position) : undefined;
 
 			yield* writer
 				.table("logs")
@@ -509,29 +610,57 @@ const update = FunctionImpl.make(
 					status: nextStatus,
 					updatedTime: Date.now(),
 					...(pageCount !== undefined && { pageCount }),
-					...(computedPagesRead !== undefined && {
-						pagesRead: computedPagesRead,
-					}),
 					...(customImage !== undefined && { customImage }),
 				})
 				.pipe(Effect.orDie);
 
-			// A positive jump in pages read is today's reading session in the
-			// reading-log calendar; shrinking the count corrects an entry and
-			// records nothing.
-			if (
-				mediaType === "book" &&
-				computedPagesRead !== undefined &&
-				computedPagesRead > (log.pagesRead ?? 0)
-			) {
-				yield* recordReadingSession(
-					reader,
-					writer,
-					user._id,
-					log.dbMediaId,
-					computedPagesRead - (log.pagesRead ?? 0),
-					readingSessionDateKey(readingSession),
-				);
+			if (chain !== undefined && requested !== undefined && computedPagesRead !== undefined) {
+				if (
+					requested < computedPagesRead &&
+					nextStatus !== "finished"
+				) {
+					// A downward move corrects history rather than logging
+					// negative pages. The seed absorbs it while no day has
+					// asserted a position; after that the most recent assertion
+					// was too high and comes down. When even the day before
+					// that read more, the calendar has to settle the history
+					// first.
+					const last = chain.at(-1);
+
+					if (last === undefined) {
+						// No asserted day: the seed absorbs the correction.
+						yield* writer
+							.table("logs")
+							.patch(logId, {
+								seededPagesRead: requested - (position - seed),
+							})
+							.pipe(Effect.orDie);
+					} else if (requested >= last.prevPosition) {
+						// The most recent day read less than it claimed.
+						yield* writer
+							.table("readingLogs")
+							.patch(last.row._id, {
+								pagesRead: requested,
+								updatedAt: Date.now(),
+							})
+							.pipe(Effect.orDie);
+					} else {
+						return "Behind history" as const;
+					}
+				} else if (requested > computedPagesRead) {
+					// A positive jump in pages read is today's reading session
+					// in the reading-log calendar; the day's position becomes
+					// the new total. The computed position follows the chain
+					// on its own — nothing more to store.
+					yield* recordReadingSession(
+						reader,
+						writer,
+						user._id,
+						log.dbMediaId,
+						requested,
+						readingSessionDateKey(readingSession),
+					);
+				}
 			}
 
 			return null;

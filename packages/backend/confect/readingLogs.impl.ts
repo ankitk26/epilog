@@ -5,7 +5,7 @@ import * as Option from "effect/Option";
 import databaseSchema from "./_generated/schema";
 import { DatabaseReader, DatabaseWriter } from "./_generated/services";
 import { seedNovemberReadingDemo } from "./lib/readingDemo";
-import { shiftLogPagesRead } from "./lib/readingSessions";
+import { sessionChain } from "./lib/readingSessions";
 import RequireUserImpl from "./middleware/RequireUser.impl";
 import { CurrentUser } from "./middleware/RequireUser.spec";
 import readingLogs, {
@@ -70,6 +70,12 @@ const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 
 		const groupedByDate = new Map<string, ReadingLogEntry[]>();
 
+		// Sessions arrive in date order. A day's own pages derive from the
+		// book's previous position: each row asserts where the user was by
+		// that day, so the calendar and the library dialog share one
+		// history.
+		const positionByMediaId = new Map<string, number>();
+
 		for (const session of sessions) {
 			const media = mediaById.get(session.dbMediaId);
 			if (!media) {
@@ -78,10 +84,16 @@ const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 
 			const log = logByMediaId.get(session.dbMediaId);
 
+			const previous =
+				positionByMediaId.get(session.dbMediaId) ??
+				(log?.seededPagesRead ?? 0);
+			positionByMediaId.set(session.dbMediaId, session.pagesRead);
+
 			const entry: ReadingLogEntry = {
 				readingLogId: session._id,
 				dbMediaId: session.dbMediaId,
-				pages: session.pages,
+				pages: Math.max(0, session.pagesRead - previous),
+				pagesRead: session.pagesRead,
 				name: media.name,
 				image: log?.customImage ?? media.image,
 				creator: media.creator,
@@ -120,7 +132,7 @@ const updatePages = FunctionImpl.make(
 	databaseSchema,
 	readingLogs,
 	"updatePages",
-	({ readingLogId, pages }) =>
+	({ readingLogId, pagesRead }) =>
 		Effect.gen(function* () {
 			const reader = yield* DatabaseReader;
 			const writer = yield* DatabaseWriter;
@@ -135,27 +147,65 @@ const updatePages = FunctionImpl.make(
 				return yield* new SessionNotFound();
 			}
 
-			// Page counts are whole numbers and never negative. A session
-			// may pass the book's total: rereading counts as reading.
-			const nextPages = Math.max(0, Math.floor(pages));
+			const log = yield* reader
+				.table("logs")
+				.index("by_user_and_mediaId", (q) =>
+					q
+						.eq("userId", user._id)
+						.eq("dbMediaId", session.value.dbMediaId),
+				)
+				.first()
+				.pipe(Effect.orDie);
 
-			if (nextPages === session.value.pages) {
+			const chain = yield* sessionChain(
+				reader,
+				user._id,
+				session.value.dbMediaId,
+				Option.isSome(log) ? (log.value.seededPagesRead ?? 0) : 0,
+			);
+			const entry = chain.find(
+				(chainEntry) => chainEntry.row._id === readingLogId,
+			);
+
+			if (entry === undefined) {
+				return yield* new SessionNotFound();
+			}
+
+			// The day's own pages derive from where the user was by this
+			// day. Positions are whole numbers and never negative, and may
+			// pass the book's total, since rereading counts as reading.
+			const nextPosition = Math.max(0, Math.floor(pagesRead));
+
+			// Zero asserts nothing was read by this day: the session goes
+			// away rather than lingering at 0.
+			if (nextPosition === 0) {
+				yield* writer.table("readingLogs").delete(readingLogId);
+
+				return "Session removed" as const;
+			}
+
+			if (nextPosition === entry.position) {
 				return "No changes" as const;
 			}
 
-			// Zeroing a session out means nothing was read that day after
-			// all: the session goes away instead of lingering at 0.
-			if (nextPages === 0) {
-				yield* writer.table("readingLogs").delete(readingLogId);
+			if (nextPosition < entry.prevPosition) {
+				// Earlier days already assert more reading by then.
+				return "Position too low" as const;
+			}
 
-				// Zeroing the day un-reads its pages.
-				yield* shiftLogPagesRead(
-					reader,
-					writer,
-					user._id,
-					session.value.dbMediaId,
-					-session.value.pages,
-				);
+			// A later day asserts where the user was by then; this day may
+			// not claim more than that.
+			const nextEntry = chain.find(
+				(chainEntry) => chainEntry.row.eventDate > entry.row.eventDate,
+			);
+			if (nextEntry !== undefined && nextPosition > nextEntry.position) {
+				return "Position too high" as const;
+			}
+
+			// A position at the day's start means nothing was read: the
+			// session goes away instead of lingering at 0.
+			if (nextPosition === entry.prevPosition) {
+				yield* writer.table("readingLogs").delete(readingLogId);
 
 				return "Session removed" as const;
 			}
@@ -163,19 +213,10 @@ const updatePages = FunctionImpl.make(
 			yield* writer
 				.table("readingLogs")
 				.patch(readingLogId, {
-					pages: nextPages,
+					pagesRead: nextPosition,
 					updatedAt: Date.now(),
 				})
 				.pipe(Effect.orDie);
-
-			// The day's total replaces the old one.
-			yield* shiftLogPagesRead(
-				reader,
-				writer,
-				user._id,
-				session.value.dbMediaId,
-				nextPages - session.value.pages,
-			);
 
 			return "Pages updated" as const;
 		}),
@@ -185,7 +226,7 @@ const addSession = FunctionImpl.make(
 	databaseSchema,
 	readingLogs,
 	"addSession",
-	({ dbMediaId, eventDate, pages, pageCount, localToday }) =>
+	({ dbMediaId, eventDate, pagesRead, pageCount, localToday }) =>
 		Effect.gen(function* () {
 			const reader = yield* DatabaseReader;
 			const writer = yield* DatabaseWriter;
@@ -244,7 +285,37 @@ const addSession = FunctionImpl.make(
 				}
 			}
 
-			const nextPages = Math.max(0, Math.floor(pages));
+			// The book's session chain: where the user was by each day, the
+			// seed included. This entry's position minus the chain's
+			// position before this date is the day's own pages.
+			const seed = log.value.seededPagesRead ?? 0;
+			const chain = yield* sessionChain(reader, user._id, dbMediaId, seed);
+			const existingEntry = chain.find(
+				(entry) => entry.row.eventDate === normalizedDate,
+			);
+			const prevPosition =
+				chain
+					.filter((entry) => entry.row.eventDate < normalizedDate)
+					.at(-1)?.position ?? seed;
+
+			// Positions are whole numbers and never negative, and may pass
+			// the book's total, since rereading counts as reading. A zero
+			// position asserts nothing was read by this day.
+			const nextPosition = Math.max(0, Math.floor(pagesRead));
+
+			if (nextPosition !== 0 && nextPosition < prevPosition) {
+				// Earlier days already assert more reading by then.
+				return "Position too low" as const;
+			}
+
+			// A later day asserts where the user was by then; this day may
+			// not claim more than that.
+			const nextEntry = chain.find(
+				(entry) => entry.row.eventDate > normalizedDate,
+			);
+			if (nextEntry !== undefined && nextPosition > nextEntry.position) {
+				return "Position too high" as const;
+			}
 
 			// The backfill dialog can also capture the book's total pages
 			// alongside the session.
@@ -259,36 +330,17 @@ const addSession = FunctionImpl.make(
 					.pipe(Effect.orDie);
 			}
 
-			// Zero pages means nothing was read that day: only the total
-			// page count gets saved, with no session and no status change.
-			// A session that already exists for that day is removed —
-			// zeroing the day erases it rather than leaving a 0 behind.
-			if (nextPages === 0) {
-				const existingSession = yield* reader
-					.table("readingLogs")
-					.index("by_user_and_mediaId_and_eventDate", (q) =>
-						q
-							.eq("userId", user._id)
-							.eq("dbMediaId", dbMediaId)
-							.eq("eventDate", normalizedDate),
-					)
-					.first()
-					.pipe(Effect.orDie);
-
-				if (Option.isSome(existingSession)) {
+			// A position at or below the day's start means nothing was read
+			// that day: only the total page count gets saved, with no
+			// session and no status change. A session that already exists
+			// for that day is removed — zeroing the day erases it rather
+			// than leaving a 0 behind.
+			if (nextPosition <= prevPosition) {
+				if (existingEntry !== undefined) {
 					yield* writer
 						.table("readingLogs")
-						.delete(existingSession.value._id)
+						.delete(existingEntry.row._id)
 						.pipe(Effect.orDie);
-
-					// Zeroing the day un-reads its pages.
-					yield* shiftLogPagesRead(
-						reader,
-						writer,
-						user._id,
-						dbMediaId,
-						-existingSession.value.pages,
-					);
 
 					return "Session removed" as const;
 				}
@@ -312,35 +364,15 @@ const addSession = FunctionImpl.make(
 					.pipe(Effect.orDie);
 			}
 
-			const existingSession = yield* reader
-				.table("readingLogs")
-				.index("by_user_and_mediaId_and_eventDate", (q) =>
-					q
-						.eq("userId", user._id)
-						.eq("dbMediaId", dbMediaId)
-						.eq("eventDate", normalizedDate),
-				)
-				.first()
-				.pipe(Effect.orDie);
-
-			if (Option.isSome(existingSession)) {
-				// Same book, same day: the day's pages become the new count.
+			if (existingEntry !== undefined) {
+				// Same book, same day: the day takes the new position.
 				yield* writer
 					.table("readingLogs")
-					.patch(existingSession.value._id, {
-						pages: nextPages,
+					.patch(existingEntry.row._id, {
+						pagesRead: nextPosition,
 						updatedAt: Date.now(),
 					})
 					.pipe(Effect.orDie);
-
-				// The day's total replaces the old one.
-				yield* shiftLogPagesRead(
-					reader,
-					writer,
-					user._id,
-					dbMediaId,
-					nextPages - existingSession.value.pages,
-				);
 
 				return "Session updated" as const;
 			}
@@ -351,13 +383,13 @@ const addSession = FunctionImpl.make(
 					userId: user._id,
 					dbMediaId,
 					eventDate: normalizedDate,
-					pages: nextPages,
+					pagesRead: nextPosition,
 					updatedAt: Date.now(),
 				})
 				.pipe(Effect.orDie);
 
-			yield* shiftLogPagesRead(reader, writer, user._id, dbMediaId, nextPages);
-
+			// The log's pages-read position is computed from the session
+			// chain — this session shows up in the dialog on its own.
 			return "Session added" as const;
 		}),
 );
