@@ -1,7 +1,6 @@
 import { HouseIcon, VideoCameraSlashIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/button";
-import { defaultMediaFilters } from "@/lib/media-filters";
 
 export default function DefaultErrorComponent() {
 	return (
@@ -32,7 +31,7 @@ export default function DefaultErrorComponent() {
 				<div className="mt-6 flex flex-col gap-3 sm:flex-row">
 					<Link
 						className="w-full sm:w-auto"
-						search={defaultMediaFilters}
+						search={{}}
 						to="/"
 					>
 						<Button className="w-full gap-2 sm:w-auto">

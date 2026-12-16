@@ -58,20 +58,24 @@ export const normalizeMediaFilterView = (
 	return view;
 };
 
-// URL inputs stay optional, but route consumers always receive normalized
-// defaults after validation.
+// The shape the media-filters route validator produces. Every key stays
+// optional in the output: an absent `type` means "the profile's default
+// media type", which useMediaFilters resolves once the profile loads.
+// Filling in the static default here would make the base URL
+// indistinguishable from an explicit ?type=movie and pin the library to
+// movies. Invalid values catch to absent for the same reason.
+export type MediaFiltersSearch = {
+	type?: MediaType;
+	view?: FilterMediaView;
+	status?: LogStatus;
+	month?: number;
+	year?: number;
+};
+
 const mediaFiltersSearchSchema = z
 	.object({
-		type: z
-			.enum(mediaTypes)
-			.optional()
-			.catch(defaultMediaFilters.type)
-			.transform((value) => value ?? defaultMediaFilters.type),
-		view: z
-			.enum(filterMediaViews)
-			.optional()
-			.catch(defaultMediaFilters.view)
-			.transform((value) => value ?? defaultMediaFilters.view),
+		type: z.enum(mediaTypes).optional().catch(undefined),
+		view: z.enum(filterMediaViews).optional().catch(undefined),
 		status: z.enum(logStatuses).optional().catch(undefined),
 		// The calendar grids' browsed month (1–12) and year. Invalid or
 		// missing values mean "the current month" — resolved by
@@ -91,10 +95,12 @@ const mediaFiltersSearchSchema = z
 			.optional()
 			.catch(undefined),
 	})
-	.transform(({ type, view, status, month, year }) => ({
+	.transform(({ type, view, status, month, year }): MediaFiltersSearch => ({
 		type,
-		view: normalizeMediaFilterView(type, view),
-		status: normalizeStatusFilter(type, status),
+		// Cross-field normalization only applies when the URL names a type;
+		// otherwise useMediaFilters normalizes against the type it resolves.
+		view: type ? normalizeMediaFilterView(type, view) : view,
+		status: type ? normalizeStatusFilter(type, status) : status,
 		month,
 		year,
 	}));

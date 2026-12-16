@@ -4,15 +4,9 @@ import {
 	defaultMediaFilters,
 	normalizeMediaFilterView,
 	normalizeStatusFilter,
+	type MediaFiltersSearch,
 } from "@/lib/media-filters";
 import type { FilterMediaView, LogStatus, MediaType } from "@/types";
-
-// The search-shape the media-filters route validator accepts.
-type MediaFiltersSearch = {
-	type?: MediaType;
-	view?: FilterMediaView;
-	status?: LogStatus;
-};
 
 export function useMediaFilters() {
 	// Not tied to a route: the hook is consumed by shared chrome (the

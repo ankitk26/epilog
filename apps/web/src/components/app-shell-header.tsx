@@ -23,10 +23,7 @@ import { useSearchSheet } from "@/components/search-sheet";
 import { useMediaFilters } from "@/hooks/use-media-filters";
 import { useProfileMediaTypes } from "@/hooks/use-profile-media-types";
 import { authClient } from "@/lib/auth-client";
-import {
-	defaultMediaFilters,
-	normalizeMediaFilterView,
-} from "@/lib/media-filters";
+import { normalizeMediaFilterView } from "@/lib/media-filters";
 import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types";
 import { ThemeModeToggle } from "./theme-mode-toggle";
@@ -65,7 +62,10 @@ export default function AppShellHeader() {
 				<div className="flex min-w-0 items-center gap-6">
 					<Link
 						className="display-serif shrink-0 text-2xl text-foreground"
-						search={defaultMediaFilters}
+						// Empty search: "/" resolves the profile's default
+						// media type the same way the base URL does, instead
+						// of pinning the link to the static movies default.
+						search={{}}
 						to="/"
 					>
 						epilog

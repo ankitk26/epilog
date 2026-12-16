@@ -1,7 +1,6 @@
 import { HouseIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/button";
-import { defaultMediaFilters } from "@/lib/media-filters";
 
 export default function DefaultNotFoundComponent() {
 	return (
@@ -29,7 +28,7 @@ export default function DefaultNotFoundComponent() {
 				</div>
 
 				<div className="mt-6 flex flex-wrap gap-3">
-					<Link search={defaultMediaFilters} to="/">
+					<Link search={{}} to="/">
 						<Button className="gap-2">
 							<HouseIcon className="size-4" />
 							Home
