@@ -1044,6 +1044,168 @@ describe("readingLogs", () => {
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
+	it.effect("a day-mode re-read keeps its full day in the cell", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 400,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			// Day one and two: forward reading, positions 100 and 200.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261105",
+				pagesRead: 100,
+				localToday: "20261231",
+			});
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261106",
+				pagesRead: 200,
+				localToday: "20261231",
+			});
+
+			// Day three: re-read from page 150 to 250 — 100 physical pages,
+			// 50 of progress. The day count rides along; the position moves
+			// to 250 + the re-read's extra 50.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261107",
+				pages: 100,
+				localToday: "20261231",
+			});
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const thirdDay = groups.find((group) => "20261107" in group);
+			const thirdEntry = thirdDay?.["20261107"]?.[0];
+			if (!thirdEntry) throw new Error("expected the third entry");
+			assertEquals(thirdEntry.pages, 100);
+
+			const after = yield* asUserA.query(refs.public.logs.all, {});
+			const afterLog = after[0];
+			if (!afterLog) throw new Error("expected one log");
+			assertEquals(afterLog.pagesRead, 300);
+
+			// The dialog corrects the total to where the user really is;
+			// the day keeps its full physical count.
+			yield* asUserA.mutation(refs.public.logs.update, {
+				logId: log._id,
+				status: "reading",
+				pagesRead: 250,
+			});
+
+			const corrected = yield* asUserA.query(refs.public.logs.all, {});
+			const correctedLog = corrected[0];
+			if (!correctedLog) throw new Error("expected one log");
+			assertEquals(correctedLog.pagesRead, 250);
+
+			const correctedGroups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const correctedDay = correctedGroups.find(
+				(group) => "20261107" in group,
+			);
+			const correctedEntry = correctedDay?.["20261107"]?.[0];
+			if (!correctedEntry) throw new Error("expected the third entry");
+			assertEquals(correctedEntry.pages, 100);
+
+			// Editing the day by its count moves the position by the same
+			// amount.
+			const edited = yield* asUserA.mutation(
+				refs.public.readingLogs.updatePages,
+				{ readingLogId: correctedEntry.readingLogId, pages: 60 },
+			);
+			assertEquals(edited, "Pages updated");
+
+			const editedLog = (yield* asUserA.query(refs.public.logs.all, {}))[0];
+			if (!editedLog) throw new Error("expected one log");
+			assertEquals(editedLog.pagesRead, 260);
+
+			const editedGroups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			const editedDay = editedGroups.find((group) => "20261107" in group);
+			const editedEntry = editedDay?.["20261107"]?.[0];
+			if (!editedEntry) throw new Error("expected the third entry");
+			assertEquals(editedEntry.pages, 60);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("a day-mode backfill slots into history", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: bookMedia,
+				status: "reading",
+				pageCount: 300,
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261105",
+				pagesRead: 50,
+				localToday: "20261231",
+			});
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261109",
+				pagesRead: 120,
+				localToday: "20261231",
+			});
+
+			// Day seven read 40 pages on its own: the position lands at 90,
+			// inside the history, and the later day's cell re-derives.
+			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
+				dbMediaId: log.dbMediaId,
+				eventDate: "20261107",
+				pages: 40,
+				localToday: "20261231",
+			});
+
+			const groups = yield* asUserA.query(
+				refs.public.readingLogs.getAll,
+				{},
+			);
+			assertEquals(groups.length, 3);
+
+			const midDay = groups.find((group) => "20261107" in group);
+			const midEntry = midDay?.["20261107"]?.[0];
+			if (!midEntry) throw new Error("expected the mid entry");
+			assertEquals(midEntry.pages, 40);
+
+			const lastDay = groups.find((group) => "20261109" in group);
+			const lastEntry = lastDay?.["20261109"]?.[0];
+			if (!lastEntry) throw new Error("expected the last entry");
+			assertEquals(lastEntry.pages, 30);
+
+			const after = yield* asUserA.query(refs.public.logs.all, {});
+			const afterLog = after[0];
+			if (!afterLog) throw new Error("expected one log");
+			assertEquals(afterLog.pagesRead, 120);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
 	it.effect("addSession trusts the client's local date over the clock", () =>
 		Effect.gen(function* () {
 			const c = yield* TestConfect.TestConfect;

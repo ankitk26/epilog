@@ -48,12 +48,18 @@ export const recordReadingSession = (
 			.pipe(Effect.orDie);
 
 		if (Option.isSome(existingSession)) {
-			// The day's position moves up to the book's new total; the day's
-			// own pages grow by the same jump.
+			// The day's position moves up to the book's new total; the
+			// day's own pages grow by the same jump, keeping an explicit
+			// day count (a re-read) honest.
 			yield* writer
 				.table("readingLogs")
 				.patch(existingSession.value._id, {
 					pagesRead: position,
+					...(existingSession.value.pages !== undefined && {
+						pages:
+							existingSession.value.pages +
+							(position - existingSession.value.pagesRead),
+					}),
 					updatedAt: Date.now(),
 				})
 				.pipe(Effect.orDie);

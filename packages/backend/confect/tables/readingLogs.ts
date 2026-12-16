@@ -16,6 +16,11 @@ export default Table.make(() =>
 		// the previous day's position, so the calendar and the library
 		// dialog share one history.
 		pagesRead: Schema.Number,
+		// Physical pages read that day, recorded when an entry is made by
+		// day count — a re-read can outrun the position, so the calendar
+		// shows this when present while totals keep following the
+		// position.
+		pages: Schema.optional(Schema.Number),
 		updatedAt: Schema.Number,
 	}),
 )

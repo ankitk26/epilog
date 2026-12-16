@@ -14,7 +14,6 @@ import type * as http from "../http.js";
 import type * as logs from "../logs.js";
 import type * as movieEvents from "../movieEvents.js";
 import type * as readingLogs from "../readingLogs.js";
-import type * as readingSync from "../readingSync.js";
 import type * as users from "../users.js";
 
 import type {
@@ -30,7 +29,6 @@ declare const fullApi: ApiFromModules<{
   logs: typeof logs;
   movieEvents: typeof movieEvents;
   readingLogs: typeof readingLogs;
-  readingSync: typeof readingSync;
   users: typeof users;
 }>;
 

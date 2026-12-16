@@ -11,6 +11,11 @@ import {
 	DialogDescription,
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
+import {
+	SegmentedControl,
+	SegmentedControlIndicator,
+	SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { toast } from "@ui-sdk/react/toast";
 import { Image } from "@unpic/react";
 import { useEffect, useRef, useState } from "react";
@@ -64,6 +69,9 @@ export default function BookLogDayDetailsDialog({
 	onOpenChange,
 }: Props) {
 	const { isFull, ref: sheetRef } = useFullSheet(open);
+	// The inline editor counts either the position the user reached by
+	// this day ("total") or the pages read this day alone ("day").
+	const [entryMode, setEntryMode] = useState<"total" | "day">("total");
 	const [editingId, setEditingId] = useState<Id<"readingLogs"> | null>(null);
 	const [draftPages, setDraftPages] = useState("");
 	// Escape discards the draft, but the unmounting input still fires blur
@@ -114,9 +122,26 @@ export default function BookLogDayDetailsDialog({
 		setEditingId(null);
 		setDraftPages("");
 
-		// The draft takes the position the user reached by this day; the
-		// day's own pages derive from it.
-		if (parsed === null || parsed === (entry.pagesRead ?? entry.pages)) {
+		if (parsed === null) {
+			return;
+		}
+
+		// Day mode records the physical count and the position moves by
+		// the same amount; total mode asserts the position directly, and
+		// the day's pages re-derive.
+		if (entryMode === "day") {
+			if (parsed === entry.pages) {
+				return;
+			}
+
+			updatePagesMutation.mutate({
+				readingLogId: entry.readingLogId,
+				pages: parsed,
+			});
+			return;
+		}
+
+		if (parsed === (entry.pagesRead ?? entry.pages)) {
 			return;
 		}
 
@@ -128,7 +153,13 @@ export default function BookLogDayDetailsDialog({
 
 	const startEdit = (entry: ReadingLogEntry) => {
 		setEditingId(entry.readingLogId);
-		setDraftPages(String(entry.pagesRead ?? entry.pages));
+		setDraftPages(
+			String(
+				entryMode === "day"
+					? entry.pages
+					: (entry.pagesRead ?? entry.pages),
+			),
+		);
 	};
 
 	const handleOpenChange = (nextOpen: boolean) => {
@@ -191,6 +222,31 @@ export default function BookLogDayDetailsDialog({
 					</DialogDescription>
 				</header>
 
+				<SegmentedControl
+					aria-label="Count pages by"
+					className="flex w-full max-w-full flex-none gap-2 border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)]"
+					value={entryMode}
+					onValueChange={(next) => {
+						if (next === "total" || next === "day") {
+							setEntryMode(next);
+						}
+					}}
+				>
+					<SegmentedControlIndicator className="rounded-md transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
+					<SegmentedControlItem
+						className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+						value="total"
+					>
+						Total so far
+					</SegmentedControlItem>
+					<SegmentedControlItem
+						className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+						value="day"
+					>
+						That day
+					</SegmentedControlItem>
+				</SegmentedControl>
+
 				{entries.length > 0 && (
 					<>
 						<ul className="flex flex-col gap-2">
@@ -232,7 +288,11 @@ export default function BookLogDayDetailsDialog({
 
 									{editingId === entry.readingLogId ? (
 										<Input
-											aria-label={`Pages read up to this day for ${entry.name}`}
+											aria-label={`${
+												entryMode === "day"
+													? "Pages read this day"
+													: "Pages read up to this day"
+											} for ${entry.name}`}
 											autoFocus
 											className="w-16 bg-input/40 px-2 text-center text-xs tabular-nums"
 											disabled={

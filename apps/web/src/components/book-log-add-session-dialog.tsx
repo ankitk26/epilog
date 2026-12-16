@@ -131,20 +131,27 @@ export default function BookLogAddSessionDialog({
 	}, [readingLogGroups]);
 
 	// Where the user stood by a given day: the latest position at or
-	// before it, falling back to the book's seeded base. This is what the
-	// save will store for the day, and the day's own pages derive from
-	// whatever came before it.
+	// before it ("atOrBefore", what a position save stores), or strictly
+	// before it ("before", the base a day entry adds onto). Both fall
+	// back to the book's seeded base.
 	const positionByDay = (
 		log: LibraryLog,
 		dbMediaId: Id<"media">,
+		mode: "atOrBefore" | "before" = "atOrBefore",
 	): number => {
 		const entries = entriesByMediaId.get(dbMediaId) ?? [];
-		const atOrBefore = [...entries]
+		const found = [...entries]
 			.reverse()
-			.find((entry) => dateKey === null || entry.eventDate <= dateKey);
+			.find((entry) =>
+				dateKey === null
+					? false
+					: mode === "atOrBefore"
+						? entry.eventDate <= dateKey
+						: entry.eventDate < dateKey,
+			);
 
-		if (atOrBefore?.pagesRead !== undefined) {
-			return atOrBefore.pagesRead;
+		if (found?.pagesRead !== undefined) {
+			return found.pagesRead;
 		}
 
 		return log.seededPagesRead ?? 0;
@@ -173,23 +180,46 @@ export default function BookLogAddSessionDialog({
 	);
 	const [pages, setPages] = useState("");
 	const [totalPages, setTotalPages] = useState("");
+	// The pages field counts either the position the user reached by this
+	// day ("total") or the pages read this day alone ("day") — a re-read
+	// can outrun the position, so the day's own count is its own entry.
+	const [entryMode, setEntryMode] = useState<"total" | "day">("total");
 	const [radioController] = useState(() =>
 		createRadioGroupController<Id<"media">>(),
 	);
 
-	const prefillForBook = (dbMediaId: Id<"media">) => {
-		// Total pages come from the log; "pages read so far" prefill is
-		// where the user stood by this day, since the save stores the
-		// position and the day's own pages derive from it.
+	const prefillForBook = (
+		dbMediaId: Id<"media">,
+		mode: "total" | "day",
+	) => {
+		// Total pages come from the log. The pages prefill follows the
+		// entry mode: where the user stood by this day, or the day's own
+		// count the save will replace.
 		const log = books.find(
 			(candidate) => candidate.dbMediaId === dbMediaId,
 		);
 		setTotalPages(
 			log && log.pageCount !== undefined ? String(log.pageCount) : "",
 		);
-		setPages(
-			log ? String(positionByDay(log, dbMediaId)) : "",
+
+		if (mode === "total") {
+			setPages(log ? String(positionByDay(log, dbMediaId)) : "");
+			return;
+		}
+
+		const dayEntry = (entriesByMediaId.get(dbMediaId) ?? []).find(
+			(entry) => entry.eventDate === dateKey,
 		);
+		setPages(dayEntry ? String(dayEntry.pages) : "");
+	};
+
+	const handleEntryModeChange = (mode: "total" | "day") => {
+		setEntryMode(mode);
+		// The field now counts a different quantity: prefill it with the
+		// selected book's own value for the mode.
+		if (selectedMediaId) {
+			prefillForBook(selectedMediaId, mode);
+		}
 	};
 
 	useEffect(() => {
@@ -204,7 +234,7 @@ export default function BookLogAddSessionDialog({
 			setSelectedStatus(initialStatus);
 			setSelectedMediaId(initialLog?.dbMediaId ?? null);
 			if (initialLog) {
-				prefillForBook(initialLog.dbMediaId);
+				prefillForBook(initialLog.dbMediaId, entryMode);
 			} else {
 				setPages("");
 				setTotalPages("");
@@ -222,6 +252,7 @@ export default function BookLogAddSessionDialog({
 		booksByStatus,
 		radioController,
 		entriesByMediaId,
+		entryMode,
 	]);
 
 	const handleStatusChange = (next: LogStatus) => {
@@ -231,7 +262,7 @@ export default function BookLogAddSessionDialog({
 		const firstLog = booksByStatus.get(next)?.[0];
 		setSelectedMediaId(firstLog?.dbMediaId ?? null);
 		if (firstLog) {
-			prefillForBook(firstLog.dbMediaId);
+			prefillForBook(firstLog.dbMediaId, entryMode);
 		} else {
 			setPages("");
 			setTotalPages("");
@@ -240,7 +271,7 @@ export default function BookLogAddSessionDialog({
 
 	const handleSelectBook = (dbMediaId: Id<"media">) => {
 		setSelectedMediaId(dbMediaId);
-		prefillForBook(dbMediaId);
+		prefillForBook(dbMediaId, entryMode);
 	};
 
 	const addSessionMutation = useMutation({
@@ -293,25 +324,42 @@ export default function BookLogAddSessionDialog({
 		return null;
 	}
 
+	// Day mode's save moves the position by the day's count — show where
+	// it lands, so a re-read is noticed rather than swallowed.
+	let helperText: string | null = null;
+	if (entryMode === "day" && selectedMediaId) {
+		const log = books.find(
+			(candidate) => candidate.dbMediaId === selectedMediaId,
+		);
+		const parsed = parsePagesValue(pages);
+		if (log && parsed !== null && parsed > 0) {
+			helperText = `You'll be at ${
+				positionByDay(log, selectedMediaId, "before") + parsed
+			} pages in total`;
+		}
+	}
+
 	const handleSave = () => {
 		if (!selectedMediaId || addSessionMutation.isPending) {
 			return;
 		}
 
 		const parsedTotal = parsePagesValue(totalPages);
-		const parsedPosition = parsePagesValue(pages);
+		const parsedPages = parsePagesValue(pages);
 
 		// An empty field changes nothing.
-		if (parsedPosition === null) {
+		if (parsedPages === null) {
 			return;
 		}
 
 		addSessionMutation.mutate({
 			dbMediaId: selectedMediaId,
 			eventDate: dateKey,
-			// Where the user stood by this day; the day's own pages derive
-			// from the position before it.
-			pagesRead: parsedPosition,
+			// Day mode records the physical count and the position moves by
+			// the same amount; total mode asserts the position directly.
+			...(entryMode === "day"
+				? { pages: parsedPages }
+				: { pagesRead: parsedPages }),
 			// The future guard runs against the browser's local date.
 			localToday: getLocalDateKey(),
 			...(parsedTotal !== null &&
@@ -374,6 +422,31 @@ export default function BookLogAddSessionDialog({
 						{formatDate(dateKey)}
 					</DialogDescription>
 				</header>
+
+				<SegmentedControl
+					aria-label="Count pages by"
+					className="flex w-full max-w-full flex-none gap-2 border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)]"
+					value={entryMode}
+					onValueChange={(next) => {
+						if (next === "total" || next === "day") {
+							handleEntryModeChange(next);
+						}
+					}}
+				>
+					<SegmentedControlIndicator className="rounded-md transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
+					<SegmentedControlItem
+						className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+						value="total"
+					>
+						Total so far
+					</SegmentedControlItem>
+					<SegmentedControlItem
+						className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+						value="day"
+					>
+						That day
+					</SegmentedControlItem>
+				</SegmentedControl>
 
 				{books.length > 0 ? (
 					<>
@@ -603,7 +676,9 @@ export default function BookLogAddSessionDialog({
 
 					<div className="flex min-w-0 flex-1 flex-col gap-2">
 						<label className="section-label" htmlFor="add-pages">
-							Pages read so far
+							{entryMode === "day"
+								? "Pages read this day"
+								: "Pages read so far"}
 						</label>
 						<Input
 							className="bg-input/40 text-center text-sm tabular-nums"
@@ -626,6 +701,12 @@ export default function BookLogAddSessionDialog({
 						Save
 					</Button>
 				</form>
+
+				{helperText !== null && (
+					<p className="shrink-0 text-center text-xs text-muted-foreground tabular-nums">
+						{helperText}
+					</p>
+				)}
 			</DialogContent>
 		</Dialog>
 	);
