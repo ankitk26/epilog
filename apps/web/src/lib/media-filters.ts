@@ -43,10 +43,18 @@ export const normalizeStatusFilter = (
 // Views are type-specific, so invalid combinations fall back to the same
 // grid default the old store used: calendar belongs to movies, the
 // reading log to books.
-export const normalizeMediaFilterView = (
+export function normalizeMediaFilterView(
+	type: MediaType,
+	view: FilterMediaView,
+): FilterMediaView;
+export function normalizeMediaFilterView(
 	type: MediaType,
 	view: FilterMediaView | undefined,
-) => {
+): FilterMediaView | undefined;
+export function normalizeMediaFilterView(
+	type: MediaType,
+	view: FilterMediaView | undefined,
+) {
 	if (type !== "movie" && view === "calendar") {
 		return defaultMediaFilters.view;
 	}
@@ -56,7 +64,7 @@ export const normalizeMediaFilterView = (
 	}
 
 	return view;
-};
+}
 
 // The two calendar views belong to one type each — the movie calendar
 // and the book's reading log — but they are the same family: switching

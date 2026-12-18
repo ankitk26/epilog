@@ -43,6 +43,23 @@ export function useMediaFilters() {
 	// window, where the URL type may be swapped for the first enabled one.
 	const status = normalizeStatusFilter(type, search.status);
 
+	// The month/year params belong to the calendar views; on any other
+	// view they are dead weight, dropped so a later calendar visit starts
+	// at the current month instead of a stale one.
+	const withCalendarParams = (
+		prev: MediaFiltersSearch,
+		view: FilterMediaView,
+	): MediaFiltersSearch => {
+		const next = { ...prev };
+
+		if (view !== "calendar" && view !== "log") {
+			delete next.month;
+			delete next.year;
+		}
+
+		return next;
+	};
+
 	// Setters always write the effective type (already normalized against
 	// the profile's enabled types), so a pill click can never be reverted
 	// by the route validator seeing a status invalid for a stale URL type.
@@ -52,17 +69,17 @@ export function useMediaFilters() {
 			replace: true,
 			// SAFETY: the hook also runs outside "/_auth/" where no route is
 			// active, so navigate cannot infer the target route's search schema.
-			search: ((prev: MediaFiltersSearch) => ({
-				...prev,
-				type: nextType,
-				// The view travels with the type switch: the calendar family
-				// carries over (movie calendar ↔ book reading log) and
-				// unsupported views fall back to the list.
-				view: transitionMediaFilterView(
+			search: ((prev: MediaFiltersSearch) => {
+				const view = transitionMediaFilterView(
 					prev.view ?? defaultMediaFilters.view,
 					nextType,
-				),
-			})) as never,
+				);
+
+				return withCalendarParams(
+					{ ...prev, type: nextType, view },
+					view,
+				);
+			}) as never,
 		});
 	};
 
@@ -70,12 +87,19 @@ export function useMediaFilters() {
 		void navigate({
 			replace: true,
 			// SAFETY: see setType.
-			search: ((prev: MediaFiltersSearch) => ({
-				...prev,
-				type,
-				view: normalizeMediaFilterView(type, nextView),
-				status: normalizeStatusFilter(type, prev.status),
-			})) as never,
+			search: ((prev: MediaFiltersSearch) => {
+				const view = normalizeMediaFilterView(type, nextView);
+
+				return withCalendarParams(
+					{
+						...prev,
+						type,
+						view,
+						status: normalizeStatusFilter(type, prev.status),
+					},
+					view,
+				);
+			}) as never,
 		});
 	};
 
@@ -83,15 +107,22 @@ export function useMediaFilters() {
 		void navigate({
 			replace: true,
 			// SAFETY: see setType.
-			search: ((prev: MediaFiltersSearch) => ({
-				...prev,
-				type,
-				view: normalizeMediaFilterView(
+			search: ((prev: MediaFiltersSearch) => {
+				const view = normalizeMediaFilterView(
 					type,
 					prev.view ?? defaultMediaFilters.view,
-				),
-				status: nextStatus,
-			})) as never,
+				);
+
+				return withCalendarParams(
+					{
+						...prev,
+						type,
+						view,
+						status: nextStatus,
+					},
+					view,
+				);
+			}) as never,
 		});
 	};
 
