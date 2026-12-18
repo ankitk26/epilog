@@ -173,59 +173,61 @@ export default function MovieCalendarEventDetailsDialog({
 						<XIcon aria-hidden="true" />
 					</DialogClose>
 
-					<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
-						{event.name || "Untitled"}
-					</DialogTitle>
+					<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+						<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
+							{event.name || "Untitled"}
+						</DialogTitle>
 
-					<div className="flex gap-4">
-						<div className="aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-20">
-							{event.image ? (
-								<Image
-									alt={event.name || "Media poster"}
-									className="h-full w-full object-cover"
-									height={144}
-									src={event.image}
-									width={96}
-								/>
-							) : (
-								<div className="flex h-full w-full items-center justify-center">
-									<MediaTypeIcon
-										className="size-5 text-muted-foreground/50"
-										type={mediaType}
+						<div className="flex gap-4">
+							<div className="aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-20">
+								{event.image ? (
+									<Image
+										alt={event.name || "Media poster"}
+										className="h-full w-full object-cover"
+										height={144}
+										src={event.image}
+										width={96}
 									/>
-								</div>
-							)}
+								) : (
+									<div className="flex h-full w-full items-center justify-center">
+										<MediaTypeIcon
+											className="size-5 text-muted-foreground/50"
+											type={mediaType}
+										/>
+									</div>
+								)}
+							</div>
+
+							<div className="min-w-0 flex-1 space-y-2 pt-1">
+								<p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
+									{formatMediaType(mediaType)}
+									{event.releaseYear ? (
+										<span className="rounded-md bg-secondary/60 px-1 text-xs text-muted-foreground tabular-nums">
+											{event.releaseYear}
+										</span>
+									) : null}
+								</p>
+
+								<p className="pt-1 text-xs text-muted-foreground/70">
+									{formattedEventDate}
+								</p>
+							</div>
 						</div>
 
-						<div className="min-w-0 flex-1 space-y-2 pt-1">
-							<p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-								{formatMediaType(mediaType)}
-								{event.releaseYear ? (
-									<span className="rounded-md bg-secondary/60 px-1 text-xs text-muted-foreground tabular-nums">
-										{event.releaseYear}
-									</span>
-								) : null}
-							</p>
-
-							<p className="pt-1 text-xs text-muted-foreground/70">
-								{formattedEventDate}
-							</p>
-						</div>
+						<Field>
+							<FieldLabel className="section-label">
+								Date watched
+							</FieldLabel>
+							<DateInput
+								className="w-full text-sm"
+								locale="en-GB"
+								value={date}
+								onValueChange={setDate}
+							/>
+						</Field>
 					</div>
 
-					<Field>
-						<FieldLabel className="section-label">
-							Date watched
-						</FieldLabel>
-						<DateInput
-							className="w-full text-sm"
-							locale="en-GB"
-							value={date}
-							onValueChange={setDate}
-						/>
-					</Field>
-
-					<div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+					<div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
 						<Button
 							disabled={isLoading}
 							onClick={() =>

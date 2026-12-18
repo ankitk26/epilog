@@ -19,6 +19,9 @@ type Log = FunctionReturnType<typeof api.logs.all>[0];
 
 type Props = {
 	log: Log | null;
+	// Present when the dialog opens on top of another view; the header
+	// grows a back arrow that returns there.
+	onBack?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
@@ -30,6 +33,7 @@ function asLogStatus(status: string): LogStatus {
 
 export default function MediaLogDetailsDialog({
 	log,
+	onBack,
 	open,
 	onOpenChange,
 }: Props) {
@@ -39,6 +43,7 @@ export default function MediaLogDetailsDialog({
 		<MediaLogDetailsDialogContent
 			key={log._id}
 			log={log}
+			onBack={onBack}
 			open={open}
 			onOpenChange={onOpenChange}
 		/>
@@ -47,10 +52,12 @@ export default function MediaLogDetailsDialog({
 
 function MediaLogDetailsDialogContent({
 	log,
+	onBack,
 	open,
 	onOpenChange,
 }: {
 	log: Log;
+	onBack?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 }) {
@@ -181,6 +188,7 @@ function MediaLogDetailsDialogContent({
 			}}
 			mode="edit"
 			onDelete={handleDelete}
+			onBack={onBack}
 			onOpenChange={handleOpenChange}
 			onSubmit={handleSave}
 			open={open}

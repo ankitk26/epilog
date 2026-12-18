@@ -1,4 +1,9 @@
-import { SpinnerIcon, TrashSimpleIcon, XIcon } from "@phosphor-icons/react";
+import {
+	ArrowLeftIcon,
+	SpinnerIcon,
+	TrashSimpleIcon,
+	XIcon,
+} from "@phosphor-icons/react";
 import {
 	Dialog,
 	DialogBackdrop,
@@ -62,6 +67,10 @@ type MediaLogDialogProps = {
 	// "add" creates a new library entry, "edit" updates an existing one.
 	mode: "add" | "edit";
 	onDelete?: () => void;
+	// Present when the dialog sits on top of another view (e.g. a
+	// calendar day's details); the back arrow returns there instead of
+	// only closing.
+	onBack?: () => void;
 	onOpenChange: (open: boolean) => void;
 	onSubmit: (values: MediaLogDialogValues) => void;
 	open: boolean;
@@ -88,6 +97,7 @@ export default function MediaLogDialog({
 	media,
 	mode,
 	onDelete,
+	onBack,
 	onOpenChange,
 	onSubmit,
 	open,
@@ -120,6 +130,7 @@ export default function MediaLogDialog({
 						media={media}
 						mode={mode}
 						onDelete={onDelete}
+						onBack={onBack}
 						onOpenChange={onOpenChange}
 						onSubmit={onSubmit}
 						posterAction={posterAction}
@@ -143,6 +154,7 @@ function MediaLogDialogForm({
 	media,
 	mode,
 	onDelete,
+	onBack,
 	onOpenChange,
 	onSubmit,
 	posterAction,
@@ -278,7 +290,7 @@ function MediaLogDialogForm({
 
 	return (
 		<form
-			className="relative flex min-h-0 flex-col overflow-y-auto pb-4"
+			className="relative flex min-h-0 flex-1 flex-col"
 			onSubmit={(event) => {
 				event.preventDefault();
 				handleSubmit();
@@ -297,160 +309,183 @@ function MediaLogDialogForm({
 				<span className="sr-only">Close</span>
 			</DialogClose>
 
-			<div className="relative grid gap-6 p-4 sm:gap-8 sm:p-6 md:grid-cols-[16rem_1fr] lg:grid-cols-[18rem_1fr]">
-				<aside className="flex justify-center gap-4 md:flex-col md:justify-start">
-					<div className="flex w-28 shrink-0 flex-col gap-2 md:w-full">
-						<MediaLogPoster
-							imageUrl={media.imageUrl}
+			{onBack && (
+				<Button
+					aria-label="Go back"
+					className="absolute top-3 left-3 z-10"
+					onClick={onBack}
+					size="icon-sm"
+					variant="ghost"
+				>
+					<ArrowLeftIcon />
+					<span className="sr-only">Back</span>
+				</Button>
+			)}
+
+			<div className="min-h-0 flex-1 overflow-y-auto pb-4 sm:pb-6">
+				<div className="relative grid gap-6 p-4 sm:gap-8 sm:p-6 md:grid-cols-[16rem_1fr] lg:grid-cols-[18rem_1fr]">
+					<aside
+						className={cn(
+							"flex justify-center gap-4 md:flex-col md:justify-start",
+							// On md+ the poster fills the left column, so it
+							// drops below the floating back arrow.
+							onBack && "md:mt-8",
+						)}
+					>
+						<div className="flex w-28 shrink-0 flex-col gap-2 md:w-full">
+							<MediaLogPoster
+								imageUrl={media.imageUrl}
+								title={title}
+							/>
+							{posterAction && (
+								<div
+									onKeyDown={handlePosterActionKeyDown}
+									ref={posterActionRef}
+								>
+									{posterAction}
+								</div>
+							)}
+						</div>
+					</aside>
+
+					<div className="flex min-w-0 flex-col gap-6">
+						<MediaLogDialogHeader
+							creator={media.creator}
+							mediaType={media.type}
+							releaseYear={media.releaseYear}
+							statusNote={statusNote}
 							title={title}
 						/>
-						{posterAction && (
-							<div
-								onKeyDown={handlePosterActionKeyDown}
-								ref={posterActionRef}
+
+						<section className="flex flex-col gap-3">
+							<h3 className="display-serif text-lg text-foreground">
+								Status
+							</h3>
+							<MediaLogStatusList
+								disabled={isSubmitting}
+								mediaType={media.type}
+								onChange={setStatus}
+								onKeyDown={handleStatusKeyDown}
+								ref={statusListRef}
+								value={status}
+							/>
+						</section>
+
+						{isBookWithProgress && (
+							<ReadingProgressSection
+								error={
+									pagesRead !== undefined &&
+									pageCount !== undefined &&
+									pagesRead > pageCount
+										? "Pages read cannot exceed total pages."
+										: undefined
+								}
+								progressPercent={progressPercent}
 							>
-								{posterAction}
-							</div>
-						)}
-					</div>
-				</aside>
-
-				<div className="flex min-w-0 flex-col gap-6">
-					<MediaLogDialogHeader
-						creator={media.creator}
-						mediaType={media.type}
-						releaseYear={media.releaseYear}
-						statusNote={statusNote}
-						title={title}
-					/>
-
-					<section className="flex flex-col gap-3">
-						<h3 className="display-serif text-lg text-foreground">
-							Status
-						</h3>
-						<MediaLogStatusList
-							disabled={isSubmitting}
-							mediaType={media.type}
-							onChange={setStatus}
-							onKeyDown={handleStatusKeyDown}
-							ref={statusListRef}
-							value={status}
-						/>
-					</section>
-
-					{isBookWithProgress && (
-						<ReadingProgressSection
-							error={
-								pagesRead !== undefined &&
-								pageCount !== undefined &&
-								pagesRead > pageCount
-									? "Pages read cannot exceed total pages."
-									: undefined
-							}
-							progressPercent={progressPercent}
-						>
-							<div className="grid grid-cols-2 gap-3">
-								<ReadingProgressField
-									id="total-pages"
-									label="Total pages"
-									onChange={(event) =>
-										setPageCount(
-											parsePageValue(event.target.value),
-										)
-									}
-									onFocus={(event) =>
-										event.currentTarget.select()
-									}
-									placeholder="300"
-									value={pageCount}
-								/>
-								<ReadingProgressField
-									id="pages-read"
-									label="Pages read"
-									onChange={(event) =>
-										setPagesRead(
-											parsePageValue(event.target.value),
-										)
-									}
-									onFocus={(event) =>
-										event.currentTarget.select()
-									}
-									placeholder="0"
-									value={pagesRead}
-								/>
-							</div>
-						</ReadingProgressSection>
-					)}
-
-					<footer className="mt-auto pt-2">
-						<Toolbar
-							aria-label="Actions"
-							className="flex items-center justify-between gap-3 border-0 bg-transparent p-0"
-							onKeyDown={handleActionsKeyDown}
-						>
-							<ToolbarGroup className="flex items-center gap-2">
-								{onDelete && (
-									<ToolbarButton
-										render={
-											<Button
-												disabled={isSubmitting}
-												onClick={onDelete}
-												variant="destructive"
-											>
-												{isDeleting ? (
-													<SpinnerIcon className="size-4 animate-spin" />
-												) : (
-													<TrashSimpleIcon
-														className="size-3.5"
-														weight="bold"
-													/>
-												)}
-												{isDeleting
-													? "Deleting…"
-													: (deleteLabel ?? "Delete")}
-											</Button>
+								<div className="grid grid-cols-2 gap-3">
+									<ReadingProgressField
+										id="total-pages"
+										label="Total pages"
+										onChange={(event) =>
+											setPageCount(
+												parsePageValue(event.target.value),
+											)
 										}
+										onFocus={(event) =>
+											event.currentTarget.select()
+										}
+										placeholder="300"
+										value={pageCount}
 									/>
-								)}
-							</ToolbarGroup>
-							<ToolbarGroup className="flex items-center gap-2">
-								<ToolbarButton
-									render={
-										<Button
-											disabled={isSubmitting}
-											onClick={() => onOpenChange(false)}
-											ref={cancelRef}
-											variant="outline"
-										>
-											Cancel
-										</Button>
-									}
-								/>
-								<ToolbarButton
-									render={
-										<Button
-											disabled={
-												isSubmitting || !canSubmit
-											}
-											ref={saveRef}
-											type="submit"
-										>
-											{isSubmitting ? (
-												<>
-													<SpinnerIcon className="size-4 animate-spin" />
-													{submittingLabel}
-												</>
-											) : (
-												submitLabel
-											)}
-										</Button>
-									}
-								/>
-							</ToolbarGroup>
-						</Toolbar>
-					</footer>
+									<ReadingProgressField
+										id="pages-read"
+										label="Pages read"
+										onChange={(event) =>
+											setPagesRead(
+												parsePageValue(event.target.value),
+											)
+										}
+										onFocus={(event) =>
+											event.currentTarget.select()
+										}
+										placeholder="0"
+										value={pagesRead}
+									/>
+								</div>
+							</ReadingProgressSection>
+						)}
+
+					</div>
 				</div>
 			</div>
+
+			<footer className="shrink-0 px-4 pb-4 pt-2 sm:px-6">
+				<Toolbar
+					aria-label="Actions"
+					className="flex items-center justify-between gap-3 border-0 bg-transparent p-0"
+					onKeyDown={handleActionsKeyDown}
+				>
+					<ToolbarGroup className="flex items-center gap-2">
+						{onDelete && (
+							<ToolbarButton
+								render={
+									<Button
+										disabled={isSubmitting}
+										onClick={onDelete}
+										variant="destructive"
+									>
+										{isDeleting ? (
+											<SpinnerIcon className="size-4 animate-spin" />
+										) : (
+											<TrashSimpleIcon
+												className="size-3.5"
+												weight="bold"
+											/>
+										)}
+										{isDeleting
+											? "Deleting…"
+											: (deleteLabel ?? "Delete")}
+									</Button>
+								}
+							/>
+						)}
+					</ToolbarGroup>
+					<ToolbarGroup className="flex items-center gap-2">
+						<ToolbarButton
+							render={
+								<Button
+									disabled={isSubmitting}
+									onClick={() => onOpenChange(false)}
+									ref={cancelRef}
+									variant="outline"
+								>
+									Cancel
+								</Button>
+							}
+						/>
+						<ToolbarButton
+							render={
+								<Button
+									disabled={
+										isSubmitting || !canSubmit
+									}
+									ref={saveRef}
+									type="submit"
+								>
+									{isSubmitting ? (
+										<>
+											<SpinnerIcon className="size-4 animate-spin" />
+											{submittingLabel}
+										</>
+									) : (
+										submitLabel
+									)}
+								</Button>
+							}
+						/>
+					</ToolbarGroup>
+				</Toolbar>
+			</footer>
 		</form>
 	);
 }

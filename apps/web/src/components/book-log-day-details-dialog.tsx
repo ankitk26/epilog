@@ -1,8 +1,8 @@
-import { useConvexMutation } from "@convex-dev/react-query";
+import { convexQuery, useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import { PlusIcon, XIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
 	Dialog,
 	DialogBackdrop,
@@ -18,9 +18,12 @@ import {
 } from "@ui-sdk/react/segmented-control";
 import { toast } from "@ui-sdk/react/toast";
 import { Image } from "@unpic/react";
-import { useEffect, useRef, useState } from "react";
+import type { FunctionReturnType } from "convex/server";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
+import MediaLogDetailsDialog from "@/components/media-log-details-dialog";
+import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useFullSheet } from "@/hooks/use-full-sheet";
 import { cn } from "@/lib/utils";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
@@ -32,6 +35,8 @@ type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
+
+type LibraryLog = FunctionReturnType<typeof api.logs.all>[0];
 
 const formatDate = (dateKey: string) =>
 	new Intl.DateTimeFormat("en-US", {
@@ -77,6 +82,34 @@ export default function BookLogDayDetailsDialog({
 	// Escape discards the draft, but the unmounting input still fires blur
 	// right after — the flag stops that blur from committing the edit.
 	const cancelEditRef = useRef(false);
+	// Tapping a session's cover or title opens that book's library
+	// details on top of this one.
+	const [mediaLog, setMediaLog] = useState<LibraryLog | null>(null);
+
+	const { data: libraryLogs = [] } = useQuery(convexQuery(api.logs.all));
+
+	const logsByMediaId = useMemo(() => {
+		const map = new Map<Id<"media">, LibraryLog>();
+		// SAFETY: libraryLogs is already the api.logs.all payload shape.
+		for (const log of libraryLogs as FunctionReturnType<
+			typeof api.logs.all
+		>) {
+			map.set(log.dbMediaId, log);
+		}
+		return map;
+	}, [libraryLogs]);
+
+	// Hardware back closes the media details and returns here, before
+	// this dialog ever leaves the stack.
+	useDialogHistory(
+		mediaLog !== null,
+		() => setMediaLog(null),
+		"book-log-media-details",
+	);
+
+	const openMediaDetails = (entry: ReadingLogEntry) => {
+		setMediaLog(logsByMediaId.get(entry.dbMediaId) ?? null);
+	};
 
 	const updatePagesMutation = useMutation({
 		mutationFn: useConvexMutation(api.readingLogs.updatePages),
@@ -187,171 +220,193 @@ export default function BookLogDayDetailsDialog({
 	const totalPages = entries.reduce((sum, entry) => sum + entry.pages, 0);
 
 	return (
-		<Dialog open={open} onOpenChange={handleOpenChange}>
-			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
-			<DialogContent
-				ref={sheetRef}
-				className={cn(
-					dialogContentClass,
-					"gap-6 p-6",
-					isFull ? "rounded-none" : "rounded-t-2xl",
-				)}
-				style={{
-					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
-				}}
-			>
-				<DialogClose
-					aria-label="Close"
-					className="absolute top-4 right-4 z-20"
-					render={
-						<Button
-							className="bg-secondary"
-							size="icon-sm"
-							variant="ghost"
-						/>
-					}
-				>
-					<XIcon aria-hidden="true" />
-				</DialogClose>
-
-				<header className="flex flex-col gap-1 pr-10">
-					<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
-						{formatDate(dateKey)}
-					</DialogTitle>
-					{/* Mobile already lists every session below, so the
-					    count summary is desktop-only detail. */}
-					<DialogDescription className="hidden text-sm text-muted-foreground sm:block">
-						{entries.length > 0
-							? `${entries.length} ${entries.length === 1 ? "book" : "books"}, ${totalPages} ${totalPages === 1 ? "page" : "pages"} read`
-							: "No reading logged"}
-					</DialogDescription>
-				</header>
-
-				<SegmentedControl
-					aria-label="Count pages by"
-					className="flex w-full max-w-full flex-none gap-2 border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)]"
-					value={entryMode}
-					onValueChange={(next) => {
-						if (next === "total" || next === "day") {
-							setEntryMode(next);
-						}
+		<>
+			<Dialog open={open} onOpenChange={handleOpenChange}>
+				<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+				<DialogContent
+					ref={sheetRef}
+					className={cn(
+						dialogContentClass,
+						"gap-6 p-6",
+						isFull ? "rounded-none" : "rounded-t-2xl",
+					)}
+					style={{
+						paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
 					}}
 				>
-					<SegmentedControlIndicator className="rounded-md transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
-					<SegmentedControlItem
-						className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
-						value="total"
+					<DialogClose
+						aria-label="Close"
+						className="absolute top-4 right-4 z-20"
+						render={
+							<Button
+								className="bg-secondary"
+								size="icon-sm"
+								variant="ghost"
+							/>
+						}
 					>
-						Total so far
-					</SegmentedControlItem>
-					<SegmentedControlItem
-						className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
-						value="day"
+						<XIcon aria-hidden="true" />
+					</DialogClose>
+
+					<header className="flex flex-col gap-1 pr-10">
+						<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
+							{formatDate(dateKey)}
+						</DialogTitle>
+						{/* Mobile already lists every session below, so the
+						    count summary is desktop-only detail. */}
+						<DialogDescription className="hidden text-sm text-muted-foreground sm:block">
+							{entries.length > 0
+								? `${entries.length} ${entries.length === 1 ? "book" : "books"}, ${totalPages} ${totalPages === 1 ? "page" : "pages"} read`
+								: "No reading logged"}
+						</DialogDescription>
+					</header>
+
+					<SegmentedControl
+						aria-label="Count pages by"
+						className="flex w-full max-w-full flex-none gap-2 border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)]"
+						value={entryMode}
+						onValueChange={(next) => {
+							if (next === "total" || next === "day") {
+								setEntryMode(next);
+							}
+						}}
 					>
-						That day
-					</SegmentedControlItem>
-				</SegmentedControl>
+						<SegmentedControlIndicator className="rounded-md transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
+						<SegmentedControlItem
+							className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+							value="total"
+						>
+							Total so far
+						</SegmentedControlItem>
+						<SegmentedControlItem
+							className="flex-1 gap-1 rounded-md text-xs data-checked:text-primary-foreground"
+							value="day"
+						>
+							That day
+						</SegmentedControlItem>
+					</SegmentedControl>
 
-				{entries.length > 0 && (
-					<>
-						<ul className="flex flex-col gap-2">
-							{entries.map((entry) => (
-								<li
-									className="flex items-center gap-3 rounded-lg bg-secondary/40 p-2"
-									key={entry.readingLogId}
-								>
-									<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
-										{entry.image ? (
-											<Image
-												alt={entry.name}
-												className="h-full w-full object-cover"
-												height={99}
-												src={entry.image}
-												width={66}
-											/>
-										) : (
-											<div className="flex h-full w-full items-center justify-center">
-												<span className="text-xs text-muted-foreground/50">
-													{entry.name
-														.charAt(0)
-														.toUpperCase()}
-												</span>
-											</div>
-										)}
-									</div>
-
-									<div className="min-w-0 flex-1">
-										<p className="truncate text-sm font-medium text-foreground">
-											{entry.name}
-										</p>
-										{entry.creator && (
-											<p className="truncate text-xs text-muted-foreground">
-												{entry.creator}
-											</p>
-										)}
-									</div>
-
-									{editingId === entry.readingLogId ? (
-										<Input
-											aria-label={`${
-												entryMode === "day"
-													? "Pages read this day"
-													: "Pages read up to this day"
-											} for ${entry.name}`}
-											autoFocus
-											className="w-16 bg-input/40 px-2 text-center text-xs tabular-nums"
-											disabled={
-												updatePagesMutation.isPending
-											}
-											inputMode="numeric"
-											onBlur={() => commitPages(entry)}
-											onChange={(event) =>
-												setDraftPages(
-													event.target.value,
-												)
-											}
-											onKeyDown={(event) => {
-												if (event.key === "Enter") {
-													commitPages(entry);
-												}
-												if (event.key === "Escape") {
-													cancelEdit();
-												}
-											}}
-											value={draftPages}
-										/>
-									) : (
+					{entries.length > 0 && (
+						<>
+							<ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+								{entries.map((entry) => (
+									<li
+										className="flex items-center gap-3 rounded-lg bg-secondary/40 p-2"
+										key={entry.readingLogId}
+									>
 										<button
-											aria-label={`Edit pages read for ${entry.name}`}
-											className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground tabular-nums fine-hover:hover:bg-primary/80"
-											onClick={() => startEdit(entry)}
+											aria-label={`View ${entry.name} details`}
+											className="flex min-w-0 flex-1 items-center gap-3 text-left fine-hover:hover:bg-secondary/60"
+											onClick={() => openMediaDetails(entry)}
 											type="button"
 										>
-											{displayPages(entry)}{" "}
-											{displayPages(entry) === 1
-												? "page"
-												: "pages"}
+											<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
+												{entry.image ? (
+													<Image
+														alt={entry.name}
+														className="h-full w-full object-cover"
+														height={99}
+														src={entry.image}
+														width={66}
+													/>
+												) : (
+													<div className="flex h-full w-full items-center justify-center">
+														<span className="text-xs text-muted-foreground/50">
+															{entry.name
+																.charAt(0)
+																.toUpperCase()}
+														</span>
+													</div>
+												)}
+											</div>
+
+											<div className="min-w-0 flex-1">
+												<p className="truncate text-sm font-medium text-foreground">
+													{entry.name}
+												</p>
+												{entry.creator && (
+													<p className="truncate text-xs text-muted-foreground">
+														{entry.creator}
+													</p>
+												)}
+											</div>
 										</button>
-									)}
-								</li>
-							))}
-						</ul>
-						{onAddBook && (
-							<Button
-								className="hidden w-full sm:inline-flex"
-								onClick={onAddBook}
-								variant="outline"
-							>
-								<PlusIcon
-									aria-hidden="true"
-									className="size-4"
-								/>
-								Add book
-							</Button>
-						)}
-					</>
-				)}
-			</DialogContent>
-		</Dialog>
+
+										{editingId === entry.readingLogId ? (
+											<Input
+												aria-label={`${
+													entryMode === "day"
+														? "Pages read this day"
+														: "Pages read up to this day"
+												} for ${entry.name}`}
+												autoFocus
+												className="w-16 bg-input/40 px-2 text-center text-xs tabular-nums"
+												disabled={
+													updatePagesMutation.isPending
+												}
+												inputMode="numeric"
+												onBlur={() => commitPages(entry)}
+												onChange={(event) =>
+													setDraftPages(
+														event.target.value,
+													)
+												}
+												onKeyDown={(event) => {
+													if (event.key === "Enter") {
+														commitPages(entry);
+													}
+													if (event.key === "Escape") {
+														cancelEdit();
+													}
+												}}
+												value={draftPages}
+											/>
+										) : (
+											<button
+												aria-label={`Edit pages read for ${entry.name}`}
+												className="shrink-0 rounded-full bg-primary px-2 py-1 text-xs font-semibold text-primary-foreground tabular-nums fine-hover:hover:bg-primary/80"
+												onClick={() => startEdit(entry)}
+												type="button"
+											>
+												{displayPages(entry)}{" "}
+												{displayPages(entry) === 1
+													? "page"
+													: "pages"}
+											</button>
+										)}
+									</li>
+								))}
+							</ul>
+							{onAddBook && (
+								<Button
+									className="hidden w-full sm:inline-flex"
+									onClick={onAddBook}
+									variant="outline"
+								>
+									<PlusIcon
+										aria-hidden="true"
+										className="size-4"
+									/>
+									Add book
+								</Button>
+							)}
+						</>
+					)}
+				</DialogContent>
+			</Dialog>
+
+			{/* The book's library details, layered on top of this day's
+			    view; the back arrow and hardware back both return here. */}
+			<MediaLogDetailsDialog
+				log={mediaLog}
+				onBack={() => setMediaLog(null)}
+				open={mediaLog !== null}
+				onOpenChange={(open) => {
+					if (!open) {
+						setMediaLog(null);
+					}
+				}}
+			/>
+		</>
 	);
 }
