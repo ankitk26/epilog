@@ -67,7 +67,7 @@ export default function MovieCalendarDayCell({
 		<CalendarGridDay
 			aria-label={ariaLabel}
 			className={cn(
-				"col-span-1 flex min-h-14 w-full cursor-pointer flex-col gap-1 overflow-hidden rounded-xl bg-card/70 p-1 text-left text-xs focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none focus-visible:ring-inset sm:min-h-28 sm:gap-2 sm:p-2 sm:text-xs lg:min-h-32 fine-hover:hover:border-border",
+				"col-span-1 flex min-h-14 w-full cursor-pointer flex-col gap-1 overflow-hidden rounded-xl bg-card/70 p-2 text-left text-xs focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none focus-visible:ring-inset sm:min-h-28 sm:gap-2 sm:p-3 sm:text-xs lg:min-h-32 fine-hover:hover:border-border",
 				isCurrentMonth ? "" : "text-muted-foreground opacity-60",
 				isCurrentDayCell
 					? "bg-primary/10 font-medium text-foreground ring-1 ring-primary/60 ring-inset"
