@@ -1,69 +1,58 @@
 import { Image } from "@unpic/react";
 import { CalendarGridDay } from "@/components/calendar-grid-parts";
 import { cn } from "@/lib/utils";
-import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
-const months = [
-	"January",
-	"February",
-	"March",
-	"April",
-	"May",
-	"June",
-	"July",
-	"August",
-	"September",
-	"October",
-	"November",
-	"December",
-];
-
-type Props = {
+// One calendar day cell for every media type's grid: the day number, the
+// day's primary cover or poster, and the rest of the day's entries on a
+// chip over it. A calendar declares its entries and their labels; the
+// layout is shared logic.
+type CalendarDayCellProps<T> = {
 	col: number;
+	row: number;
 	dateKey: string;
-	entries?: ReadingLogEntry[];
-	isCurrentMonth?: boolean;
-	isSelected?: boolean;
 	label: number;
 	month: number;
-	onActivate: (dateKey: string) => void;
-	row: number;
 	year: number;
+	// The day's entries in display order: the first one is the cover the
+	// cell shows, the rest count behind the chip and fill the desktop
+	// stack.
+	entries: T[];
+	entryId: (entry: T) => string;
+	ariaLabel: string;
+	isCurrentMonth?: boolean;
+	isSelected?: boolean;
+	onActivate: (dateKey: string) => void;
+	// An optional count beside the day number on desktop, like pages read.
+	endBadge?: number;
 };
 
-export default function BookLogDayCell({
+export default function CalendarDayCell<
+	T extends { name: string; image?: string | null },
+>({
 	col,
 	dateKey,
-	entries = [],
+	entries,
+	entryId,
 	isCurrentMonth = false,
 	isSelected = false,
 	label,
 	month,
 	onActivate,
+	ariaLabel,
 	row,
 	year,
-}: Props) {
+	endBadge,
+}: CalendarDayCellProps<T>) {
 	const today = new Date();
 
-	const currentMonth = today.getMonth();
-	const currentDay = today.getDate();
-	const currentYear = today.getFullYear();
-
 	const isDayToday =
-		currentDay === label && currentMonth === month && currentYear === year;
+		today.getDate() === label &&
+		today.getMonth() === month &&
+		today.getFullYear() === year;
 	const isCurrentDayCell = isDayToday && isCurrentMonth;
 
-	const totalPages = entries.reduce((sum, entry) => sum + entry.pages, 0);
-
-	// Mobile cells fit a single cover, so the day's biggest read represents
-	// it and the rest show behind a +N chip.
-	const primaryEntry = [...entries].sort((a, b) => b.pages - a.pages)[0];
-
-	const ariaLabel =
-		`${months[month]} ${label}, ${year}` +
-		(entries.length > 0
-			? `, ${totalPages} ${totalPages === 1 ? "page" : "pages"} read`
-			: "");
+	// The first entry represents the day; the rest show behind a +N chip.
+	const primaryEntry = entries[0];
 
 	return (
 		<CalendarGridDay
@@ -85,44 +74,42 @@ export default function BookLogDayCell({
 		>
 			<div className="flex items-center justify-between gap-1 sm:gap-2">
 				<span>{label}</span>
-				{totalPages > 0 && (
+				{endBadge !== undefined && endBadge > 0 && (
 					<span className="hidden rounded-full bg-primary px-1 text-xs leading-tight font-semibold text-primary-foreground tabular-nums sm:inline-flex">
-						{totalPages}
+						{endBadge}
 					</span>
 				)}
 			</div>
 
-			{/* Mobile: the day's main cover, page count below it */}
-			<div className="flex min-h-0 flex-1 flex-col gap-1 sm:hidden">
+			{/* Mobile: the day's main cover with the rest of the day's
+			    entries on a chip over it, so the chip never steals height
+			    from the cover and every cover in a row renders the same
+			    size */}
+			<div className="flex min-h-0 flex-1 flex-col sm:hidden">
 				{primaryEntry && (
-					<>
-						<div className="min-h-0 w-full flex-1 overflow-hidden rounded-md bg-secondary">
-							{primaryEntry.image ? (
-								<Image
-									alt={primaryEntry.name}
-									className="h-full w-full object-cover"
-									height={90}
-									src={primaryEntry.image}
-									width={60}
-								/>
-							) : (
-								<div className="flex h-full w-full items-center justify-center">
-									<span className="text-xs text-muted-foreground/70">
-										{primaryEntry.name
-											.charAt(0)
-											.toUpperCase()}
-									</span>
-								</div>
-							)}
-						</div>
-						{entries.length > 1 && (
-							<span className="flex justify-center">
-								<span className="rounded-md bg-secondary px-1 text-[0.625rem] leading-tight font-semibold text-foreground tabular-nums">
-									+{entries.length - 1}
+					<div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-md bg-secondary">
+						{primaryEntry.image ? (
+							<Image
+								alt={primaryEntry.name}
+								className="h-full w-full object-cover"
+								draggable={false}
+								height={90}
+								src={primaryEntry.image}
+								width={60}
+							/>
+						) : (
+							<div className="flex h-full w-full items-center justify-center">
+								<span className="text-xs text-muted-foreground/70">
+									{primaryEntry.name.charAt(0).toUpperCase()}
 								</span>
+							</div>
+						)}
+						{entries.length > 1 && (
+							<span className="absolute right-1 bottom-1 rounded-md bg-secondary/90 px-1 text-[0.625rem] leading-tight font-semibold text-foreground tabular-nums">
+								+{entries.length - 1}
 							</span>
 						)}
-					</>
+					</div>
 				)}
 			</div>
 
@@ -134,6 +121,7 @@ export default function BookLogDayCell({
 							<Image
 								alt={entries[0].name}
 								className="h-full w-full object-cover"
+								draggable={false}
 								height={180}
 								src={entries[0].image}
 								width={120}
@@ -152,13 +140,14 @@ export default function BookLogDayCell({
 							{entries.slice(0, 3).map((entry) => (
 								<div
 									className="flex min-h-0 flex-1 items-center"
-									key={entry.readingLogId}
+									key={entryId(entry)}
 								>
 									<div className="aspect-2/3 h-full overflow-hidden rounded-sm bg-secondary">
 										{entry.image ? (
 											<Image
 												alt={entry.name}
 												className="h-full w-full object-cover"
+												draggable={false}
 												height={180}
 												src={entry.image}
 												width={120}

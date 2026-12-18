@@ -2,11 +2,11 @@ import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
+import CalendarDayCell from "@/components/calendar-day-cell";
 import CalendarMonthView from "@/components/calendar-month-view";
-import { calendarMonths } from "@/hooks/use-month-carousel";
+import { calendarMonthNames, calendarMonths } from "@/hooks/use-month-carousel";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
 import MovieCalendarAddEventDialog from "./movie-calendar-add-event-dialog";
-import MovieCalendarDayCell from "./movie-calendar-day-cell";
 import MovieCalendarDayDetailsDialog from "./movie-calendar-day-details-dialog";
 import MovieCalendarMobileDayEventsList from "./movie-calendar-mobile-day-events-list";
 
@@ -57,10 +57,19 @@ export default function MovieCalendarMonthGrid() {
 				/>
 			)}
 			renderCell={({ cell, entries, isSelected, onActivate }) => (
-				<MovieCalendarDayCell
+				<CalendarDayCell
+					ariaLabel={
+						`${calendarMonthNames[cell.month]} ${cell.day}, ${cell.year}` +
+						(entries.length > 0
+							? `, ${entries.length} ${
+									entries.length === 1 ? "event" : "events"
+								}`
+							: "")
+					}
 					col={cell.col}
 					dateKey={cell.dateKey}
-					events={entries}
+					entries={entries}
+					entryId={(event) => event.movieEventId}
 					isCurrentMonth={cell.isCurrentMonth}
 					isSelected={isSelected}
 					key={cell.dateKey}

@@ -18,6 +18,22 @@ export const calendarMonths = [
 	"Dec",
 ];
 
+// Full names, for the day cells' accessible labels.
+export const calendarMonthNames = [
+	"January",
+	"February",
+	"March",
+	"April",
+	"May",
+	"June",
+	"July",
+	"August",
+	"September",
+	"October",
+	"November",
+	"December",
+];
+
 export const calendarWeekDays = [
 	"Sun",
 	"Mon",

@@ -2,12 +2,16 @@ import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
+import CalendarDayCell from "@/components/calendar-day-cell";
 import CalendarMonthView from "@/components/calendar-month-view";
-import { calendarMonths, monthDateKey } from "@/hooks/use-month-carousel";
+import {
+	calendarMonthNames,
+	calendarMonths,
+	monthDateKey,
+} from "@/hooks/use-month-carousel";
 import { buildDemoReadingLogGroups } from "@/lib/reading-log-demo";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 import BookLogAddSessionDialog from "./book-log-add-session-dialog";
-import BookLogDayCell from "./book-log-day-cell";
 import BookLogDayDetailsDialog from "./book-log-day-details-dialog";
 import BookLogMobileDayList from "./book-log-mobile-day-list";
 
@@ -65,21 +69,40 @@ export default function BookLogMonthGrid() {
 					open={true}
 				/>
 			)}
-			renderCell={({ cell, entries, isSelected, onActivate }) => (
-				<BookLogDayCell
-					col={cell.col}
-					dateKey={cell.dateKey}
-					entries={entries}
-					isCurrentMonth={cell.isCurrentMonth}
-					isSelected={isSelected}
-					key={cell.dateKey}
-					label={cell.day}
-					month={cell.month}
-					onActivate={onActivate}
-					row={cell.row}
-					year={cell.year}
-				/>
-			)}
+			renderCell={({ cell, entries, isSelected, onActivate }) => {
+				// The day's biggest read represents it; the rest count
+				// behind the chip.
+				const sorted = [...entries].sort((a, b) => b.pages - a.pages);
+				const totalPages = entries.reduce(
+					(sum, entry) => sum + entry.pages,
+					0,
+				);
+				return (
+					<CalendarDayCell
+						ariaLabel={
+							`${calendarMonthNames[cell.month]} ${cell.day}, ${cell.year}` +
+							(entries.length > 0
+								? `, ${totalPages} ${
+										totalPages === 1 ? "page" : "pages"
+									} read`
+								: "")
+						}
+						col={cell.col}
+						dateKey={cell.dateKey}
+						endBadge={totalPages}
+						entries={sorted}
+						entryId={(entry) => entry.readingLogId}
+						isCurrentMonth={cell.isCurrentMonth}
+						isSelected={isSelected}
+						key={cell.dateKey}
+						label={cell.day}
+						month={cell.month}
+						onActivate={onActivate}
+						row={cell.row}
+						year={cell.year}
+					/>
+				);
+			}}
 			renderDayList={({ selectedDate, entries, openAdd }) => (
 				<BookLogMobileDayList
 					onAdd={openAdd}
