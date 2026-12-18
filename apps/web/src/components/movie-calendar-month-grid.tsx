@@ -474,7 +474,7 @@ export default function MovieCalendarMonthGrid() {
 					<CalendarGridRow className="contents">
 						{weekDays.map((weekDay) => (
 							<span
-								className="label-mono col-span-1 mb-2 text-center sm:mb-3"
+								className="label-mono col-span-1 mb-2 text-center sm:mb-4"
 								key={weekDay}
 								role="columnheader"
 							>

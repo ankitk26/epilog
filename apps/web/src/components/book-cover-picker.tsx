@@ -116,7 +116,7 @@ export default function BookCoverPicker({
 							(_, index) => (
 								<Skeleton
 									key={`cover-skeleton-${index + 1}`}
-									className="aspect-[2/3] w-full rounded-lg"
+									className="aspect-2/3 w-full rounded-lg"
 								/>
 							),
 						)}

@@ -110,7 +110,7 @@ export default function MovieCalendarDayCell({
 						</div>
 						{events.length > 1 && (
 							<span className="flex justify-center">
-								<span className="rounded-md bg-secondary px-1 text-[10px] leading-tight font-semibold text-foreground tabular-nums">
+								<span className="rounded-md bg-secondary px-1 text-[0.625rem] leading-tight font-semibold text-foreground tabular-nums">
 									+{events.length - 1}
 								</span>
 							</span>
@@ -147,7 +147,7 @@ export default function MovieCalendarDayCell({
 									className="flex min-h-0 flex-1 items-center"
 									key={event.movieEventId}
 								>
-									<div className="aspect-[2/3] h-full overflow-hidden rounded-sm bg-secondary">
+									<div className="aspect-2/3 h-full overflow-hidden rounded-sm bg-secondary">
 										{event.image ? (
 											<Image
 												alt={event.name}

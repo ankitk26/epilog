@@ -110,7 +110,7 @@ export default function MediaLogDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogBackdrop className="backdrop-blur-sm" />
 			<DialogContent
 				ref={sheetRef}
 				className={cn(
@@ -499,7 +499,7 @@ function MediaLogPoster({
 	title: string;
 }) {
 	return (
-		<div className="aspect-[2/3] w-full overflow-hidden rounded-md bg-secondary">
+		<div className="aspect-2/3 w-full overflow-hidden rounded-md bg-secondary">
 			{imageUrl ? (
 				<Image
 					alt={title}
@@ -543,7 +543,7 @@ function MediaLogDialogHeader({
 			{(showYear || creator) && (
 				<p className="meta-mono flex flex-wrap items-center gap-2">
 					{showYear && (
-						<span className="rounded-full bg-secondary/60 px-2 py-0.5 tabular-nums">
+						<span className="rounded-full bg-secondary/60 px-2 py-1 tabular-nums">
 							{releaseYear}
 						</span>
 					)}
@@ -689,7 +689,7 @@ function ReadingProgressSection({
 				<div className="flex w-full items-center gap-2">
 					<Progress
 						aria-label={`Reading progress ${progressPercent}%`}
-						className="min-w-0 flex-1 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-track]]:rounded-full [&_[data-slot=progress-track]]:bg-secondary"
+						className="min-w-0 flex-1"
 						value={progressPercent}
 					/>
 					<span className="meta-mono shrink-0 tabular-nums">

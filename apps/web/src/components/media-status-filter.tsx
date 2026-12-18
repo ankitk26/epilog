@@ -48,7 +48,7 @@ export default function MediaStatusFilter() {
 		<>
 			<SegmentedControl
 				aria-label="Filter by status"
-				className="hidden max-w-full gap-1 overflow-x-auto border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)] sm:inline-flex"
+				className="hidden max-w-full gap-1 overflow-x-auto border-0 bg-transparent p-0 sm:inline-flex"
 				value={status}
 				onValueChange={(next) => {
 					if (next) {
@@ -117,7 +117,7 @@ export default function MediaStatusFilter() {
 						return (
 							<MenuItem
 								className={cn(
-									"flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground",
+									"flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground",
 									isActive &&
 										"bg-primary text-primary-foreground data-highlighted:bg-primary data-highlighted:text-primary-foreground",
 								)}

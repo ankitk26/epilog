@@ -82,18 +82,15 @@ export default function MovieCalendarDayDetailsDialog({
 	return (
 		<>
 			<Dialog open={open} onOpenChange={onOpenChange}>
-				<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+				<DialogBackdrop className="backdrop-blur-sm" />
 				<DialogContent
 					ref={sheetRef}
 					className={cn(
 						dialogContentClass,
 						"gap-6 p-6",
+						"safe-bottom-floor",
 						isFull ? "rounded-none" : "rounded-t-2xl",
 					)}
-					style={{
-						paddingBottom:
-							"max(1.5rem, env(safe-area-inset-bottom))",
-					}}
 				>
 					<DialogClose
 						aria-label="Close"

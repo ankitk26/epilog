@@ -55,7 +55,7 @@ export default function MediaBookLogLoadingState() {
 					{weekDays.map((weekDay) => (
 						<span
 							key={weekDay}
-							className="label-mono col-span-1 mb-2 text-center sm:mb-3"
+							className="label-mono col-span-1 mb-2 text-center sm:mb-4"
 						>
 							{weekDay}
 						</span>

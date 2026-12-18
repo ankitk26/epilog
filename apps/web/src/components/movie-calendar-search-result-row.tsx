@@ -80,7 +80,7 @@ export default function MovieCalendarSearchResultRow({
 			disabled={isAdding}
 			onClick={handleMovieClick}
 		>
-			<div className="relative aspect-[2/3] w-10 shrink-0 overflow-hidden rounded-md bg-secondary">
+			<div className="relative aspect-2/3 w-10 shrink-0 overflow-hidden rounded-md bg-secondary">
 				{posterImage ? (
 					<Image
 						src={posterImage}

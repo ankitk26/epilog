@@ -117,7 +117,7 @@ export default function BookLogDayCell({
 						</div>
 						{entries.length > 1 && (
 							<span className="flex justify-center">
-								<span className="rounded-md bg-secondary px-1 text-[10px] leading-tight font-semibold text-foreground tabular-nums">
+								<span className="rounded-md bg-secondary px-1 text-[0.625rem] leading-tight font-semibold text-foreground tabular-nums">
 									+{entries.length - 1}
 								</span>
 							</span>
@@ -154,7 +154,7 @@ export default function BookLogDayCell({
 									className="flex min-h-0 flex-1 items-center"
 									key={entry.readingLogId}
 								>
-									<div className="aspect-[2/3] h-full overflow-hidden rounded-sm bg-secondary">
+									<div className="aspect-2/3 h-full overflow-hidden rounded-sm bg-secondary">
 										{entry.image ? (
 											<Image
 												alt={entry.name}

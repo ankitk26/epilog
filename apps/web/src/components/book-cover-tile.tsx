@@ -20,7 +20,7 @@ function BookCoverTile({
 		>
 			<div
 				className={cn(
-					"relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-secondary",
+					"relative aspect-2/3 w-full overflow-hidden rounded-lg bg-secondary",
 					"ring-1 ring-border group-hover/tile:ring-2 group-hover/tile:ring-ring/40",
 					"group-aria-selected/tile:ring-2 group-aria-selected/tile:ring-primary",
 					"group-aria-selected/tile:ring-offset-2 group-aria-selected/tile:ring-offset-popover",

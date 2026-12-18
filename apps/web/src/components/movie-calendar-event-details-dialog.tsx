@@ -124,7 +124,7 @@ export default function MovieCalendarEventDetailsDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogBackdrop className="backdrop-blur-sm" />
 			<DialogContent
 				ref={(element) => {
 					sheetRef.current = element;
@@ -133,6 +133,7 @@ export default function MovieCalendarEventDetailsDialog({
 				className={cn(
 					dialogContentClass,
 					"gap-6 p-6",
+					"safe-bottom-floor",
 					isFull ? "rounded-none" : "rounded-t-2xl",
 				)}
 				initialFocus={() =>
@@ -140,9 +141,6 @@ export default function MovieCalendarEventDetailsDialog({
 						'input[data-slot="date-input-segment"]',
 					)
 				}
-				style={{
-					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
-				}}
 			>
 				<form
 					className="contents"
@@ -176,7 +174,7 @@ export default function MovieCalendarEventDetailsDialog({
 						</header>
 
 						<div className="flex justify-center sm:justify-start">
-							<div className="aspect-[2/3] w-24 overflow-hidden rounded-lg bg-secondary sm:w-20">
+							<div className="aspect-2/3 w-24 overflow-hidden rounded-lg bg-secondary sm:w-20">
 								{event.image ? (
 									<Image
 										alt={event.name || "Media poster"}

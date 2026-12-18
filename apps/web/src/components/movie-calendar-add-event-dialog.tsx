@@ -75,11 +75,11 @@ export default function MovieCalendarAddEventDialog({
 	return (
 		<Dialog open={isOpen} onOpenChange={setIsOpen}>
 			{children && <DialogTrigger render={children} />}
-			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogBackdrop className="backdrop-blur-sm" />
 			<DialogContent
 				ref={sheetRef}
 				className={cn(
-					"flex h-auto max-h-dvh w-full max-w-none flex-col gap-6 overflow-hidden rounded-b-none border-0 bg-background p-6 text-sm text-popover-foreground sm:h-auto sm:max-h-[80dvh] sm:w-auto sm:max-w-md sm:rounded-xl sm:border sm:border-border sm:bg-popover",
+					"flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-6 overflow-hidden rounded-b-none border-0 bg-background p-6 text-sm text-popover-foreground sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-auto sm:max-h-[80dvh] sm:w-auto sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border sm:bg-popover",
 					isFull ? "rounded-none" : "rounded-t-2xl",
 				)}
 			>
@@ -122,7 +122,10 @@ export default function MovieCalendarAddEventDialog({
 							}}
 							placeholder="Search movie"
 							value={query}
-							className="flex-1"
+							// A standalone search box follows the app's pill
+							// search-field language, not the compact form
+							// field default.
+							className="flex-1 rounded-full border-transparent bg-input/60 px-4"
 						/>
 						<Button
 							className="w-full sm:w-auto"

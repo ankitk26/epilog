@@ -96,7 +96,7 @@ function SearchSheetContent({
 
 	return (
 		<Drawer open={isOpen} onOpenChange={handleOpenChange} side="right">
-			<DrawerBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DrawerBackdrop className="backdrop-blur-sm" />
 			<DrawerContent
 				className="h-dvh max-h-dvh w-full max-w-none gap-0 overflow-hidden rounded-none border-y-0 border-r-0 bg-popover p-0 text-popover-foreground sm:max-w-xl lg:max-w-2xl"
 				initialFocus="#search-query"

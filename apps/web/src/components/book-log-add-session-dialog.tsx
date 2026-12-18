@@ -368,17 +368,15 @@ export default function BookLogAddSessionDialog({
 
 	return (
 		<Dialog open={open} onOpenChange={onOpenChange}>
-			<DialogBackdrop className="bg-black/40 backdrop-blur-sm" />
+			<DialogBackdrop className="backdrop-blur-sm" />
 			<DialogContent
 				ref={sheetRef}
 				className={cn(
 					dialogContentClass,
-					"gap-5 p-6",
+					"gap-6 p-6",
+					"safe-bottom-floor",
 					isFull ? "rounded-none" : "rounded-t-2xl",
 				)}
-				style={{
-					paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
-				}}
 			>
 				{onBack && (
 					<Button
@@ -424,7 +422,7 @@ export default function BookLogAddSessionDialog({
 
 				<SegmentedControl
 					aria-label="Count pages by"
-					className="flex w-full max-w-full flex-none gap-2 border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)]"
+					className="flex w-full max-w-full flex-none gap-2 border-0 bg-transparent p-0"
 					value={entryMode}
 					onValueChange={(next) => {
 						if (next === "total" || next === "day") {
@@ -451,7 +449,7 @@ export default function BookLogAddSessionDialog({
 					<>
 						<SegmentedControl
 							aria-label="Filter by status"
-							className="hidden max-w-full gap-2 overflow-x-auto border-0 bg-transparent p-0 [--ui-background:var(--primary)] [--ui-foreground:var(--foreground)] [--ui-muted-foreground:var(--muted-foreground)] sm:inline-flex"
+							className="hidden max-w-full gap-2 overflow-x-auto border-0 bg-transparent p-0 sm:inline-flex"
 							value={selectedStatus}
 							onValueChange={(next) => {
 								if (next) {
@@ -522,7 +520,7 @@ export default function BookLogAddSessionDialog({
 									return (
 										<MenuItem
 											className={cn(
-												"flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground",
+												"flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground",
 												isActive &&
 													"bg-primary text-primary-foreground data-highlighted:bg-primary data-highlighted:text-primary-foreground",
 											)}

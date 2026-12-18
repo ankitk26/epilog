@@ -8,7 +8,7 @@ export default function MediaGridLoadingState() {
 					key={`grid-skeleton-${index + 1}`}
 					className={`flex flex-col ${index >= 10 ? "sm:hidden md:flex" : ""}`}
 				>
-					<Skeleton className="aspect-[2/3] w-full rounded-lg" />
+					<Skeleton className="aspect-2/3 w-full rounded-lg" />
 					<div className="hidden space-y-2 pt-3 sm:block">
 						<Skeleton className="h-4 w-5/6" />
 						<Skeleton className="h-3 w-1/2" />

@@ -52,6 +52,24 @@ a {
 	outline-width: 2px;
 }
 
+/* Segmented controls speak in the app's primary voice: the checked
+   segment fills with the primary color and unchecked labels stay muted.
+   One rule here covers every control in the app. */
+[data-slot="segmented-control"] {
+	--ui-background: var(--primary);
+	--ui-foreground: var(--foreground);
+	--ui-muted-foreground: var(--muted-foreground);
+}
+
+/* Reading-progress tracks draw as hairlines: hairline height, pill
+   shape, muted fill. One rule here covers every progress bar in the
+   app. */
+[data-slot="progress-track"] {
+	height: 0.25rem;
+	border-radius: 9999px;
+	background: var(--secondary);
+}
+
 /* Visual system source: https://designmd.me/discover/raycast/raw */
 
 @custom-variant dark (&:is(.dark *));
@@ -378,6 +396,12 @@ a {
 
 	.safe-area-bottom {
 		padding-bottom: env(safe-area-inset-bottom) !important;
+	}
+
+	/* Bottom sheets keep a breathing floor above the home indicator: the
+	   safe inset when the device has one, a padding step otherwise. */
+	.safe-bottom-floor {
+		padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 	}
 
 	/* Caption-uppercase section label (mono voice) */

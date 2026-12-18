@@ -125,7 +125,7 @@ function ProgressMeter({ progress }: { progress: MediaCardProgressData }) {
 		<div className="flex items-center gap-2">
 			<Progress
 				aria-label={`Reading progress ${progress.percent}%`}
-				className="min-w-0 flex-1 [&_[data-slot=progress-track]]:h-1 [&_[data-slot=progress-track]]:rounded-full [&_[data-slot=progress-track]]:bg-secondary"
+				className="min-w-0 flex-1"
 				value={progress.percent}
 			/>
 			<span className="meta-mono shrink-0 tabular-nums">
@@ -151,7 +151,7 @@ function ProgressFooter({
 
 function LoggedBadge() {
 	return (
-		<span className="label-mono inline-flex items-center gap-1.5 text-primary">
+		<span className="label-mono inline-flex items-center gap-2 text-primary">
 			<CheckCircleIcon className="size-3" weight="fill" />
 			In library
 		</span>
@@ -187,7 +187,7 @@ function List({ children, footer, media, onClick }: MediaCardLayoutProps) {
 			<Poster
 				fallbackIconClassName="size-5 text-muted-foreground/40"
 				media={media}
-				className="aspect-[2/3] w-20 flex-shrink-0 overflow-hidden rounded-md bg-secondary sm:w-24"
+				className="aspect-2/3 w-20 flex-shrink-0 overflow-hidden rounded-md bg-secondary sm:w-24"
 				size={{ height: 132, width: 88 }}
 			/>
 			<div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3">

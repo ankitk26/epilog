@@ -32,7 +32,7 @@ export default function SearchQueryInput({ onChange, onSubmit, value }: Props) {
 				/>
 				<Input
 					id="search-query"
-					className="text-base placeholder:text-muted-foreground/70 md:text-sm"
+					className="pl-2 text-base placeholder:text-muted-foreground/70 md:text-sm"
 					onChange={(e) => onChange(e.target.value)}
 					placeholder="Search for a title…"
 					value={value}
