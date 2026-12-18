@@ -188,11 +188,22 @@ export default function MovieCalendarMonthGrid() {
 		year: number;
 		focusKey: string | null;
 	} | null>(null);
+	// A settled slide waits for the router to swap the months; the strip
+	// stays where it slid until then.
+	const swapTargetRef = useRef<{
+		month: number;
+		year: number;
+		focusKey: string | null;
+	} | null>(null);
+	const swapWatchdogRef = useRef<number | null>(null);
 
 	useEffect(
 		() => () => {
 			if (settleTimerRef.current !== null) {
 				clearTimeout(settleTimerRef.current);
+			}
+			if (swapWatchdogRef.current !== null) {
+				clearTimeout(swapWatchdogRef.current);
 			}
 		},
 		[],
@@ -296,26 +307,66 @@ export default function MovieCalendarMonthGrid() {
 	// that was the neighbour becomes the current one without a jump.
 	const commitSettle = () => {
 		settleTimerRef.current = null;
-		settlingRef.current = false;
 		stripRef.current?.removeAttribute("data-settling");
 		const target = settleTargetRef.current;
 		settleTargetRef.current = null;
 		if (!target) {
+			settlingRef.current = false;
 			restStrip();
 			return;
 		}
 
-		// A spring back lands on the month already in view; only a real
-		// switch moves the URL and the day underneath it.
+		// A spring back lands on the month already in view: nothing to
+		// wait for. A real switch routes first — the swap effect below
+		// finishes the move when the router's month lands, because
+		// resetting the strip here would flash the old month that still
+		// sits in the middle until the panels reorder.
 		if (target.month !== selectedMonth || target.year !== selectedYear) {
+			swapTargetRef.current = target;
+			if (swapWatchdogRef.current !== null) {
+				clearTimeout(swapWatchdogRef.current);
+			}
+			swapWatchdogRef.current = window.setTimeout(() => {
+				swapWatchdogRef.current = null;
+				if (!swapTargetRef.current) {
+					return;
+				}
+				swapTargetRef.current = null;
+				settlingRef.current = false;
+				restStrip();
+			}, 1_500);
 			setMonthYear(target.month, target.year);
 			setSelectedDate(selectDefaultDate(target.month, target.year));
+			return;
+		}
+
+		settlingRef.current = false;
+		restStrip();
+	};
+
+	// The router's month landing finishes the swap: the panels reorder
+	// and the strip returns to rest in the same commit, so the view never
+	// shows the old month from the middle.
+	useEffect(() => {
+		const swap = swapTargetRef.current;
+		if (!swap) {
+			return;
+		}
+		if (swap.month !== selectedMonth || swap.year !== selectedYear) {
+			return;
+		}
+
+		swapTargetRef.current = null;
+		settlingRef.current = false;
+		if (swapWatchdogRef.current !== null) {
+			clearTimeout(swapWatchdogRef.current);
+			swapWatchdogRef.current = null;
 		}
 		restStrip();
-		if (target.focusKey) {
-			focusDateCell(target.focusKey);
+		if (swap.focusKey) {
+			focusDateCell(swap.focusKey);
 		}
-	};
+	}, [selectedMonth, selectedYear]);
 
 	const scheduleSettle = () => {
 		if (settleTimerRef.current !== null) {
@@ -429,8 +480,13 @@ export default function MovieCalendarMonthGrid() {
 				clearTimeout(settleTimerRef.current);
 				settleTimerRef.current = null;
 			}
+			if (swapWatchdogRef.current !== null) {
+				clearTimeout(swapWatchdogRef.current);
+				swapWatchdogRef.current = null;
+			}
 			settlingRef.current = false;
 			settleTargetRef.current = null;
+			swapTargetRef.current = null;
 			stripRef.current?.removeAttribute("data-settling");
 		}
 
