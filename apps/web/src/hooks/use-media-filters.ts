@@ -4,6 +4,7 @@ import {
 	defaultMediaFilters,
 	normalizeMediaFilterView,
 	normalizeStatusFilter,
+	transitionMediaFilterView,
 	type MediaFiltersSearch,
 } from "@/lib/media-filters";
 import type { FilterMediaView, LogStatus, MediaType } from "@/types";
@@ -54,9 +55,12 @@ export function useMediaFilters() {
 			search: ((prev: MediaFiltersSearch) => ({
 				...prev,
 				type: nextType,
-				view: normalizeMediaFilterView(
-					nextType,
+				// The view travels with the type switch: the calendar family
+				// carries over (movie calendar ↔ book reading log) and
+				// unsupported views fall back to the list.
+				view: transitionMediaFilterView(
 					prev.view ?? defaultMediaFilters.view,
+					nextType,
 				),
 			})) as never,
 		});

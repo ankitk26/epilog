@@ -58,6 +58,33 @@ export const normalizeMediaFilterView = (
 	return view;
 };
 
+// The two calendar views belong to one type each — the movie calendar
+// and the book's reading log — but they are the same family: switching
+// media types keeps it, landing on the new type's calendar when it has
+// one and on the plain list when it doesn't. Grid and list exist for
+// every type and always carry over.
+export const transitionMediaFilterView = (
+	view: FilterMediaView,
+	nextType: MediaType,
+): FilterMediaView => {
+	switch (view) {
+		case "calendar":
+			return nextType === "movie"
+				? "calendar"
+				: nextType === "book"
+					? "log"
+					: "list";
+		case "log":
+			return nextType === "book"
+				? "log"
+				: nextType === "movie"
+					? "calendar"
+					: "list";
+		default:
+			return view;
+	}
+};
+
 // The shape the media-filters route validator produces. Every key stays
 // optional in the output: an absent `type` means "the profile's default
 // media type", which useMediaFilters resolves once the profile loads.
