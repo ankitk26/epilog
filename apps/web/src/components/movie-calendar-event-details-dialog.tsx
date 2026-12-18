@@ -8,6 +8,7 @@ import {
 	DialogBackdrop,
 	DialogClose,
 	DialogContent,
+	DialogDescription,
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -26,15 +27,6 @@ type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
-
-function formatMediaType(type: MediaType) {
-	switch (type) {
-		case "tv":
-			return "TV";
-		default:
-			return type.charAt(0).toUpperCase() + type.slice(1);
-	}
-}
 
 function formatDate(isoDate: string) {
 	return new Intl.DateTimeFormat("en-US", {
@@ -174,12 +166,17 @@ export default function MovieCalendarEventDetailsDialog({
 					</DialogClose>
 
 					<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
-						<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
-							{event.name || "Untitled"}
-						</DialogTitle>
+						<header className="flex flex-col gap-1 pr-10">
+							<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
+								{event.name || "Untitled"}
+							</DialogTitle>
+							<DialogDescription className="text-sm text-muted-foreground">
+								{formattedEventDate}
+							</DialogDescription>
+						</header>
 
-						<div className="flex gap-4">
-							<div className="aspect-[2/3] w-24 flex-shrink-0 overflow-hidden rounded-lg bg-secondary sm:w-20">
+						<div className="flex justify-center sm:justify-start">
+							<div className="aspect-[2/3] w-24 overflow-hidden rounded-lg bg-secondary sm:w-20">
 								{event.image ? (
 									<Image
 										alt={event.name || "Media poster"}
@@ -196,21 +193,6 @@ export default function MovieCalendarEventDetailsDialog({
 										/>
 									</div>
 								)}
-							</div>
-
-							<div className="min-w-0 flex-1 space-y-2 pt-1">
-								<p className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
-									{formatMediaType(mediaType)}
-									{event.releaseYear ? (
-										<span className="rounded-md bg-secondary/60 px-1 text-xs text-muted-foreground tabular-nums">
-											{event.releaseYear}
-										</span>
-									) : null}
-								</p>
-
-								<p className="pt-1 text-xs text-muted-foreground/70">
-									{formattedEventDate}
-								</p>
 							</div>
 						</div>
 
