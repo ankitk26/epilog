@@ -162,6 +162,11 @@ export default function BookLogDayDetailsDialog({
 		);
 	};
 
+	// The badge mirrors the edit prefill: the position reached by this
+	// day in total mode, the physical count in day mode.
+	const displayPages = (entry: ReadingLogEntry) =>
+		entryMode === "day" ? entry.pages : (entry.pagesRead ?? entry.pages);
+
 	const handleOpenChange = (nextOpen: boolean) => {
 		if (!nextOpen) {
 			cancelEdit();
@@ -322,8 +327,8 @@ export default function BookLogDayDetailsDialog({
 											onClick={() => startEdit(entry)}
 											type="button"
 										>
-											{entry.pages}{" "}
-											{entry.pages === 1
+											{displayPages(entry)}{" "}
+											{displayPages(entry) === 1
 												? "page"
 												: "pages"}
 										</button>
