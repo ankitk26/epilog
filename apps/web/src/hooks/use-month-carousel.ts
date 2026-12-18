@@ -1,8 +1,5 @@
-import {
-	announce,
-	prepareAnnouncements,
-	rubberBand,
-} from "@ui-sdk/core/gesture";
+import { announce, prepareAnnouncements } from "@ui-sdk/core";
+import { rubberBand } from "@ui-sdk/core/gesture";
 import { useEffect, useRef, useState } from "react";
 import { useCalendarMonthState } from "@/hooks/use-calendar-month-state";
 
@@ -105,12 +102,14 @@ export const buildMonthWeeks = (month: number, year: number) => {
 		});
 	}
 
-	const weekRows: Array<Array<MonthCell & { col: number }>> = [];
+	const weekRows: Array<Array<MonthCell & { col: number; row: number }>> = [];
 	for (let index = 0; index < cells.length; index += 7) {
+		const row = index / 7;
 		weekRows.push(
 			cells.slice(index, index + 7).map((cell, col) => ({
 				...cell,
 				col,
+				row,
 			})),
 		);
 	}
@@ -125,11 +124,7 @@ export const shiftMonthDateKey = (dateKey: string, days: number) => {
 		Number(dateKey.slice(6, 8)),
 	);
 	date.setDate(date.getDate() + days);
-	return monthDateKey(
-		date.getFullYear(),
-		date.getMonth(),
-		date.getDate(),
-	);
+	return monthDateKey(date.getFullYear(), date.getMonth(), date.getDate());
 };
 
 // The same date can sit in a hidden panel's edge days; only a live one
@@ -153,8 +148,11 @@ export function useMonthCarousel() {
 	const today = new Date();
 	const currentMonth = today.getMonth();
 	const currentYear = today.getFullYear();
-	const { month: urlMonth, year: urlYear, setMonthYear } =
-		useCalendarMonthState();
+	const {
+		month: urlMonth,
+		year: urlYear,
+		setMonthYear,
+	} = useCalendarMonthState();
 
 	const [view, setView] = useState({ month: urlMonth, year: urlYear });
 	const [selectedDate, setSelectedDate] = useState<SelectedDate>({
@@ -185,20 +183,17 @@ export function useMonthCarousel() {
 		to: number;
 	} | null>(null);
 
-	useEffect(
-		() => {
-			// Create the live regions before the first announcement, or
-			// screen readers that only notice regions already present miss
-			// the first month change.
-			prepareAnnouncements(document);
-			return () => {
-				if (settleTimerRef.current !== null) {
-					clearTimeout(settleTimerRef.current);
-				}
-			};
-		},
-		[],
-	);
+	useEffect(() => {
+		// Create the live regions before the first announcement, or
+		// screen readers that only notice regions already present miss
+		// the first month change.
+		prepareAnnouncements(document);
+		return () => {
+			if (settleTimerRef.current !== null) {
+				clearTimeout(settleTimerRef.current);
+			}
+		};
+	}, []);
 
 	// The list below the grid must follow the displayed month: keep today
 	// selected in the current month, otherwise the month's first day.
@@ -243,8 +238,11 @@ export function useMonthCarousel() {
 		const panel = stripRef.current?.querySelector<HTMLElement>(
 			`[data-panel-month="${year}-${month}"]`,
 		);
-		return panel?.querySelector<HTMLElement>("[role='grid']")
-			?.getBoundingClientRect().height ?? 0;
+		return (
+			panel
+				?.querySelector<HTMLElement>("[role='grid']")
+				?.getBoundingClientRect().height ?? 0
+		);
 	};
 
 	// Grow or shrink the card to the landing month's height while the

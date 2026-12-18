@@ -31,7 +31,7 @@ type CalendarMonthViewProps<T> = {
 	// calendar's month summary; it follows the displayed month.
 	renderSummary?: (view: { month: number; year: number }) => ReactNode;
 	renderCell: (args: {
-		cell: MonthCell & { col: number };
+		cell: MonthCell & { col: number; row: number };
 		entries: T[];
 		isSelected: boolean;
 		onActivate: (dateKey: string) => void;
@@ -170,7 +170,11 @@ export default function CalendarMonthView<T>({
 		}
 	};
 
-	const isDateSelected = (cell: { day: number; month: number; year: number }) =>
+	const isDateSelected = (cell: {
+		day: number;
+		month: number;
+		year: number;
+	}) =>
 		selectedDate.day === cell.day &&
 		selectedDate.month === cell.month &&
 		selectedDate.year === cell.year;
@@ -245,14 +249,15 @@ export default function CalendarMonthView<T>({
 							className="contents"
 							key={`week-${row}`}
 						>
-							{week.map((cell) => (
+							{week.map((cell) =>
 								renderCell({
 									cell,
-									entries: entriesByDate.get(cell.dateKey) ?? [],
+									entries:
+										entriesByDate.get(cell.dateKey) ?? [],
 									isSelected: isDateSelected(cell),
 									onActivate: handleDayActivate,
-								})
-							))}
+								}),
+							)}
 						</CalendarGridRow>
 					))}
 				</CalendarGrid>

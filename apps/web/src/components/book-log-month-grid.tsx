@@ -3,10 +3,7 @@ import { api } from "@convex/_generated/api";
 import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
 import CalendarMonthView from "@/components/calendar-month-view";
-import {
-	calendarMonths,
-	monthDateKey,
-} from "@/hooks/use-month-carousel";
+import { calendarMonths, monthDateKey } from "@/hooks/use-month-carousel";
 import { buildDemoReadingLogGroups } from "@/lib/reading-log-demo";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 import BookLogAddSessionDialog from "./book-log-add-session-dialog";
