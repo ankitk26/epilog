@@ -143,12 +143,6 @@ export default function MovieCalendarAddEventDialog({
 						</Button>
 					</form>
 					<div className="min-h-0 flex-1 overflow-y-auto pt-1 pr-1">
-						{isFetching && (
-							<div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-								<SpinnerIcon className="size-4 animate-spin" />
-								<span className="text-sm">Searching…</span>
-							</div>
-						)}
 						{!isFetching && movieSearchResults && (
 							<div className="flex flex-col gap-1">
 								{movieSearchResults.data.length === 0 && (

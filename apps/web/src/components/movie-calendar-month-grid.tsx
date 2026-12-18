@@ -173,6 +173,13 @@ export default function MovieCalendarMonthGrid() {
 		year: number;
 	} | null>(null);
 	const [addCameFromDetails, setAddCameFromDetails] = useState(false);
+	// The month the strip, title and events list show. It moves the
+	// moment a swipe or button commits; the URL follows behind for
+	// persistence, so the router's roundtrip never holds the view back.
+	const [view, setView] = useState({
+		month: selectedMonth,
+		year: selectedYear,
+	});
 
 	// The three month panels ride one strip that the swipe translates;
 	// everything here runs outside React so a drag never re-renders.
@@ -188,22 +195,11 @@ export default function MovieCalendarMonthGrid() {
 		year: number;
 		focusKey: string | null;
 	} | null>(null);
-	// A settled slide waits for the router to swap the months; the strip
-	// stays where it slid until then.
-	const swapTargetRef = useRef<{
-		month: number;
-		year: number;
-		focusKey: string | null;
-	} | null>(null);
-	const swapWatchdogRef = useRef<number | null>(null);
 
 	useEffect(
 		() => () => {
 			if (settleTimerRef.current !== null) {
 				clearTimeout(settleTimerRef.current);
-			}
-			if (swapWatchdogRef.current !== null) {
-				clearTimeout(swapWatchdogRef.current);
 			}
 		},
 		[],
@@ -268,13 +264,13 @@ export default function MovieCalendarMonthGrid() {
 	// Navigation stops at the current month: future months are not a valid
 	// reading target, past months stay reachable for backfills.
 	const canGoNextMonth =
-		selectedYear < currentYear ||
-		(selectedYear === currentYear && selectedMonth < currentMonth);
+		view.year < currentYear ||
+		(view.year === currentYear && view.month < currentMonth);
 
-	const previousMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
-	const previousYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
-	const nextMonth = selectedMonth === 11 ? 0 : selectedMonth + 1;
-	const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
+	const previousMonth = view.month === 0 ? 11 : view.month - 1;
+	const previousYear = view.month === 0 ? view.year - 1 : view.year;
+	const nextMonth = view.month === 11 ? 0 : view.month + 1;
+	const nextYear = view.month === 11 ? view.year + 1 : view.year;
 
 	// The list below the grid must follow the displayed month: keep today
 	// selected in the current month, otherwise the month's first day.
@@ -302,70 +298,51 @@ export default function MovieCalendarMonthGrid() {
 		stripRef.current?.style.removeProperty("--calendar-strip-x");
 	};
 
-	// Once the strip has slid a panel over, the month state swaps and the
-	// strip returns to its rest offset in the same frame, so the panel
-	// that was the neighbour becomes the current one without a jump.
+	// Move the view's month, the selected day and the title at once; the
+	// URL navigation rides along for persistence.
+	const applyMonth = (
+		month: number,
+		year: number,
+		focusKey: string | null = null,
+	) => {
+		setView({ month, year });
+		setSelectedDate(selectDefaultDate(month, year));
+		setMonthYear(month, year);
+		if (focusKey) {
+			focusDateCell(focusKey);
+		}
+	};
+
+	// Once the strip has slid a panel over, the month swaps and the strip
+	// returns to its rest offset in the same frame, so the panel that was
+	// the neighbour becomes the current one without a jump.
 	const commitSettle = () => {
 		settleTimerRef.current = null;
+		settlingRef.current = false;
 		stripRef.current?.removeAttribute("data-settling");
 		const target = settleTargetRef.current;
 		settleTargetRef.current = null;
-		if (!target) {
-			settlingRef.current = false;
-			restStrip();
-			return;
+		// A spring back lands on the month already in view: only the
+		// strip returns, the selected day stays.
+		if (
+			target &&
+			(target.month !== view.month || target.year !== view.year)
+		) {
+			applyMonth(target.month, target.year, target.focusKey);
 		}
-
-		// A spring back lands on the month already in view: nothing to
-		// wait for. A real switch routes first — the swap effect below
-		// finishes the move when the router's month lands, because
-		// resetting the strip here would flash the old month that still
-		// sits in the middle until the panels reorder.
-		if (target.month !== selectedMonth || target.year !== selectedYear) {
-			swapTargetRef.current = target;
-			if (swapWatchdogRef.current !== null) {
-				clearTimeout(swapWatchdogRef.current);
-			}
-			swapWatchdogRef.current = window.setTimeout(() => {
-				swapWatchdogRef.current = null;
-				if (!swapTargetRef.current) {
-					return;
-				}
-				swapTargetRef.current = null;
-				settlingRef.current = false;
-				restStrip();
-			}, 1_500);
-			setMonthYear(target.month, target.year);
-			setSelectedDate(selectDefaultDate(target.month, target.year));
-			return;
-		}
-
-		settlingRef.current = false;
 		restStrip();
 	};
 
-	// The router's month landing finishes the swap: the panels reorder
-	// and the strip returns to rest in the same commit, so the view never
-	// shows the old month from the middle.
+	// The URL stays the source of truth for everything outside this view
+	// — refreshes, back and forward. A swipe's own navigation lands on
+	// the month the view already shows, so it is a no-op here; any other
+	// landing is an outside change and the view follows it.
 	useEffect(() => {
-		const swap = swapTargetRef.current;
-		if (!swap) {
-			return;
-		}
-		if (swap.month !== selectedMonth || swap.year !== selectedYear) {
-			return;
-		}
-
-		swapTargetRef.current = null;
-		settlingRef.current = false;
-		if (swapWatchdogRef.current !== null) {
-			clearTimeout(swapWatchdogRef.current);
-			swapWatchdogRef.current = null;
-		}
-		restStrip();
-		if (swap.focusKey) {
-			focusDateCell(swap.focusKey);
-		}
+		setView((prev) =>
+			prev.month === selectedMonth && prev.year === selectedYear
+				? prev
+				: { month: selectedMonth, year: selectedYear },
+		);
 	}, [selectedMonth, selectedYear]);
 
 	const scheduleSettle = () => {
@@ -395,7 +372,7 @@ export default function MovieCalendarMonthGrid() {
 			return;
 		}
 
-		startSettle(selectedMonth, selectedYear, null);
+		startSettle(view.month, view.year, null);
 		setStripX(-panelWidth());
 	};
 
@@ -417,12 +394,8 @@ export default function MovieCalendarMonthGrid() {
 			width === 0 ||
 			window.matchMedia("(prefers-reduced-motion: reduce)").matches
 		) {
-			setMonthYear(targetMonth, targetYear);
-			setSelectedDate(selectDefaultDate(targetMonth, targetYear));
+			applyMonth(targetMonth, targetYear, focusKey);
 			restStrip();
-			if (focusKey) {
-				focusDateCell(focusKey);
-			}
 			return;
 		}
 
@@ -480,18 +453,12 @@ export default function MovieCalendarMonthGrid() {
 				clearTimeout(settleTimerRef.current);
 				settleTimerRef.current = null;
 			}
-			if (swapWatchdogRef.current !== null) {
-				clearTimeout(swapWatchdogRef.current);
-				swapWatchdogRef.current = null;
-			}
 			settlingRef.current = false;
 			settleTargetRef.current = null;
-			swapTargetRef.current = null;
 			stripRef.current?.removeAttribute("data-settling");
 		}
 
-		setMonthYear(currentMonth, currentYear);
-		setSelectedDate(selectDefaultDate(currentMonth, currentYear));
+		applyMonth(currentMonth, currentYear);
 		restStrip();
 	};
 
@@ -585,7 +552,7 @@ export default function MovieCalendarMonthGrid() {
 		slideToMonth(direction, targetKey);
 	};
 
-	const currentWeeks = buildMonthWeeks(selectedMonth, selectedYear);
+	const currentWeeks = buildMonthWeeks(view.month, view.year);
 	const currentCells = currentWeeks.flat();
 
 	const handleDayActivate = (dateKey: string) => {
@@ -757,7 +724,7 @@ export default function MovieCalendarMonthGrid() {
 				</div>
 
 				<h1 className="display-serif order-first px-0 text-3xl text-foreground sm:order-none">
-					{months[selectedMonth]} {selectedYear}
+					{months[view.month]} {view.year}
 				</h1>
 			</div>
 
@@ -785,7 +752,7 @@ export default function MovieCalendarMonthGrid() {
 						ref={stripRef}
 					>
 						{renderMonthPanel(previousMonth, previousYear, false)}
-						{renderMonthPanel(selectedMonth, selectedYear, true)}
+						{renderMonthPanel(view.month, view.year, true)}
 						{renderMonthPanel(nextMonth, nextYear, false)}
 					</div>
 				</div>
