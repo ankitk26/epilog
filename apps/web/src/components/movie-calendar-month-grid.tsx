@@ -1,8 +1,8 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
-import { rubberBand } from "@ui-sdk/core/gesture";
 import { useQuery } from "@tanstack/react-query";
+import { rubberBand } from "@ui-sdk/core/gesture";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
@@ -124,11 +124,7 @@ const shiftDateKey = (dateKey: string, days: number) => {
 		Number(dateKey.slice(6, 8)),
 	);
 	date.setDate(date.getDate() + days);
-	return getEventDateKey(
-		date.getFullYear(),
-		date.getMonth(),
-		date.getDate(),
-	);
+	return getEventDateKey(date.getFullYear(), date.getMonth(), date.getDate());
 };
 
 // The neighbour months stay in the page, so the same date can appear in
@@ -289,9 +285,15 @@ export default function MovieCalendarMonthGrid() {
 		);
 	};
 
+	// The strip's rest position is its CSS default (-100%: the middle,
+	// current month fills the view); clearing the variable returns there.
+	const restStrip = () => {
+		stripRef.current?.style.removeProperty("--calendar-strip-x");
+	};
+
 	// Once the strip has slid a panel over, the month state swaps and the
-	// strip jumps back to its centre in the same frame, so the panel that
-	// was the neighbour becomes the current one without a visible jump.
+	// strip returns to its rest offset in the same frame, so the panel
+	// that was the neighbour becomes the current one without a jump.
 	const commitSettle = () => {
 		settleTimerRef.current = null;
 		settlingRef.current = false;
@@ -299,6 +301,7 @@ export default function MovieCalendarMonthGrid() {
 		const target = settleTargetRef.current;
 		settleTargetRef.current = null;
 		if (!target) {
+			restStrip();
 			return;
 		}
 
@@ -308,7 +311,7 @@ export default function MovieCalendarMonthGrid() {
 			setMonthYear(target.month, target.year);
 			setSelectedDate(selectDefaultDate(target.month, target.year));
 		}
-		setStripX(0);
+		restStrip();
 		if (target.focusKey) {
 			focusDateCell(target.focusKey);
 		}
@@ -342,15 +345,12 @@ export default function MovieCalendarMonthGrid() {
 		}
 
 		startSettle(selectedMonth, selectedYear, null);
-		setStripX(0);
+		setStripX(-panelWidth());
 	};
 
 	// One month over, with the strip carrying the view there. Forward
 	// stays guarded: future months are not a valid reading target.
-	const slideToMonth = (
-		delta: -1 | 1,
-		focusKey: string | null = null,
-	) => {
+	const slideToMonth = (delta: -1 | 1, focusKey: string | null = null) => {
 		if (settlingRef.current) {
 			return;
 		}
@@ -368,7 +368,7 @@ export default function MovieCalendarMonthGrid() {
 		) {
 			setMonthYear(targetMonth, targetYear);
 			setSelectedDate(selectDefaultDate(targetMonth, targetYear));
-			setStripX(0);
+			restStrip();
 			if (focusKey) {
 				focusDateCell(focusKey);
 			}
@@ -376,12 +376,15 @@ export default function MovieCalendarMonthGrid() {
 		}
 
 		startSettle(targetMonth, targetYear, focusKey);
-		// Next month sits on the right, so it comes in from there.
-		setStripX(delta === 1 ? -width : width);
+		// The next month's panel sits on the right, so reaching it slides
+		// the strip one panel further left; the previous month's sits at
+		// the strip's very start.
+		setStripX(delta === 1 ? -2 * width : 0);
 	};
 
-	// While the finger drags, the strip follows it one to one; pushing
-	// toward a month that cannot exist resists like a rubber band.
+	// While the finger drags, the strip follows it one to one from its
+	// rest offset; pulling past either end of the strip — or toward a
+	// month that cannot exist — resists like a rubber band.
 	const handleSwipeMove = (offsetX: number) => {
 		lastSwipeRef.current = offsetX;
 		if (settlingRef.current) {
@@ -389,21 +392,28 @@ export default function MovieCalendarMonthGrid() {
 		}
 
 		const width = panelWidth();
-		const x =
-			offsetX > 0 && !canGoNextMonth && width > 0
-				? rubberBand(offsetX, width)
-				: offsetX;
+		let x = -width + offsetX;
+		if (x > 0 && width > 0) {
+			x = rubberBand(x, width);
+		} else if (width > 0 && x < -2 * width) {
+			x = -2 * width - rubberBand(-2 * width - x, width);
+		} else if (width > 0 && !canGoNextMonth && x < -width) {
+			x = -width - rubberBand(-width - x, width);
+		}
 		setStripX(x);
 	};
 
 	const handleSwipeEnd = (direction: -1 | 0 | 1) => {
 		lastSwipeRef.current = null;
-		if (direction === 0 || (direction === 1 && !canGoNextMonth)) {
+		// The strip is physical: pulling left slides the next month's
+		// panel in from the right, pulling right the previous one.
+		const delta = direction === 0 ? 0 : direction === 1 ? -1 : 1;
+		if (delta === 0 || (delta === 1 && !canGoNextMonth)) {
 			springBack();
 			return;
 		}
 
-		slideToMonth(direction);
+		slideToMonth(delta);
 	};
 
 	const goToPreviousMonth = () => slideToMonth(-1);
@@ -426,17 +436,18 @@ export default function MovieCalendarMonthGrid() {
 
 		setMonthYear(currentMonth, currentYear);
 		setSelectedDate(selectDefaultDate(currentMonth, currentYear));
-		setStripX(0);
+		restStrip();
 	};
 
 	// A date may live in a neighbour panel's edge days as well, so the
 	// focus waits for the live one to exist and ignores the hidden ones.
+	// The focus must not scroll the clipped viewport.
 	const focusDateCell = (dateKey: string) => {
 		let frames = 0;
 		const tick = () => {
 			const cell = firstVisibleCell(dateKey);
 			if (cell) {
-				cell.focus({ preventScroll: false });
+				cell.focus({ preventScroll: true });
 				return;
 			}
 			if (frames++ < 10) {
@@ -487,7 +498,7 @@ export default function MovieCalendarMonthGrid() {
 				}
 			} else {
 				steady = 0;
-				todayCell.focus();
+				todayCell.focus({ preventScroll: true });
 			}
 			frame = requestAnimationFrame(tick);
 		};
@@ -588,7 +599,11 @@ export default function MovieCalendarMonthGrid() {
 
 	// One month of the strip: its own keyboard grid, made inert whenever
 	// it is not the month in view.
-	const renderMonthPanel = (month: number, year: number, isCurrent: boolean) => {
+	const renderMonthPanel = (
+		month: number,
+		year: number,
+		isCurrent: boolean,
+	) => {
 		const weekRows = buildMonthWeeks(month, year);
 
 		// Tabbing into the grid starts the navigation on today's cell.
@@ -610,7 +625,7 @@ export default function MovieCalendarMonthGrid() {
 			>
 				<CalendarGrid
 					aria-label={`${months[month]} ${year} calendar`}
-					className="grid grid-cols-7 gap-1 select-none touch-pan-y sm:gap-2"
+					className="grid touch-pan-y grid-cols-7 gap-1 select-none sm:gap-2"
 					data-calendar-grid=""
 					dateAt={(cell) =>
 						weekRows[cell.row]?.[cell.col]?.dateKey ?? null
@@ -704,7 +719,10 @@ export default function MovieCalendarMonthGrid() {
 					))}
 				</div>
 
-				<div className="overflow-hidden" ref={viewportRef}>
+				{/* clip, not hidden: a hidden scroller still moves for
+				    programmatic focus, and that shift was the mislaid
+				    months. */}
+				<div className="overflow-clip" ref={viewportRef}>
 					<div
 						className="flex w-full"
 						data-calendar-strip=""

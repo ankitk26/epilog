@@ -23,7 +23,11 @@ import { useSearchSheet } from "@/components/search-sheet";
 import { useMediaFilters } from "@/hooks/use-media-filters";
 import { useProfileMediaTypes } from "@/hooks/use-profile-media-types";
 import { authClient } from "@/lib/auth-client";
-import { normalizeMediaFilterView } from "@/lib/media-filters";
+import {
+	defaultMediaFilters,
+	transitionMediaFilterView,
+	type MediaFiltersSearch,
+} from "@/lib/media-filters";
 import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types";
 import { ThemeModeToggle } from "./theme-mode-toggle";
@@ -38,7 +42,7 @@ const mediaTypeLinks: Array<{ type: MediaType; label: string }> = [
 
 export default function AppShellHeader() {
 	const navigate = useNavigate();
-	const { type, view } = useMediaFilters();
+	const { type } = useMediaFilters();
 	const { enabled: enabledMediaTypes } = useProfileMediaTypes();
 	const { data } = authClient.useSession();
 	const { toggle: toggleSearchSheet } = useSearchSheet();
@@ -96,12 +100,34 @@ export default function AppShellHeader() {
 										item.type === type ? "" : undefined
 									}
 									key={item.type}
-									search={{
-										type: item.type,
-										view: normalizeMediaFilterView(
-											item.type,
-											view,
-										),
+									// The view travels with the type switch,
+									// exactly like useMediaFilters' setType:
+									// the calendar family carries over
+									// (movie calendar ↔ book reading log),
+									// unsupported views fall back to the
+									// list, and the calendars keep their
+									// browsed month while plain views drop
+									// it.
+									search={(prev: MediaFiltersSearch) => {
+										const nextView =
+											transitionMediaFilterView(
+												prev.view ??
+													defaultMediaFilters.view,
+												item.type,
+											);
+										const next = {
+											...prev,
+											type: item.type,
+											view: nextView,
+										};
+										if (
+											nextView !== "calendar" &&
+											nextView !== "log"
+										) {
+											delete next.month;
+											delete next.year;
+										}
+										return next;
 									}}
 									to="/"
 								>

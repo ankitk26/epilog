@@ -15,7 +15,7 @@ Element.prototype.hasPointerCapture = () => false;
 
 // One cell is enough: a swipe starts wherever the finger pressed and the
 // grid tracks the pointer from there.
-const markup = "<root><day row=\"0\" col=\"3\" dateKey=\"20261204\">4</day></root>";
+const markup = '<root><day row="0" col="3" dateKey="20261204">4</day></root>';
 
 let moves: number[];
 let ends: Array<-1 | 0 | 1>;
@@ -26,22 +26,22 @@ beforeEach(() => {
 });
 
 const mountGrid = () =>
-	mount(calendarGrid, {
-		onSwipeEnd: (direction) => ends.push(direction),
-		onSwipeMove: (offsetX) => moves.push(offsetX),
-		rows: 1,
-	}, markup);
+	mount(
+		calendarGrid,
+		{
+			onSwipeEnd: (direction) => ends.push(direction),
+			onSwipeMove: (offsetX) => moves.push(offsetX),
+			rows: 1,
+		},
+		markup,
+	);
 
 const cell = (view: ReturnType<typeof mountGrid>) =>
 	view.root.querySelector<HTMLElement>("[role='gridcell']")!;
 
 // Drives the pointer by hand in steps, like a real hand crossing the
 // drag threshold: press, moves, release, all from the cell.
-const swipe = (
-	view: ReturnType<typeof mountGrid>,
-	dx: number,
-	dy = 0,
-) => {
+const swipe = (view: ReturnType<typeof mountGrid>, dx: number, dy = 0) => {
 	const target = cell(view);
 	const fire = (type: string, x: number, y: number) => {
 		const event = new Event(type, { bubbles: true, cancelable: true });

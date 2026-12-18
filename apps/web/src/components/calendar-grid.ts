@@ -87,7 +87,7 @@ const calendarGrid = definePrimitive({
 				),
 			).find((candidate) => !candidate.closest("[inert]"));
 			if (el && document.activeElement !== el) {
-				el.focus({ preventScroll: false });
+				el.focus({ preventScroll: true });
 			}
 		};
 
@@ -272,7 +272,7 @@ const calendarGrid = definePrimitive({
 						pendingFocusDate: null,
 						active: { row: cell.row, col: cell.col },
 					});
-					el.focus({ preventScroll: false });
+					el.focus({ preventScroll: true });
 				}
 				return unbind;
 			},
