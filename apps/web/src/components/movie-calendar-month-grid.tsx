@@ -9,12 +9,13 @@ import {
 	CalendarGrid,
 	CalendarGridRow,
 } from "@/components/calendar-grid-parts";
-import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useCalendarMonthState } from "@/hooks/use-calendar-month-state";
+import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import type { CalendarMovieEvent } from "@/types/calendar-movie-event";
 import MovieCalendarAddEventDialog from "./movie-calendar-add-event-dialog";
 import MovieCalendarDayCell from "./movie-calendar-day-cell";
+import MovieCalendarDayDetailsDialog from "./movie-calendar-day-details-dialog";
 import MovieCalendarMobileDayEventsList from "./movie-calendar-mobile-day-events-list";
 
 const months = [
@@ -42,8 +43,11 @@ export default function MovieCalendarMonthGrid() {
 
 	// Month and year live in the URL so a browsed month survives
 	// refreshes and tab switches; without params the current month.
-	const { month: selectedMonth, year: selectedYear, setMonthYear } =
-		useCalendarMonthState();
+	const {
+		month: selectedMonth,
+		year: selectedYear,
+		setMonthYear,
+	} = useCalendarMonthState();
 	const [selectedDate, setSelectedDate] = useState<{
 		day: number;
 		month: number;
@@ -58,16 +62,50 @@ export default function MovieCalendarMonthGrid() {
 		month: number;
 		year: number;
 	} | null>(null);
+	const [detailsDate, setDetailsDate] = useState<{
+		day: number;
+		month: number;
+		year: number;
+	} | null>(null);
+	const [addCameFromDetails, setAddCameFromDetails] = useState(false);
 	// The date a month jump should focus once the new view renders.
 	const [pendingFocusDate, setPendingFocusDate] = useState<string | null>(
 		null,
 	);
 
+	const handleAddMovieFromDetails = () => {
+		if (!detailsDate) {
+			return;
+		}
+
+		setAddMovieDate(detailsDate);
+		setAddCameFromDetails(true);
+		setDetailsDate(null);
+	};
+
+	const handleBackFromAdd = () => {
+		if (!addMovieDate) {
+			return;
+		}
+
+		setAddMovieDate(null);
+
+		// Arriving from a day's details returns there.
+		if (addCameFromDetails) {
+			setDetailsDate(addMovieDate);
+			setAddCameFromDetails(false);
+		}
+	};
+
 	useDialogHistory(
-		!!addMovieDate,
-		() => setAddMovieDate(null),
-		"calendar-add-event",
+		!!detailsDate,
+		() => setDetailsDate(null),
+		"calendar-day-details",
 	);
+	// The back history closes the add dialog exactly like its own back
+	// arrow, so a back press from the add flow also returns to the day's
+	// details when it came from there.
+	useDialogHistory(!!addMovieDate, handleBackFromAdd, "calendar-add-event");
 	const { data: movieCalendarEvents = [] } = useQuery(
 		convexQuery(api.movieEvents.getAll),
 	);
@@ -327,11 +365,21 @@ export default function MovieCalendarMonthGrid() {
 		if (!cell) return;
 
 		// On mobile: select the day to show events below (and highlight the cell)
-		// On desktop: only open add movie dialog (no cell highlight)
+		// On desktop: open the day's details, or the add flow when nothing
+		// was logged yet.
 		if (isMobile) {
 			handleSelectDate(cell.day, cell.month, cell.year);
-		} else {
+		} else if (
+			(movieCalendarEventsByDate.get(dateKey) ?? []).length === 0
+		) {
 			handleAddMovie(cell.day, cell.month, cell.year);
+			setAddCameFromDetails(false);
+		} else {
+			setDetailsDate({
+				day: cell.day,
+				month: cell.month,
+				year: cell.year,
+			});
 		}
 	};
 
@@ -364,6 +412,16 @@ export default function MovieCalendarMonthGrid() {
 	const handleAddMovie = (day: number, month: number, year: number) => {
 		setAddMovieDate({ day, month, year });
 	};
+
+	const detailsEvents = detailsDate
+		? (movieCalendarEventsByDate.get(
+				getEventDateKey(
+					detailsDate.year,
+					detailsDate.month,
+					detailsDate.day,
+				),
+			) ?? [])
+		: [];
 
 	return (
 		<div className="col-span-12 flex h-full flex-col gap-6">
@@ -470,14 +528,41 @@ export default function MovieCalendarMonthGrid() {
 					day={addMovieDate.day}
 					month={addMovieDate.month}
 					year={addMovieDate.year}
+					onBack={addCameFromDetails ? handleBackFromAdd : undefined}
 					open={true}
 					onOpenChange={(open) => {
 						if (!open) {
 							setAddMovieDate(null);
+							setAddCameFromDetails(false);
 						}
 					}}
 				/>
 			)}
+
+			{/* Desktop: Day Details Dialog */}
+			<MovieCalendarDayDetailsDialog
+				dateKey={
+					detailsDate
+						? getEventDateKey(
+								detailsDate.year,
+								detailsDate.month,
+								detailsDate.day,
+							)
+						: null
+				}
+				events={detailsEvents}
+				onAddMovie={
+					detailsEvents.length > 0
+						? handleAddMovieFromDetails
+						: undefined
+				}
+				open={detailsDate !== null}
+				onOpenChange={(open) => {
+					if (!open) {
+						setDetailsDate(null);
+					}
+				}}
+			/>
 		</div>
 	);
 }

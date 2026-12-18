@@ -1012,9 +1012,7 @@ describe("readingLogs", () => {
 				refs.public.readingLogs.getAll,
 				{},
 			);
-			const zeroedDay = zeroedGroups.find(
-				(group) => "20261107" in group,
-			);
+			const zeroedDay = zeroedGroups.find((group) => "20261107" in group);
 			const zeroedEntry = zeroedDay?.["20261107"]?.[0];
 			if (!zeroedEntry) throw new Error("expected the day's entry");
 
@@ -1130,7 +1128,10 @@ describe("readingLogs", () => {
 			);
 			assertEquals(edited, "Pages updated");
 
-			const editedLog = (yield* asUserA.query(refs.public.logs.all, {}))[0];
+			const editedLog = (yield* asUserA.query(
+				refs.public.logs.all,
+				{},
+			))[0];
 			if (!editedLog) throw new Error("expected one log");
 			assertEquals(editedLog.pagesRead, 260);
 

@@ -388,7 +388,9 @@ function MediaLogDialogForm({
 										label="Total pages"
 										onChange={(event) =>
 											setPageCount(
-												parsePageValue(event.target.value),
+												parsePageValue(
+													event.target.value,
+												),
 											)
 										}
 										onFocus={(event) =>
@@ -402,7 +404,9 @@ function MediaLogDialogForm({
 										label="Pages read"
 										onChange={(event) =>
 											setPagesRead(
-												parsePageValue(event.target.value),
+												parsePageValue(
+													event.target.value,
+												),
 											)
 										}
 										onFocus={(event) =>
@@ -414,12 +418,11 @@ function MediaLogDialogForm({
 								</div>
 							</ReadingProgressSection>
 						)}
-
 					</div>
 				</div>
 			</div>
 
-			<footer className="shrink-0 px-4 pb-4 pt-2 sm:px-6">
+			<footer className="shrink-0 px-4 pt-2 pb-4 sm:px-6">
 				<Toolbar
 					aria-label="Actions"
 					className="flex items-center justify-between gap-3 border-0 bg-transparent p-0"
@@ -466,9 +469,7 @@ function MediaLogDialogForm({
 						<ToolbarButton
 							render={
 								<Button
-									disabled={
-										isSubmitting || !canSubmit
-									}
+									disabled={isSubmitting || !canSubmit}
 									ref={saveRef}
 									type="submit"
 								>

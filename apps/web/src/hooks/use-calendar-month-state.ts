@@ -18,12 +18,11 @@ export function useCalendarMonthState() {
 		urlYear !== undefined &&
 		(urlYear > today.getFullYear() ||
 			(urlYear === today.getFullYear() &&
-				(urlMonth ?? today.getMonth() + 1) >
-					today.getMonth() + 1));
+				(urlMonth ?? today.getMonth() + 1) > today.getMonth() + 1));
 
 	const month = urlIsAfterCurrent
 		? today.getMonth()
-		: ((urlMonth ?? today.getMonth() + 1) - 1);
+		: (urlMonth ?? today.getMonth() + 1) - 1;
 	const year = urlIsAfterCurrent
 		? today.getFullYear()
 		: (urlYear ?? today.getFullYear());

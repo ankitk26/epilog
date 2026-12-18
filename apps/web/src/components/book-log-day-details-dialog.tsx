@@ -231,7 +231,8 @@ export default function BookLogDayDetailsDialog({
 						isFull ? "rounded-none" : "rounded-t-2xl",
 					)}
 					style={{
-						paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+						paddingBottom:
+							"max(1.5rem, env(safe-area-inset-bottom))",
 					}}
 				>
 					<DialogClose
@@ -297,7 +298,9 @@ export default function BookLogDayDetailsDialog({
 										<button
 											aria-label={`View ${entry.name} details`}
 											className="flex min-w-0 flex-1 items-center gap-3 text-left fine-hover:hover:bg-secondary/60"
-											onClick={() => openMediaDetails(entry)}
+											onClick={() =>
+												openMediaDetails(entry)
+											}
 											type="button"
 										>
 											<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
@@ -345,7 +348,9 @@ export default function BookLogDayDetailsDialog({
 													updatePagesMutation.isPending
 												}
 												inputMode="numeric"
-												onBlur={() => commitPages(entry)}
+												onBlur={() =>
+													commitPages(entry)
+												}
 												onChange={(event) =>
 													setDraftPages(
 														event.target.value,
@@ -355,7 +360,9 @@ export default function BookLogDayDetailsDialog({
 													if (event.key === "Enter") {
 														commitPages(entry);
 													}
-													if (event.key === "Escape") {
+													if (
+														event.key === "Escape"
+													) {
 														cancelEdit();
 													}
 												}}

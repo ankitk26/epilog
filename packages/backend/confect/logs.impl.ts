@@ -377,6 +377,11 @@ const add = FunctionImpl.make(
 					}
 				: mediaInput;
 
+			// The seeded base: pages read before tracking started. The
+			// dialog's position derives from it plus the session sum. Only
+			// progress-tracking books carry it.
+			const tracksProgress = status === "reading" || status === "paused";
+
 			yield* writer
 				.table("logs")
 				.insert({
@@ -384,15 +389,10 @@ const add = FunctionImpl.make(
 					status,
 					updatedTime: Date.now(),
 					userId: user._id,
-					pageCount:
-						status === "reading" || status === "paused"
-							? pageCount
-							: undefined,
-					// The seeded base: pages read before tracking started. The
-					// dialog's position derives from it plus the session sum.
-					...(status === "reading" || status === "paused"
-						? { seededPagesRead: pagesRead ?? 0 }
-						: {}),
+					pageCount: tracksProgress ? pageCount : undefined,
+					...(tracksProgress && {
+						seededPagesRead: pagesRead ?? 0,
+					}),
 					mediaName: snapshotSource.name,
 					mediaImage: snapshotSource.image,
 					mediaReleaseYear: snapshotSource.releaseYear,
@@ -598,11 +598,14 @@ const update = FunctionImpl.make(
 
 			// The chain's landing position: the last day's assertion, or the
 			// seed before any day was logged.
-			const position = chain !== undefined
-				? (chain.at(-1)?.position ?? seed)
-				: undefined;
+			const position =
+				chain !== undefined
+					? (chain.at(-1)?.position ?? seed)
+					: undefined;
 			const computedPagesRead =
-				position !== undefined ? pagesReadFor(log, position) : undefined;
+				position !== undefined
+					? pagesReadFor(log, position)
+					: undefined;
 
 			yield* writer
 				.table("logs")
@@ -614,7 +617,11 @@ const update = FunctionImpl.make(
 				})
 				.pipe(Effect.orDie);
 
-			if (chain !== undefined && requested !== undefined && computedPagesRead !== undefined) {
+			if (
+				chain !== undefined &&
+				requested !== undefined &&
+				computedPagesRead !== undefined
+			) {
 				if (
 					requested < computedPagesRead &&
 					nextStatus !== "finished"
@@ -629,10 +636,12 @@ const update = FunctionImpl.make(
 
 					if (last === undefined) {
 						// No asserted day: the seed absorbs the correction.
+						// With an empty chain the position equals the seed,
+						// so the seed becomes the requested position.
 						yield* writer
 							.table("logs")
 							.patch(logId, {
-								seededPagesRead: requested - (position - seed),
+								seededPagesRead: requested,
 							})
 							.pipe(Effect.orDie);
 					} else if (requested >= last.prevPosition) {

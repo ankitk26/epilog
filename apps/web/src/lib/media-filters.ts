@@ -45,7 +45,7 @@ export const normalizeStatusFilter = (
 // reading log to books.
 export const normalizeMediaFilterView = (
 	type: MediaType,
-	view: FilterMediaView,
+	view: FilterMediaView | undefined,
 ) => {
 	if (type !== "movie" && view === "calendar") {
 		return defaultMediaFilters.view;

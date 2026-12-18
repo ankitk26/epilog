@@ -65,8 +65,7 @@ export const buildDemoReadingLogGroups = (
 				// The running position, like real sessions carry, so the
 				// "Total so far" mode shows a growing number instead of
 				// falling back to the day's count.
-				pagesRead:
-					(day + 1) * perDay + Math.min(day + 1, remainder),
+				pagesRead: (day + 1) * perDay + Math.min(day + 1, remainder),
 				name: log.metadata.name,
 				image: log.customImage ?? log.metadata.image,
 				creator: log.metadata.creator,

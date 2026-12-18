@@ -117,6 +117,8 @@ export default function BookLogAddSessionDialog({
 		const map = new Map<Id<"media">, ReadingLogEntry[]>();
 		for (const dayGroup of readingLogGroups) {
 			for (const entries of Object.values(dayGroup)) {
+				// SAFETY: the getAll payload stores each date's entries as
+				// reading log entries.
 				for (const entry of entries as ReadingLogEntry[]) {
 					const group = map.get(entry.dbMediaId) ?? [];
 					group.push(entry);
@@ -188,10 +190,7 @@ export default function BookLogAddSessionDialog({
 		createRadioGroupController<Id<"media">>(),
 	);
 
-	const prefillForBook = (
-		dbMediaId: Id<"media">,
-		mode: "total" | "day",
-	) => {
+	const prefillForBook = (dbMediaId: Id<"media">, mode: "total" | "day") => {
 		// Total pages come from the log. The pages prefill follows the
 		// entry mode: where the user stood by this day, or the day's own
 		// count the save will replace.

@@ -1,7 +1,7 @@
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
-import type { Id } from "../_generated/id";
 import type { ReadingLogsDoc } from "../_generated/docs";
+import type { Id } from "../_generated/id";
 import type { DatabaseReader, DatabaseWriter } from "../_generated/services";
 import type { LogStatus } from "./mediaTypes";
 
@@ -154,7 +154,7 @@ export const currentPosition = (
 export const pagesReadFor = (
 	log: {
 		status: LogStatus;
-		pageCount: number | undefined;
+		pageCount?: number | undefined;
 	},
 	currentPosition: number,
 ): number | undefined => {

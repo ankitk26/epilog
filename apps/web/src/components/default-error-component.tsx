@@ -29,11 +29,7 @@ export default function DefaultErrorComponent() {
 				</div>
 
 				<div className="mt-6 flex flex-col gap-3 sm:flex-row">
-					<Link
-						className="w-full sm:w-auto"
-						search={{}}
-						to="/"
-					>
+					<Link className="w-full sm:w-auto" search={{}} to="/">
 						<Button className="w-full gap-2 sm:w-auto">
 							<HouseIcon className="size-4" />
 							Home

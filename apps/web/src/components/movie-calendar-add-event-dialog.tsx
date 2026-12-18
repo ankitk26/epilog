@@ -1,4 +1,4 @@
-import { SpinnerIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, SpinnerIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Dialog,
@@ -20,6 +20,9 @@ type Props = {
 	day: number;
 	month: number;
 	year: number;
+	// Present when the dialog was opened from a day's details view; the
+	// button returns there instead of closing outright.
+	onBack?: () => void;
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
 };
@@ -29,6 +32,7 @@ export default function MovieCalendarAddEventDialog({
 	day,
 	month,
 	year,
+	onBack,
 	open: controlledOpen,
 	onOpenChange,
 }: Props) {
@@ -79,7 +83,26 @@ export default function MovieCalendarAddEventDialog({
 					isFull ? "rounded-none" : "rounded-t-2xl",
 				)}
 			>
-				<div className="flex flex-col gap-2 pb-2">
+				{onBack && (
+					<Button
+						aria-label="Go back"
+						className="absolute top-4 left-4 z-20 bg-secondary"
+						onClick={onBack}
+						size="icon-sm"
+						variant="ghost"
+					>
+						<ArrowLeftIcon aria-hidden="true" />
+					</Button>
+				)}
+
+				<div
+					className={cn(
+						"flex flex-col gap-2 pb-2",
+						// The back arrow floats above the header, so the
+						// title clears it instead of hugging it.
+						onBack && "pt-8",
+					)}
+				>
 					<DialogTitle className="text-lg tracking-tight">
 						Add movie
 					</DialogTitle>

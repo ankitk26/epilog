@@ -86,7 +86,8 @@ const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 
 			const previous =
 				positionByMediaId.get(session.dbMediaId) ??
-				(log?.seededPagesRead ?? 0);
+				log?.seededPagesRead ??
+				0;
 			positionByMediaId.set(session.dbMediaId, session.pagesRead);
 
 			const entry: ReadingLogEntry = {
@@ -94,7 +95,8 @@ const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 				dbMediaId: session.dbMediaId,
 				// The day's own count: the explicit day entry when one was
 				// made (a re-read), the position delta otherwise.
-				pages: session.pages ?? Math.max(0, session.pagesRead - previous),
+				pages:
+					session.pages ?? Math.max(0, session.pagesRead - previous),
 				pagesRead: session.pagesRead,
 				name: media.name,
 				image: log?.customImage ?? media.image,
@@ -130,7 +132,7 @@ const seedNovemberDemo = FunctionImpl.make(
 		}),
 );
 
-	const updatePages = FunctionImpl.make(
+const updatePages = FunctionImpl.make(
 	databaseSchema,
 	readingLogs,
 	"updatePages",
@@ -204,9 +206,13 @@ const seedNovemberDemo = FunctionImpl.make(
 				// A later day asserts where the user was by then; this day
 				// may not claim more than that.
 				const nextEntry = chain.find(
-					(chainEntry) => chainEntry.row.eventDate > entry.row.eventDate,
+					(chainEntry) =>
+						chainEntry.row.eventDate > entry.row.eventDate,
 				);
-				if (nextEntry !== undefined && nextPosition > nextEntry.position) {
+				if (
+					nextEntry !== undefined &&
+					nextPosition > nextEntry.position
+				) {
 					return "Position too high" as const;
 				}
 
@@ -337,7 +343,12 @@ const addSession = FunctionImpl.make(
 			// seed included. This entry's position minus the chain's
 			// position before this date is the day's own pages.
 			const seed = log.value.seededPagesRead ?? 0;
-			const chain = yield* sessionChain(reader, user._id, dbMediaId, seed);
+			const chain = yield* sessionChain(
+				reader,
+				user._id,
+				dbMediaId,
+				seed,
+			);
 			const existingEntry = chain.find(
 				(entry) => entry.row.eventDate === normalizedDate,
 			);
@@ -355,7 +366,9 @@ const addSession = FunctionImpl.make(
 			// Positions are whole numbers and never negative, and may pass
 			// the book's total, since rereading counts as reading.
 			const dayPages =
-				pages !== undefined ? Math.max(0, Math.floor(pages)) : undefined;
+				pages !== undefined
+					? Math.max(0, Math.floor(pages))
+					: undefined;
 			const nextPosition =
 				pagesRead !== undefined
 					? Math.max(0, Math.floor(pagesRead))
@@ -365,6 +378,7 @@ const addSession = FunctionImpl.make(
 
 			if (
 				pagesRead !== undefined &&
+				nextPosition !== undefined &&
 				nextPosition !== 0 &&
 				nextPosition < prevPosition
 			) {

@@ -5,11 +5,11 @@ import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/button";
-import { useCalendarMonthState } from "@/hooks/use-calendar-month-state";
 import {
 	CalendarGrid,
 	CalendarGridRow,
 } from "@/components/calendar-grid-parts";
+import { useCalendarMonthState } from "@/hooks/use-calendar-month-state";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { buildDemoReadingLogGroups } from "@/lib/reading-log-demo";
@@ -44,8 +44,11 @@ export default function BookLogMonthGrid() {
 
 	// Month and year live in the URL so a browsed month survives
 	// refreshes and tab switches; without params the current month.
-	const { month: selectedMonth, year: selectedYear, setMonthYear } =
-		useCalendarMonthState();
+	const {
+		month: selectedMonth,
+		year: selectedYear,
+		setMonthYear,
+	} = useCalendarMonthState();
 	const [selectedDate, setSelectedDate] = useState<{
 		day: number;
 		month: number;
