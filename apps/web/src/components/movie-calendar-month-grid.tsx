@@ -195,6 +195,13 @@ export default function MovieCalendarMonthGrid() {
 		year: number;
 		focusKey: string | null;
 	} | null>(null);
+	// The card heights the live drag interpolates between, measured once
+	// per pull direction.
+	const dragHeightRef = useRef<{
+		direction: -1 | 1;
+		from: number;
+		to: number;
+	} | null>(null);
 
 	useEffect(
 		() => () => {
@@ -292,10 +299,52 @@ export default function MovieCalendarMonthGrid() {
 		);
 	};
 
-	// The strip's rest position is its CSS default (-100%: the middle,
-	// current month fills the view); clearing the variable returns there.
+	// The strip's rest position is its natural one: the current month is
+	// the only in-flow panel, so clearing the variable centers it.
 	const restStrip = () => {
 		stripRef.current?.style.removeProperty("--calendar-strip-x");
+	};
+
+	// A panel's natural height, measured from its grid — neighbours are
+	// clipped by the viewport, but their content still lays out fully.
+	const panelHeight = (month: number, year: number) => {
+		const panel = stripRef.current?.querySelector<HTMLElement>(
+			`[data-panel-month="${year}-${month}"]`,
+		);
+		return panel?.querySelector<HTMLElement>("[role='grid']")
+			?.getBoundingClientRect().height ?? 0;
+	};
+
+	// Grow or shrink the card to the landing month's height while the
+	// strip slides, so a taller month's last row is revealed as it
+	// arrives instead of being clipped until a jump at the end.
+	const animateCardHeight = (targetMonth: number, targetYear: number) => {
+		const viewport = viewportRef.current;
+		if (!viewport) {
+			return;
+		}
+
+		const to = panelHeight(targetMonth, targetYear);
+		const from = viewport.clientHeight;
+		if (to <= 0 || Math.abs(to - from) < 2) {
+			return;
+		}
+
+		viewport.style.transition =
+			"height 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
+		viewport.style.height = `${from}px`;
+		// Flush the start height so the transition runs from it.
+		void viewport.offsetHeight;
+		viewport.style.height = `${to}px`;
+	};
+
+	const clearCardHeight = () => {
+		const viewport = viewportRef.current;
+		if (!viewport) {
+			return;
+		}
+		viewport.style.transition = "";
+		viewport.style.height = "";
 	};
 
 	// Move the view's month, the selected day and the title at once; the
@@ -308,6 +357,7 @@ export default function MovieCalendarMonthGrid() {
 		setView({ month, year });
 		setSelectedDate(selectDefaultDate(month, year));
 		setMonthYear(month, year);
+		dragHeightRef.current = null;
 		if (focusKey) {
 			focusDateCell(focusKey);
 		}
@@ -320,6 +370,7 @@ export default function MovieCalendarMonthGrid() {
 		settleTimerRef.current = null;
 		settlingRef.current = false;
 		stripRef.current?.removeAttribute("data-settling");
+		clearCardHeight();
 		const target = settleTargetRef.current;
 		settleTargetRef.current = null;
 		// A spring back lands on the month already in view: only the
@@ -364,6 +415,11 @@ export default function MovieCalendarMonthGrid() {
 			focusKey,
 		};
 		stripRef.current?.setAttribute("data-settling", "");
+		if (
+			!window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		) {
+			animateCardHeight(targetMonth, targetYear);
+		}
 		scheduleSettle();
 	};
 
@@ -373,7 +429,7 @@ export default function MovieCalendarMonthGrid() {
 		}
 
 		startSettle(view.month, view.year, null);
-		setStripX(-panelWidth());
+		setStripX(0);
 	};
 
 	// One month over, with the strip carrying the view there. Forward
@@ -400,35 +456,65 @@ export default function MovieCalendarMonthGrid() {
 		}
 
 		startSettle(targetMonth, targetYear, focusKey);
-		// The next month's panel sits on the right, so reaching it slides
-		// the strip one panel further left; the previous month's sits at
-		// the strip's very start.
-		setStripX(delta === 1 ? -2 * width : 0);
+		// The next month's panel hangs off the strip's right at one panel
+		// width, the previous one off the left.
+		setStripX(delta === 1 ? -width : width);
 	};
 
 	// While the finger drags, the strip follows it one to one from its
-	// rest offset; pulling past either end of the strip — or toward a
-	// month that cannot exist — resists like a rubber band.
+	// rest position, and the card's height tracks the pull — a taller
+	// neighbour's last row is revealed while it slides instead of
+	// staying clipped. Pulling past a neighbour, or toward a month that
+	// cannot exist, resists like a rubber band.
 	const handleSwipeMove = (offsetX: number) => {
 		lastSwipeRef.current = offsetX;
 		if (settlingRef.current) {
 			return;
 		}
 
+		const viewport = viewportRef.current;
+		if (!viewport) {
+			return;
+		}
+
 		const width = panelWidth();
-		let x = -width + offsetX;
-		if (x > 0 && width > 0) {
-			x = rubberBand(x, width);
+		let x = offsetX;
+		if (width > 0 && x > width) {
+			x = width + rubberBand(x - width, width);
 		} else if (width > 0 && x < -2 * width) {
 			x = -2 * width - rubberBand(-2 * width - x, width);
-		} else if (width > 0 && !canGoNextMonth && x < -width) {
-			x = -width - rubberBand(-width - x, width);
+		} else if (width > 0 && !canGoNextMonth && x < 0) {
+			x = -rubberBand(-x, width);
 		}
 		setStripX(x);
+
+		const direction: -1 | 1 = x < 0 ? -1 : 1;
+		if (
+			!dragHeightRef.current ||
+			dragHeightRef.current.direction !== direction
+		) {
+			dragHeightRef.current = {
+				direction,
+				from: panelHeight(view.month, view.year),
+				to: panelHeight(
+					direction === -1 ? nextMonth : previousMonth,
+					direction === -1 ? nextYear : previousYear,
+				),
+			};
+		}
+		const heights = dragHeightRef.current;
+		const progress = width > 0 ? Math.min(Math.abs(x) / width, 1) : 0;
+		const height = Math.round(
+			heights.from + (heights.to - heights.from) * progress,
+		);
+		if (Math.abs(height - viewport.clientHeight) > 1) {
+			viewport.style.height = `${height}px`;
+		}
 	};
 
 	const handleSwipeEnd = (direction: -1 | 0 | 1) => {
 		lastSwipeRef.current = null;
+		dragHeightRef.current = null;
 		// The strip is physical: pulling left slides the next month's
 		// panel in from the right, pulling right the previous one.
 		const delta = direction === 0 ? 0 : direction === 1 ? -1 : 1;
@@ -456,6 +542,7 @@ export default function MovieCalendarMonthGrid() {
 			settlingRef.current = false;
 			settleTargetRef.current = null;
 			stripRef.current?.removeAttribute("data-settling");
+			clearCardHeight();
 		}
 
 		applyMonth(currentMonth, currentYear);
@@ -621,13 +708,21 @@ export default function MovieCalendarMonthGrid() {
 		: [];
 
 	// One month of the strip: its own keyboard grid, made inert whenever
-	// it is not the month in view.
+	// it is not the month in view. The current month is the strip's only
+	// in-flow child so the card hugs its rows; the neighbours hang off
+	// the sides at full width.
 	const renderMonthPanel = (
 		month: number,
 		year: number,
-		isCurrent: boolean,
+		place: "previous" | "current" | "next",
 	) => {
 		const weekRows = buildMonthWeeks(month, year);
+		const placeClass =
+			place === "current"
+				? "relative w-full"
+				: place === "previous"
+					? "absolute top-0 right-full w-full"
+					: "absolute top-0 left-full w-full";
 
 		// Tabbing into the grid starts the navigation on today's cell.
 		let initialCell: { row: number; col: number } | null = null;
@@ -641,9 +736,10 @@ export default function MovieCalendarMonthGrid() {
 
 		return (
 			<div
-				aria-hidden={isCurrent ? undefined : true}
-				className="w-full shrink-0"
-				inert={isCurrent ? undefined : true}
+				aria-hidden={place === "current" ? undefined : true}
+				className={placeClass}
+				data-panel-month={`${year}-${month}`}
+				inert={place === "current" ? undefined : true}
 				key={`${year}-${month}`}
 			>
 				<CalendarGrid
@@ -728,7 +824,7 @@ export default function MovieCalendarMonthGrid() {
 				</h1>
 			</div>
 
-			<div className="h-full rounded-xl bg-card/40 p-2 sm:p-3">
+			<div className="rounded-xl bg-card/40 p-2 sm:p-3">
 				{/* The weekday strip stays put; only the months slide under
 				    it, the way a paper calendar flips beneath its binding. */}
 				<div className="grid grid-cols-7 gap-1 sm:gap-2">
@@ -747,13 +843,17 @@ export default function MovieCalendarMonthGrid() {
 				    months. */}
 				<div className="overflow-clip" ref={viewportRef}>
 					<div
-						className="flex w-full"
+						className="relative w-full"
 						data-calendar-strip=""
 						ref={stripRef}
 					>
-						{renderMonthPanel(previousMonth, previousYear, false)}
-						{renderMonthPanel(view.month, view.year, true)}
-						{renderMonthPanel(nextMonth, nextYear, false)}
+						{renderMonthPanel(
+							previousMonth,
+							previousYear,
+							"previous",
+						)}
+						{renderMonthPanel(view.month, view.year, "current")}
+						{renderMonthPanel(nextMonth, nextYear, "next")}
 					</div>
 				</div>
 			</div>

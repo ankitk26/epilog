@@ -467,13 +467,13 @@ a {
 		border-radius: var(--radius-md);
 	}
 
-	/* Month carousel: previous, current and next month ride one strip
-	   that the drag translates through --calendar-strip-x. It rests one
-	   panel to the left (-100% of itself) so the middle, current month
-	   fills the view; the settle transition carries a release the rest
-	   of the way. */
+	/* Month carousel: the current month is the strip's only in-flow
+	   panel, so the card hugs its rows; the neighbours hang off the
+	   sides and the drag translates the strip through
+	   --calendar-strip-x. The settle transition carries a release the
+	   rest of the way. */
 	[data-calendar-strip] {
-		transform: translateX(var(--calendar-strip-x, -100%));
+		transform: translateX(var(--calendar-strip-x, 0px));
 	}
 
 	[data-calendar-strip][data-settling] {
