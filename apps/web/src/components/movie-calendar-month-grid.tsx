@@ -1,9 +1,10 @@
 import { convexQuery } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { rubberBand } from "@ui-sdk/core/gesture";
 import { useQuery } from "@tanstack/react-query";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import {
 	CalendarGrid,
@@ -34,6 +35,114 @@ const months = [
 ];
 
 const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Matches the transition the stylesheet puts on the strip; the timer
+// commits the month swap once the slide is done.
+const SETTLE_MS = 360;
+
+type MonthCell = {
+	col: number;
+	dateKey: string;
+	day: number;
+	isCurrentMonth: boolean;
+	month: number;
+	year: number;
+};
+
+const getEventDateKey = (year: number, month: number, day: number) =>
+	`${year.toString().padStart(4, "0")}${(month + 1)
+		.toString()
+		.padStart(2, "0")}${day.toString().padStart(2, "0")}`;
+
+// A grid cell for every square of the month view: leading and trailing
+// days of the neighbouring months fill the edges.
+const buildMonthWeeks = (month: number, year: number) => {
+	const totalDaysInPreviousMonth = new Date(year, month, 0).getDate();
+	const totalDaysInCurrentMonth = new Date(year, month + 1, 0).getDate();
+	const firstDayWeekDay = new Date(year, month, 1).getDay();
+	const lastDayWeekDay = new Date(year, month + 1, 0).getDay();
+
+	const cells: MonthCell[] = [];
+
+	for (let index = 0; index < firstDayWeekDay; index++) {
+		const day = totalDaysInPreviousMonth + index - firstDayWeekDay + 1;
+		const edgeMonth = month === 0 ? 11 : month - 1;
+		const edgeYear = month === 0 ? year - 1 : year;
+
+		cells.push({
+			col: 0,
+			dateKey: getEventDateKey(edgeYear, edgeMonth, day),
+			day,
+			isCurrentMonth: false,
+			month: edgeMonth,
+			year: edgeYear,
+		});
+	}
+
+	for (let day = 1; day <= totalDaysInCurrentMonth; day++) {
+		cells.push({
+			col: 0,
+			dateKey: getEventDateKey(year, month, day),
+			day,
+			isCurrentMonth: true,
+			month,
+			year,
+		});
+	}
+
+	for (let day = 1; day <= 6 - lastDayWeekDay; day++) {
+		const edgeMonth = month === 11 ? 0 : month + 1;
+		const edgeYear = month === 11 ? year + 1 : year;
+
+		cells.push({
+			col: 0,
+			dateKey: getEventDateKey(edgeYear, edgeMonth, day),
+			day,
+			isCurrentMonth: false,
+			month: edgeMonth,
+			year: edgeYear,
+		});
+	}
+
+	const weekRows: Array<Array<MonthCell & { col: number }>> = [];
+	for (let index = 0; index < cells.length; index += 7) {
+		weekRows.push(
+			cells.slice(index, index + 7).map((cell, col) => ({
+				...cell,
+				col,
+			})),
+		);
+	}
+
+	return weekRows;
+};
+
+const shiftDateKey = (dateKey: string, days: number) => {
+	const date = new Date(
+		Number(dateKey.slice(0, 4)),
+		Number(dateKey.slice(4, 6)) - 1,
+		Number(dateKey.slice(6, 8)),
+	);
+	date.setDate(date.getDate() + days);
+	return getEventDateKey(
+		date.getFullYear(),
+		date.getMonth(),
+		date.getDate(),
+	);
+};
+
+// The neighbour months stay in the page, so the same date can appear in
+// a hidden panel's edge days; only the live one may take focus.
+const firstVisibleCell = (dateKey: string) => {
+	const candidates = document.querySelectorAll<HTMLElement>(
+		`[data-date="${dateKey}"]`,
+	);
+	return (
+		Array.from(candidates).find(
+			(candidate) => !candidate.closest("[inert]"),
+		) ?? null
+	);
+};
 
 export default function MovieCalendarMonthGrid() {
 	const today = new Date();
@@ -68,9 +177,29 @@ export default function MovieCalendarMonthGrid() {
 		year: number;
 	} | null>(null);
 	const [addCameFromDetails, setAddCameFromDetails] = useState(false);
-	// The date a month jump should focus once the new view renders.
-	const [pendingFocusDate, setPendingFocusDate] = useState<string | null>(
-		null,
+
+	// The three month panels ride one strip that the swipe translates;
+	// everything here runs outside React so a drag never re-renders.
+	const viewportRef = useRef<HTMLDivElement>(null);
+	const stripRef = useRef<HTMLDivElement>(null);
+	// How far the live drag has pulled, to know whether a release without
+	// a commit has anything to spring back from.
+	const lastSwipeRef = useRef<number | null>(null);
+	const settlingRef = useRef(false);
+	const settleTimerRef = useRef<number | null>(null);
+	const settleTargetRef = useRef<{
+		month: number;
+		year: number;
+		focusKey: string | null;
+	} | null>(null);
+
+	useEffect(
+		() => () => {
+			if (settleTimerRef.current !== null) {
+				clearTimeout(settleTimerRef.current);
+			}
+		},
+		[],
 	);
 
 	const handleAddMovieFromDetails = () => {
@@ -135,29 +264,10 @@ export default function MovieCalendarMonthGrid() {
 		selectedYear < currentYear ||
 		(selectedYear === currentYear && selectedMonth < currentMonth);
 
-	const totalDaysInPreviousMonth = new Date(
-		selectedYear,
-		selectedMonth,
-		0,
-	).getDate();
-
-	const totalDaysInCurrentMonth = new Date(
-		selectedYear,
-		selectedMonth + 1,
-		0,
-	).getDate();
-
-	const currentMonthFirstDayWeekDay = new Date(
-		selectedYear,
-		selectedMonth,
-		1,
-	).getDay();
-
-	const currentMonthLastDayWeekDay = new Date(
-		selectedYear,
-		selectedMonth + 1,
-		0,
-	).getDay();
+	const previousMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
+	const previousYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+	const nextMonth = selectedMonth === 11 ? 0 : selectedMonth + 1;
+	const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
 
 	// The list below the grid must follow the displayed month: keep today
 	// selected in the current month, otherwise the month's first day.
@@ -170,126 +280,180 @@ export default function MovieCalendarMonthGrid() {
 		year,
 	});
 
-	const goToPreviousMonth = () => {
-		const nextMonth = selectedMonth === 0 ? 11 : selectedMonth - 1;
-		const nextYear = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
+	const panelWidth = () => viewportRef.current?.clientWidth ?? 0;
 
-		setMonthYear(nextMonth, nextYear);
-		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
+	const setStripX = (x: number) => {
+		stripRef.current?.style.setProperty(
+			"--calendar-strip-x",
+			`${Math.round(x)}px`,
+		);
 	};
 
-	const goToNextMonth = () => {
-		const nextMonth = selectedMonth === 11 ? 0 : selectedMonth + 1;
-		const nextYear = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
+	// Once the strip has slid a panel over, the month state swaps and the
+	// strip jumps back to its centre in the same frame, so the panel that
+	// was the neighbour becomes the current one without a visible jump.
+	const commitSettle = () => {
+		settleTimerRef.current = null;
+		settlingRef.current = false;
+		stripRef.current?.removeAttribute("data-settling");
+		const target = settleTargetRef.current;
+		settleTargetRef.current = null;
+		if (!target) {
+			return;
+		}
 
-		setMonthYear(nextMonth, nextYear);
-		setSelectedDate(selectDefaultDate(nextMonth, nextYear));
+		// A spring back lands on the month already in view; only a real
+		// switch moves the URL and the day underneath it.
+		if (target.month !== selectedMonth || target.year !== selectedYear) {
+			setMonthYear(target.month, target.year);
+			setSelectedDate(selectDefaultDate(target.month, target.year));
+		}
+		setStripX(0);
+		if (target.focusKey) {
+			focusDateCell(target.focusKey);
+		}
+	};
+
+	const scheduleSettle = () => {
+		if (settleTimerRef.current !== null) {
+			clearTimeout(settleTimerRef.current);
+		}
+		settleTimerRef.current = window.setTimeout(commitSettle, SETTLE_MS);
+	};
+
+	const startSettle = (
+		targetMonth: number,
+		targetYear: number,
+		focusKey: string | null,
+	) => {
+		settlingRef.current = true;
+		settleTargetRef.current = {
+			month: targetMonth,
+			year: targetYear,
+			focusKey,
+		};
+		stripRef.current?.setAttribute("data-settling", "");
+		scheduleSettle();
+	};
+
+	const springBack = () => {
+		if (settlingRef.current) {
+			return;
+		}
+
+		startSettle(selectedMonth, selectedYear, null);
+		setStripX(0);
+	};
+
+	// One month over, with the strip carrying the view there. Forward
+	// stays guarded: future months are not a valid reading target.
+	const slideToMonth = (
+		delta: -1 | 1,
+		focusKey: string | null = null,
+	) => {
+		if (settlingRef.current) {
+			return;
+		}
+
+		const targetMonth = delta === 1 ? nextMonth : previousMonth;
+		const targetYear = delta === 1 ? nextYear : previousYear;
+		const width = panelWidth();
+		const strip = stripRef.current;
+
+		// Motion turned off, or nowhere to slide in: swap at once.
+		if (
+			!strip ||
+			width === 0 ||
+			window.matchMedia("(prefers-reduced-motion: reduce)").matches
+		) {
+			setMonthYear(targetMonth, targetYear);
+			setSelectedDate(selectDefaultDate(targetMonth, targetYear));
+			setStripX(0);
+			if (focusKey) {
+				focusDateCell(focusKey);
+			}
+			return;
+		}
+
+		startSettle(targetMonth, targetYear, focusKey);
+		// Next month sits on the right, so it comes in from there.
+		setStripX(delta === 1 ? -width : width);
+	};
+
+	// While the finger drags, the strip follows it one to one; pushing
+	// toward a month that cannot exist resists like a rubber band.
+	const handleSwipeMove = (offsetX: number) => {
+		lastSwipeRef.current = offsetX;
+		if (settlingRef.current) {
+			return;
+		}
+
+		const width = panelWidth();
+		const x =
+			offsetX > 0 && !canGoNextMonth && width > 0
+				? rubberBand(offsetX, width)
+				: offsetX;
+		setStripX(x);
+	};
+
+	const handleSwipeEnd = (direction: -1 | 0 | 1) => {
+		lastSwipeRef.current = null;
+		if (direction === 0 || (direction === 1 && !canGoNextMonth)) {
+			springBack();
+			return;
+		}
+
+		slideToMonth(direction);
+	};
+
+	const goToPreviousMonth = () => slideToMonth(-1);
+	const goToNextMonth = () => {
+		if (canGoNextMonth) {
+			slideToMonth(1);
+		}
 	};
 
 	const goToCurrentMonth = () => {
+		if (settlingRef.current) {
+			if (settleTimerRef.current !== null) {
+				clearTimeout(settleTimerRef.current);
+				settleTimerRef.current = null;
+			}
+			settlingRef.current = false;
+			settleTargetRef.current = null;
+			stripRef.current?.removeAttribute("data-settling");
+		}
+
 		setMonthYear(currentMonth, currentYear);
 		setSelectedDate(selectDefaultDate(currentMonth, currentYear));
+		setStripX(0);
 	};
 
-	const getEventDateKey = (year: number, month: number, day: number) =>
-		`${year.toString().padStart(4, "0")}${(month + 1)
-			.toString()
-			.padStart(2, "0")}${day.toString().padStart(2, "0")}`;
-
-	const shiftDateKey = (dateKey: string, days: number) => {
-		const date = new Date(
-			Number(dateKey.slice(0, 4)),
-			Number(dateKey.slice(4, 6)) - 1,
-			Number(dateKey.slice(6, 8)),
-		);
-		date.setDate(date.getDate() + days);
-		return getEventDateKey(
-			date.getFullYear(),
-			date.getMonth(),
-			date.getDate(),
-		);
+	// A date may live in a neighbour panel's edge days as well, so the
+	// focus waits for the live one to exist and ignores the hidden ones.
+	const focusDateCell = (dateKey: string) => {
+		let frames = 0;
+		const tick = () => {
+			const cell = firstVisibleCell(dateKey);
+			if (cell) {
+				cell.focus({ preventScroll: false });
+				return;
+			}
+			if (frames++ < 10) {
+				requestAnimationFrame(tick);
+			}
+		};
+		requestAnimationFrame(tick);
 	};
 
-	// A grid cell for every square of the month view: leading and trailing
-	// days of the neighbouring months fill the edges.
-	const cells: Array<{
-		col: number;
-		dateKey: string;
-		day: number;
-		isCurrentMonth: boolean;
-		month: number;
-		year: number;
-	}> = [];
-
-	for (let index = 0; index < currentMonthFirstDayWeekDay; index++) {
-		const day =
-			totalDaysInPreviousMonth + index - currentMonthFirstDayWeekDay + 1;
-		const month = selectedMonth === 0 ? 11 : selectedMonth - 1;
-		const year = selectedMonth === 0 ? selectedYear - 1 : selectedYear;
-
-		cells.push({
-			col: 0,
-			dateKey: getEventDateKey(year, month, day),
-			day,
-			isCurrentMonth: false,
-			month,
-			year,
-		});
-	}
-
-	for (let day = 1; day <= totalDaysInCurrentMonth; day++) {
-		cells.push({
-			col: 0,
-			dateKey: getEventDateKey(selectedYear, selectedMonth, day),
-			day,
-			isCurrentMonth: true,
-			month: selectedMonth,
-			year: selectedYear,
-		});
-	}
-
-	for (let day = 1; day <= 6 - currentMonthLastDayWeekDay; day++) {
-		const month = selectedMonth === 11 ? 0 : selectedMonth + 1;
-		const year = selectedMonth === 11 ? selectedYear + 1 : selectedYear;
-
-		cells.push({
-			col: 0,
-			dateKey: getEventDateKey(year, month, day),
-			day,
-			isCurrentMonth: false,
-			month,
-			year,
-		});
-	}
-
-	const weekRows: Array<Array<(typeof cells)[number] & { col: number }>> = [];
-	for (let index = 0; index < cells.length; index += 7) {
-		weekRows.push(
-			cells.slice(index, index + 7).map((cell, col) => ({
-				...cell,
-				col,
-			})),
-		);
-	}
-
-	// Tabbing into the grid starts the navigation on today's cell.
+	// On load, put the keyboard on today's cell — the arrows start there.
+	// The data settling remounts the grid once and drops focus, so hold it
+	// until it has stuck for a beat. Any input from the person cancels it.
 	const todayKey = getEventDateKey(
 		today.getFullYear(),
 		today.getMonth(),
 		today.getDate(),
 	);
-	let initialCell: { row: number; col: number } | null = null;
-	weekRows.forEach((week, row) => {
-		for (const cell of week) {
-			if (cell.dateKey === todayKey) {
-				initialCell = { row, col: cell.col };
-			}
-		}
-	});
-
-	// On load, put the keyboard on today's cell — the arrows start there.
-	// The data settling remounts the grid once and drops focus, so hold it
-	// until it has stuck for a beat. Any input from the person cancels it.
 	useEffect(() => {
 		let frame = 0;
 		let cancelled = false;
@@ -310,9 +474,7 @@ export default function MovieCalendarMonthGrid() {
 				stop();
 				return;
 			}
-			const todayCell = document.querySelector<HTMLElement>(
-				`[data-calendar-grid] [data-date="${todayKey}"]`,
-			);
+			const todayCell = firstVisibleCell(todayKey);
 			if (!todayCell) {
 				frame = requestAnimationFrame(tick);
 				return;
@@ -353,15 +515,16 @@ export default function MovieCalendarMonthGrid() {
 			return;
 		}
 
-		setMonthYear(targetDate.getMonth(), targetDate.getFullYear());
-		setSelectedDate(
-			selectDefaultDate(targetDate.getMonth(), targetDate.getFullYear()),
-		);
-		setPendingFocusDate(targetKey);
+		slideToMonth(direction, targetKey);
 	};
 
+	const currentWeeks = buildMonthWeeks(selectedMonth, selectedYear);
+	const currentCells = currentWeeks.flat();
+
 	const handleDayActivate = (dateKey: string) => {
-		const cell = cells.find((candidate) => candidate.dateKey === dateKey);
+		const cell = currentCells.find(
+			(candidate) => candidate.dateKey === dateKey,
+		);
 		if (!cell) return;
 
 		// On mobile: select the day to show events below (and highlight the cell)
@@ -423,6 +586,77 @@ export default function MovieCalendarMonthGrid() {
 			) ?? [])
 		: [];
 
+	// One month of the strip: its own keyboard grid, made inert whenever
+	// it is not the month in view.
+	const renderMonthPanel = (month: number, year: number, isCurrent: boolean) => {
+		const weekRows = buildMonthWeeks(month, year);
+
+		// Tabbing into the grid starts the navigation on today's cell.
+		let initialCell: { row: number; col: number } | null = null;
+		weekRows.forEach((week, row) => {
+			for (const cell of week) {
+				if (cell.dateKey === todayKey) {
+					initialCell = { row, col: cell.col };
+				}
+			}
+		});
+
+		return (
+			<div
+				aria-hidden={isCurrent ? undefined : true}
+				className="w-full shrink-0"
+				inert={isCurrent ? undefined : true}
+				key={`${year}-${month}`}
+			>
+				<CalendarGrid
+					aria-label={`${months[month]} ${year} calendar`}
+					className="grid grid-cols-7 gap-1 select-none touch-pan-y sm:gap-2"
+					data-calendar-grid=""
+					dateAt={(cell) =>
+						weekRows[cell.row]?.[cell.col]?.dateKey ?? null
+					}
+					initialCell={initialCell}
+					onDayActivate={handleDayActivate}
+					onLeaveMonth={handleLeaveMonth}
+					onSwipeEnd={handleSwipeEnd}
+					onSwipeMove={handleSwipeMove}
+					rows={weekRows.length}
+				>
+					{weekRows.map((week, row) => (
+						<CalendarGridRow
+							className="contents"
+							key={`week-${row}`}
+						>
+							{week.map((cell) => (
+								<MovieCalendarDayCell
+									col={cell.col}
+									dateKey={cell.dateKey}
+									events={
+										movieCalendarEventsByDate.get(
+											cell.dateKey,
+										) ?? []
+									}
+									isCurrentMonth={cell.isCurrentMonth}
+									isSelected={isDateSelected(
+										cell.day,
+										cell.month,
+										cell.year,
+									)}
+									key={cell.dateKey}
+									label={cell.day}
+									month={cell.month}
+									onActivate={handleDayActivate}
+									row={row}
+									year={cell.year}
+								/>
+							))}
+						</CalendarGridRow>
+					))}
+				</CalendarGrid>
+			</div>
+		);
+	};
+
 	return (
 		<div className="col-span-12 flex h-full flex-col gap-6">
 			<div className="flex flex-wrap items-center justify-between gap-3 pb-2">
@@ -457,63 +691,30 @@ export default function MovieCalendarMonthGrid() {
 			</div>
 
 			<div className="h-full rounded-xl bg-card/40 p-2 sm:p-3">
-				<CalendarGrid
-					aria-label={`${months[selectedMonth]} ${selectedYear} calendar`}
-					className="grid grid-cols-7 gap-1 sm:gap-2"
-					data-calendar-grid=""
-					dateAt={(cell) =>
-						weekRows[cell.row]?.[cell.col]?.dateKey ?? null
-					}
-					initialCell={initialCell}
-					key={`${selectedYear}-${selectedMonth}`}
-					onDayActivate={handleDayActivate}
-					onLeaveMonth={handleLeaveMonth}
-					pendingFocusDate={pendingFocusDate}
-					rows={weekRows.length}
-				>
-					<CalendarGridRow className="contents">
-						{weekDays.map((weekDay) => (
-							<span
-								className="label-mono col-span-1 mb-2 text-center sm:mb-4"
-								key={weekDay}
-								role="columnheader"
-							>
-								{weekDay}
-							</span>
-						))}
-					</CalendarGridRow>
-
-					{weekRows.map((week, row) => (
-						<CalendarGridRow
-							className="contents"
-							key={`week-${row}`}
+				{/* The weekday strip stays put; only the months slide under
+				    it, the way a paper calendar flips beneath its binding. */}
+				<div className="grid grid-cols-7 gap-1 sm:gap-2">
+					{weekDays.map((weekDay) => (
+						<span
+							className="label-mono col-span-1 mb-2 text-center sm:mb-4"
+							key={weekDay}
 						>
-							{week.map((cell) => (
-								<MovieCalendarDayCell
-									col={cell.col}
-									dateKey={cell.dateKey}
-									events={
-										movieCalendarEventsByDate.get(
-											cell.dateKey,
-										) ?? []
-									}
-									isCurrentMonth={cell.isCurrentMonth}
-									isSelected={isDateSelected(
-										cell.day,
-										cell.month,
-										cell.year,
-									)}
-									key={cell.dateKey}
-									label={cell.day}
-									month={cell.month}
-									onActivate={handleDayActivate}
-									row={row}
-									year={cell.year}
-								/>
-							))}
-						</CalendarGridRow>
+							{weekDay}
+						</span>
 					))}
-				</CalendarGrid>
+				</div>
+
+				<div className="overflow-hidden" ref={viewportRef}>
+					<div
+						className="flex w-full"
+						data-calendar-strip=""
+						ref={stripRef}
+					>
+						{renderMonthPanel(previousMonth, previousYear, false)}
+						{renderMonthPanel(selectedMonth, selectedYear, true)}
+						{renderMonthPanel(nextMonth, nextYear, false)}
+					</div>
+				</div>
 			</div>
 
 			{/* Mobile Events List - Shows below calendar on mobile screens */}

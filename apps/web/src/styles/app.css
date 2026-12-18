@@ -466,4 +466,24 @@ a {
 		background: color-mix(in srgb, var(--foreground) 10%, transparent);
 		border-radius: var(--radius-md);
 	}
+
+	/* Month carousel: previous, current and next month ride one strip
+	   that the drag translates through --calendar-strip-x; the settle
+	   transition carries a release the rest of the way. */
+	[data-calendar-strip] {
+		transform: translateX(var(--calendar-strip-x, 0px));
+	}
+
+	[data-calendar-strip][data-settling] {
+		transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+	}
+}
+
+/* The month slide reads as motion, so it goes still for people who turn
+   animations off; the view's settle timer then completes the swap at
+   once. Unlayered, so it outranks the rules above. */
+@media (prefers-reduced-motion: reduce) {
+	[data-calendar-strip][data-settling] {
+		transition: none;
+	}
 }

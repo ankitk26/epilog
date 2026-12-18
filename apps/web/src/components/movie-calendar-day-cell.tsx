@@ -94,6 +94,7 @@ export default function MovieCalendarDayCell({
 								<Image
 									alt={primaryEvent.name}
 									className="h-full w-full object-cover"
+									draggable={false}
 									height={90}
 									src={primaryEvent.image}
 									width={60}
@@ -127,6 +128,7 @@ export default function MovieCalendarDayCell({
 							<Image
 								alt={events[0].name}
 								className="h-full w-full object-cover"
+								draggable={false}
 								height={180}
 								src={events[0].image}
 								width={120}

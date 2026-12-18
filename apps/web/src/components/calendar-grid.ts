@@ -1,10 +1,13 @@
 import {
+	bindDrag,
 	byCell,
 	createGridFocus,
 	definePrimitive,
+	dragThreshold,
 	selects,
 	type GridCell,
 } from "@ui-sdk/core";
+import { createVelocityTracker } from "@ui-sdk/core/gesture";
 
 export type CalendarGridOptions = {
 	// The date key whose cell takes focus after the parent switches views.
@@ -16,6 +19,13 @@ export type CalendarGridOptions = {
 	// Navigation ran past the month's edge; the parent switches views and
 	// passes the next date back through pendingFocusDate.
 	onLeaveMonth?: (direction: 1 | -1, dateKey: string, event?: Event) => void;
+	// While the finger drags, the raw horizontal offset from the press,
+	// so the view can slide the months along with it.
+	onSwipeMove?: (offsetX: number, event: PointerEvent) => void;
+	// A swipe settled: -1 one month back, 1 one month forward, 0 spring
+	// back where it started. The parent owns the switch and its
+	// month-edge guards.
+	onSwipeEnd?: (direction: -1 | 0 | 1, event: PointerEvent) => void;
 	pendingFocusDate?: string | null;
 	rows: number;
 };
@@ -41,6 +51,8 @@ const calendarGrid = definePrimitive({
 		initialCell: "value",
 		onDayActivate: "callback",
 		onLeaveMonth: "callback",
+		onSwipeEnd: "callback",
+		onSwipeMove: "callback",
 		pendingFocusDate: "value",
 		rows: "number",
 	},
@@ -61,18 +73,91 @@ const calendarGrid = definePrimitive({
 
 		// The behavior's own focus lookup can miss while React is still
 		// committing cells, so land the focus on the element ourselves.
+		// The same date can also sit in a hidden panel's edge days, so
+		// only a live cell may take it.
 		const focusActiveElement = () => {
 			const cell = grid.active();
 			const dateKey = cell
 				? (context.options().dateAt?.(cell) ?? null)
 				: null;
 			if (!dateKey) return;
-			const el = document.querySelector<HTMLElement>(
-				`[data-date="${dateKey}"]`,
-			);
+			const el = Array.from(
+				document.querySelectorAll<HTMLElement>(
+					`[data-date="${dateKey}"]`,
+				),
+			).find((candidate) => !candidate.closest("[inert]"));
 			if (el && document.activeElement !== el) {
 				el.focus({ preventScroll: false });
 			}
+		};
+
+		// One swipe per grid at a time; a press replaces the drag before
+		// it, and a running drag ends when the grid unmounts.
+		let stopDrag: (() => void) | null = null;
+		context.onDestroy(() => stopDrag?.());
+		let press: { x: number; y: number } | null = null;
+		let swiping = false;
+		// Release velocity along x, so a quick flick counts even when it
+		// is short.
+		const velocity = createVelocityTracker();
+
+		// The swipe reports its raw pull so the view can slide the months
+		// with the finger, and settles once the gesture is clearly
+		// horizontal and deliberate. Left steps back, right forward.
+		const swipeDown = (event: PointerEvent, el: HTMLElement) => {
+			press = { x: event.clientX, y: event.clientY };
+			velocity.reset();
+			stopDrag?.();
+			stopDrag = bindDrag(el, event, {
+				threshold: dragThreshold,
+				cancelOnEscape: true,
+				onStart: () => {
+					swiping = true;
+				},
+				onMove: ({ x, event: move }) => {
+					if (!press) {
+						return;
+					}
+
+					velocity.add(move.timeStamp, x);
+					context.options().onSwipeMove?.(x - press.x, move);
+				},
+				onEnd: (end, canceled) => {
+					const started = swiping;
+					swiping = false;
+					const start = press;
+					press = null;
+					// A press that never crossed the threshold was a
+					// click, not a swipe; nothing settled.
+					if (!started) {
+						return;
+					}
+					if (canceled || !start) {
+						context.options().onSwipeEnd?.(0, end);
+						return;
+					}
+
+					const dx = end.clientX - start.x;
+					const dy = end.clientY - start.y;
+					// A vertical gesture belongs to the page's scroll,
+					// never to the months.
+					if (Math.abs(dx) <= Math.abs(dy)) {
+						context.options().onSwipeEnd?.(0, end);
+						return;
+					}
+
+					const reach = Math.max(48, el.clientWidth * 0.12);
+					const flick =
+						Math.abs(dx) >= 24 &&
+						Math.abs(velocity.velocity(end.timeStamp)) >= 0.5;
+					if (Math.abs(dx) < reach && !flick) {
+						context.options().onSwipeEnd?.(0, end);
+						return;
+					}
+
+					context.options().onSwipeEnd?.(dx < 0 ? -1 : 1, end);
+				},
+			});
 		};
 
 		return {
@@ -85,11 +170,21 @@ const calendarGrid = definePrimitive({
 				context.options().onLeaveMonth?.(direction, dateKey, event);
 			},
 			focusActiveElement,
+			swipeDown,
 		};
 	},
 	slots: (slot) => ({
 		root: slot({
 			attrs: () => ({ role: "grid" }),
+			on: {
+				// A press anywhere on the grid can grow into a month
+				// swipe; the day cells keep their own press handling.
+				pointerdown: (event, { el, api }) => {
+					if (el) {
+						api.swipeDown(event, el);
+					}
+				},
+			},
 		}),
 		row: slot({
 			attrs: () => ({ role: "row" }),
