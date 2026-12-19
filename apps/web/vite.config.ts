@@ -5,6 +5,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+import { lazyPlugins } from "vite-plus";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -23,13 +24,13 @@ export default defineConfig({
 			),
 		},
 	},
-	plugins: [
+	plugins: lazyPlugins(() => [
 		tailwindcss(),
 		tanstackStart(),
 		nitro(),
 		// Native (Rust) React Compiler — the Babel path is legacy under Vite 8.
 		viteReact({ compiler: true }),
-	],
+	]),
 	ssr: {
 		noExternal: ["@convex-dev/better-auth"],
 	},

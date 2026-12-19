@@ -280,7 +280,7 @@ export function useMonthCarousel() {
 			"height 0.32s cubic-bezier(0.22, 1, 0.36, 1)";
 		viewport.style.height = `${from}px`;
 		// Flush the start height so the transition runs from it.
-		void viewport.offsetHeight;
+		void viewport.getBoundingClientRect();
 		viewport.style.height = `${to}px`;
 	};
 

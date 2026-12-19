@@ -23,6 +23,8 @@
 		"@epilog/config": "workspace:*",
 		"convex-test": "^0.0.76",
 		"typescript": "catalog:",
-		"vitest": "^5.1.2"
+		"vite": "catalog:",
+		"vite-plus": "catalog:",
+		"vitest": "catalog:"
 	}
 }

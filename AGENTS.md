@@ -1,4 +1,5 @@
 - use pnpm for running scripts
+- the toolchain is Vite+: lint/format/type-check run through `vp` (`vp lint`, `vp fmt`, `vp check`), tests through `vp test`; config lives in the root `vite.config.ts` (lint, fmt, and test blocks) — there are no standalone oxlint/oxfmt/vitest configs or binaries anymore
 - never run the build script unless asked to do so
 - never run any type-check, lint or format unless asked to do so
 - never invoke any skills on your own

@@ -54,8 +54,10 @@ self.addEventListener("fetch", (event) => {
 				.then((response) => {
 					if (response.ok) {
 						const responseForCache = response.clone();
-						caches.open(CACHE_NAME).then((cache) => {
-							cache.put(request, responseForCache);
+						// Fire-and-forget cache fill: the network response
+						// must not wait on it.
+						void caches.open(CACHE_NAME).then((cache) => {
+							void cache.put(request, responseForCache);
 						});
 					}
 					return response;

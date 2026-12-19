@@ -15,5 +15,26 @@ catalog:
     tailwindcss: 4.3.5
     typescript: 7.0.2
     zod: ^4.6.7
+    vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+    vitest: 5.1.2
+    vite-plus: 1.11.1
 
 minimumReleaseAge: 1440
+onlyBuiltDependencies:
+    - "@tailwindcss/oxide"
+    - esbuild
+    - workerd
+overrides:
+    vite@*: "catalog:"
+    vitest@*: "catalog:"
+minimumReleaseAgeExclude:
+    - vite-plus
+    - "@voidzero-dev/*"
+    - oxlint
+    - "@oxlint/*"
+    - tsrs
+    - "@tsrs/*"
+    - oxfmt
+    - "@oxfmt/*"
+    - vitest
+    - "@vitest/*"

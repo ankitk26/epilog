@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { mount } from "@ui-sdk/core/testing";
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, expect, test } from "vite-plus/test";
 import { calendarGrid } from "./calendar-grid";
 
 declare global {

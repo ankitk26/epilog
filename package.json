@@ -12,26 +12,17 @@
 		"dev:convex": "pnpm --filter @epilog/backend dev",
 		"build": "pnpm --filter web build",
 		"types": "pnpm --filter web types",
-		"check": "oxlint && oxfmt --write",
-		"fmt": "oxfmt",
-		"lint": "oxlint",
+		"check": "vp lint && vp fmt --write",
+		"fmt": "vp fmt",
+		"lint": "vp lint",
 		"deploy:convex": "pnpm --filter @epilog/backend deploy:convex",
 		"deploy:web": "pnpm --filter web deploy"
 	},
 	"devDependencies": {
 		"@epilog/config": "workspace:*",
-		"@oxlint/plugins": "1.96.0",
 		"convex": "catalog:",
-		"oxfmt": "^0.81.0",
-		"oxlint": "^1.96.0",
-		"typescript": "catalog:"
+		"typescript": "catalog:",
+		"vite-plus": "catalog:"
 	},
-	"packageManager": "pnpm@10.17.1",
-	"pnpm": {
-		"onlyBuiltDependencies": [
-			"@tailwindcss/oxide",
-			"esbuild",
-			"workerd"
-		]
-	}
+	"packageManager": "pnpm@10.17.1"
 }

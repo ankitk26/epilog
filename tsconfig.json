@@ -3,5 +3,12 @@
 	"private": true,
 	"type": "module",
 	"extends": "@epilog/config/tsconfig.base.json",
+	"compilerOptions": {
+		// vp lint type-checks the backend too; its tests import Convex
+		// modules by .ts path (convex-test convention) and nothing emits
+		// from the root config.
+		"allowImportingTsExtensions": true,
+		"noEmit": true
+	},
 	"exclude": ["tools/oxlint/anti-slop/**"]
 }
