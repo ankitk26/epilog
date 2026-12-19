@@ -42,6 +42,11 @@ const readingSessionDateKey = (readingSession: string | undefined) =>
 		? readingSession
 		: eventDateKey();
 
+// Per-season episode counts are client-supplied numbers: keep them
+// non-negative integers so the stored array stays display-safe.
+const sanitizeEpisodeCounts = (episodesWatchedBySeason: readonly number[]) =>
+	episodesWatchedBySeason.map((count) => Math.max(0, Math.floor(count)));
+
 // The log's computed pages-read position: the book's session-chain
 // position, so the dialog and the calendar share one number. Book logs
 // only — other media types carry no pages.
@@ -290,7 +295,13 @@ const add = FunctionImpl.make(
 	databaseSchema,
 	logs,
 	"add",
-	({ media: mediaInput, status: requestedStatus, pageCount, pagesRead }) =>
+	({
+		media: mediaInput,
+		status: requestedStatus,
+		pageCount,
+		pagesRead,
+		episodesWatchedBySeason,
+	}) =>
 		Effect.gen(function* () {
 			const reader = yield* DatabaseReader;
 			const writer = yield* DatabaseWriter;
@@ -382,6 +393,14 @@ const add = FunctionImpl.make(
 			// progress-tracking books carry it.
 			const tracksProgress = status === "reading" || status === "paused";
 
+			// Episode counts ride along like a book's page counts: only
+			// progress-tracking tv logs carry them.
+			const tracksEpisodes =
+				(mediaInput.type === "tv" || mediaInput.type === "anime") &&
+				(status === "watching" ||
+					status === "paused" ||
+					status === "completed");
+
 			yield* writer
 				.table("logs")
 				.insert({
@@ -393,6 +412,12 @@ const add = FunctionImpl.make(
 					...(tracksProgress && {
 						seededPagesRead: pagesRead ?? 0,
 					}),
+					...(tracksEpisodes &&
+						episodesWatchedBySeason !== undefined && {
+							episodesWatchedBySeason: sanitizeEpisodeCounts(
+								episodesWatchedBySeason,
+							),
+						}),
 					mediaName: snapshotSource.name,
 					mediaImage: snapshotSource.image,
 					mediaReleaseYear: snapshotSource.releaseYear,
@@ -536,6 +561,7 @@ const update = FunctionImpl.make(
 		status: nextStatus,
 		pageCount,
 		pagesRead,
+		episodesWatchedBySeason,
 		customImage,
 		readingSession,
 	}) =>
@@ -613,6 +639,11 @@ const update = FunctionImpl.make(
 					status: nextStatus,
 					updatedTime: Date.now(),
 					...(pageCount !== undefined && { pageCount }),
+					...(episodesWatchedBySeason !== undefined && {
+						episodesWatchedBySeason: sanitizeEpisodeCounts(
+							episodesWatchedBySeason,
+						),
+					}),
 					...(customImage !== undefined && { customImage }),
 				})
 				.pipe(Effect.orDie);

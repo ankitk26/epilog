@@ -26,6 +26,13 @@ const bookMedia = {
 	type: "book" as const,
 };
 
+const tvMedia = {
+	name: "Severance",
+	releaseYear: 2022,
+	sourceMediaId: "tmdb:tv:95396",
+	type: "tv" as const,
+};
+
 describe("logs", () => {
 	it.effect("fails with NotSignedIn without an identity", () =>
 		Effect.gen(function* () {
@@ -90,6 +97,57 @@ describe("logs", () => {
 
 			const logs = yield* asUserA.query(refs.public.logs.all, {});
 			assertEquals(logs.length, 1);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("add and update store per-season episode counts", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: tvMedia,
+				status: "watching",
+				episodesWatchedBySeason: [4, 2],
+			});
+
+			let logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+			assertEquals(log.episodesWatchedBySeason, [4, 2]);
+
+			yield* asUserA.mutation(refs.public.logs.update, {
+				logId: log._id,
+				status: "watching",
+				episodesWatchedBySeason: [9, 0],
+			});
+
+			logs = yield* asUserA.query(refs.public.logs.all, {});
+			const updatedLog = logs[0];
+			if (!updatedLog) throw new Error("expected one log");
+			assertEquals(updatedLog.episodesWatchedBySeason, [9, 0]);
+		}).pipe(Effect.provide(TestConfect.layer)),
+	);
+
+	it.effect("add sanitizes negative per-season counts", () =>
+		Effect.gen(function* () {
+			const c = yield* TestConfect.TestConfect;
+			yield* seedUser(c, USER_A_AUTH_ID);
+
+			const asUserA = asUser(c, USER_A_AUTH_ID);
+
+			yield* asUserA.mutation(refs.public.logs.add, {
+				media: tvMedia,
+				status: "watching",
+				episodesWatchedBySeason: [-3, 2.7],
+			});
+
+			const logs = yield* asUserA.query(refs.public.logs.all, {});
+			const log = logs[0];
+			if (!log) throw new Error("expected one log");
+			assertEquals(log.episodesWatchedBySeason, [0, 2]);
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 

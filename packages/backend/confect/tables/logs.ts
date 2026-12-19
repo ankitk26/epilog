@@ -19,6 +19,10 @@ export const logFields = {
 	// computed from this seed plus the calendar session chain, so the
 	// library and the reading log cannot disagree.
 	seededPagesRead: Schema.optional(Schema.Number),
+	// Episodes watched per season for progress-tracking tv logs, aligned
+	// with the season list fetched from TMDB (index i = season i+1).
+	// Written through the log dialog like a book's page counts.
+	episodesWatchedBySeason: Schema.optional(Schema.Array(Schema.Number)),
 	// User-selected edition cover. Falls back to media.image when null.
 	customImage: Schema.optional(Schema.Union([Schema.String, Schema.Null])),
 	// Denormalized display snapshot of the media this log points to. Keeps

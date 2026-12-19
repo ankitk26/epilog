@@ -95,6 +95,7 @@ export const add = FunctionSpec.publicMutation({
 		status: Schema.optional(LogStatusSchema),
 		pageCount: Schema.optional(Schema.Number),
 		pagesRead: Schema.optional(Schema.Number),
+		episodesWatchedBySeason: Schema.optional(Schema.Array(Schema.Number)),
 	}),
 	returns: () => Schema.Literals(["Added to library", "Already added"]),
 });
@@ -126,6 +127,7 @@ export const update = FunctionSpec.publicMutation({
 		status: LogStatusSchema,
 		pageCount: Schema.optional(Schema.Number),
 		pagesRead: Schema.optional(Schema.Number),
+		episodesWatchedBySeason: Schema.optional(Schema.Array(Schema.Number)),
 		customImage: Schema.optional(
 			Schema.Union([Schema.String, Schema.Null]),
 		),

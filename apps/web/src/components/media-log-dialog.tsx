@@ -28,6 +28,9 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { Progress } from "@/components/progress";
+import TvSeasonProgress, {
+	type TvSeason,
+} from "@/components/tv-season-progress";
 import { useFullSheet } from "@/hooks/use-full-sheet";
 import { creatorPhrase } from "@/lib/creator-phrase";
 import {
@@ -48,6 +51,7 @@ export type MediaLogDialogMedia = {
 };
 
 export type MediaLogDialogValues = {
+	episodesWatchedBySeason?: readonly number[];
 	pageCount: number | undefined;
 	pagesRead: number | undefined;
 	status: LogStatus | null;
@@ -58,6 +62,7 @@ type MediaLogDialogProps = {
 	// in the cover picker.
 	body?: ReactNode;
 	deleteLabel?: string;
+	initialEpisodesWatchedBySeason?: readonly number[];
 	initialPageCount?: number;
 	initialPagesRead?: number;
 	initialStatus?: LogStatus | null;
@@ -75,6 +80,9 @@ type MediaLogDialogProps = {
 	onSubmit: (values: MediaLogDialogValues) => void;
 	open: boolean;
 	posterAction?: ReactNode;
+	// TMDB season list for tv progress; without it the season section
+	// stays hidden even for a tracking status.
+	seasons?: TvSeason[];
 	statusNote?: string;
 	submitLabel: string;
 	submittingLabel: string;
@@ -89,6 +97,7 @@ type MediaLogDialogProps = {
 export default function MediaLogDialog({
 	body,
 	deleteLabel,
+	initialEpisodesWatchedBySeason,
 	initialPageCount,
 	initialPagesRead,
 	initialStatus,
@@ -102,6 +111,7 @@ export default function MediaLogDialog({
 	onSubmit,
 	open,
 	posterAction,
+	seasons,
 	statusNote,
 	submitLabel,
 	submittingLabel,
@@ -122,6 +132,9 @@ export default function MediaLogDialog({
 				{body ?? (
 					<MediaLogDialogForm
 						deleteLabel={deleteLabel}
+						initialEpisodesWatchedBySeason={
+							initialEpisodesWatchedBySeason
+						}
 						initialPageCount={initialPageCount}
 						initialPagesRead={initialPagesRead}
 						initialStatus={initialStatus}
@@ -134,6 +147,7 @@ export default function MediaLogDialog({
 						onOpenChange={onOpenChange}
 						onSubmit={onSubmit}
 						posterAction={posterAction}
+						seasons={seasons}
 						statusNote={statusNote}
 						submitLabel={submitLabel}
 						submittingLabel={submittingLabel}
@@ -146,6 +160,7 @@ export default function MediaLogDialog({
 
 function MediaLogDialogForm({
 	deleteLabel,
+	initialEpisodesWatchedBySeason,
 	initialPageCount,
 	initialPagesRead,
 	initialStatus,
@@ -158,6 +173,7 @@ function MediaLogDialogForm({
 	onOpenChange,
 	onSubmit,
 	posterAction,
+	seasons,
 	statusNote,
 	submitLabel,
 	submittingLabel,
@@ -171,6 +187,11 @@ function MediaLogDialogForm({
 	const [pagesRead, setPagesRead] = useState<number | undefined>(
 		initialPagesRead,
 	);
+	const [episodesWatchedBySeason, setEpisodesWatchedBySeason] = useState<
+		readonly number[] | undefined
+	>(initialEpisodesWatchedBySeason);
+
+	const seasonList = seasons ?? [];
 
 	const title = media.name || "Untitled";
 	const isBookWithProgress =
@@ -185,10 +206,38 @@ function MediaLogDialogForm({
 	const effectivePagesRead = isBookWithProgress
 		? (pagesRead ?? 0)
 		: pagesRead;
+	// Episode progress is a tv concern: it shows while watching or
+	// paused, and a completed show reads as fully watched until stored
+	// values say otherwise.
+	const tracksEpisodes =
+		media.type === "tv" &&
+		seasonList.length > 0 &&
+		(status === "watching" ||
+			status === "paused" ||
+			status === "completed");
+	const effectiveEpisodesWatchedBySeason =
+		episodesWatchedBySeason ??
+		(status === "completed" && seasonList.length > 0
+			? seasonList.map((season) => season.episodeCount)
+			: undefined);
+	const sameWatchList = (
+		a: readonly number[] | undefined,
+		b: readonly number[] | undefined,
+	) =>
+		a === b ||
+		(a !== undefined &&
+			b !== undefined &&
+			a.length === b.length &&
+			a.every((value, index) => value === b[index]));
 	const hasChanges =
 		status !== (initialStatus ?? null) ||
 		pageCount !== initialPageCount ||
-		effectivePagesRead !== initialPagesRead;
+		effectivePagesRead !== initialPagesRead ||
+		(tracksEpisodes &&
+			!sameWatchList(
+				episodesWatchedBySeason,
+				initialEpisodesWatchedBySeason,
+			));
 	// Adding a new entry only needs a status; editing one is saved once
 	// something actually changed. Both modes still require valid page
 	// progress, otherwise the backend InvalidPageCount rejection reaches the
@@ -204,10 +253,41 @@ function MediaLogDialogForm({
 
 	const handleSubmit = () => {
 		if (!status) return;
+
+		// Stored values go out as-is; a completed show with nothing stored
+		// yet submits its full counts, like a finished book jumping to the
+		// page count.
+		const shouldSendEpisodes =
+			tracksEpisodes &&
+			(episodesWatchedBySeason !== undefined || status === "completed");
+
 		onSubmit({
 			pageCount,
 			pagesRead: effectivePagesRead,
 			status,
+			...(shouldSendEpisodes && {
+				episodesWatchedBySeason:
+					effectiveEpisodesWatchedBySeason ?? seasonList.map(() => 0),
+			}),
+		});
+	};
+
+	const handleStatusChange = (next: LogStatus) => {
+		setStatus(next);
+		// Marking a show completed fills every season to its episode count,
+		// mirroring a book finished at its page count.
+		if (next === "completed" && seasonList.length > 0) {
+			setEpisodesWatchedBySeason(
+				seasonList.map((season) => season.episodeCount),
+			);
+		}
+	};
+
+	const handleSeasonWatchChange = (index: number, value: number) => {
+		setEpisodesWatchedBySeason((prev) => {
+			const next = seasonList.map((_, i) => prev?.[i] ?? 0);
+			next[index] = value;
+			return next;
 		});
 	};
 
@@ -364,7 +444,7 @@ function MediaLogDialogForm({
 							<MediaLogStatusList
 								disabled={isSubmitting}
 								mediaType={media.type}
-								onChange={setStatus}
+								onChange={handleStatusChange}
 								onKeyDown={handleStatusKeyDown}
 								ref={statusListRef}
 								value={status}
@@ -417,6 +497,17 @@ function MediaLogDialogForm({
 									/>
 								</div>
 							</ReadingProgressSection>
+						)}
+
+						{tracksEpisodes && (
+							<TvSeasonProgress
+								onChange={handleSeasonWatchChange}
+								seasons={seasonList}
+								watched={
+									effectiveEpisodesWatchedBySeason ??
+									seasonList.map(() => 0)
+								}
+							/>
 						)}
 					</div>
 				</div>

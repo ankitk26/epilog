@@ -1,10 +1,11 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
 import { ImagesIcon } from "@phosphor-icons/react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
 import type { FunctionReturnType } from "convex/server";
 import { useState, useEffect } from "react";
+import { getTmdbTvSeasons } from "@/actions/get-tmdb-tv-seasons";
 import BookCoverPicker from "@/components/book-cover-picker";
 import { Button } from "@/components/button";
 import MediaLogDialog, {
@@ -66,6 +67,17 @@ function MediaLogDetailsDialogContent({
 	const [customImage, setCustomImage] = useState<string | null | undefined>(
 		log.customImage ?? undefined,
 	);
+
+	// Season episode counts power the tv progress view; the log's
+	// saved per-season values prefill the dialog.
+	const tvSeasonsQuery = useQuery({
+		queryKey: ["tmdb-tv-seasons", log.metadata.sourceMediaId],
+		queryFn: () =>
+			getTmdbTvSeasons({
+				data: { sourceMediaId: log.metadata.sourceMediaId },
+			}),
+		enabled: mediaType === "tv" && !!log.metadata.sourceMediaId,
+	});
 
 	// The covers picker is a nested step: hardware back returns to the
 	// main view, and closing the dialog resets it so a reopen starts fresh.
@@ -133,6 +145,9 @@ function MediaLogDetailsDialogContent({
 			...(values.pagesRead !== undefined && {
 				pagesRead: values.pagesRead,
 			}),
+			...(values.episodesWatchedBySeason !== undefined && {
+				episodesWatchedBySeason: values.episodesWatchedBySeason,
+			}),
 		});
 	};
 
@@ -174,6 +189,7 @@ function MediaLogDetailsDialogContent({
 	return (
 		<MediaLogDialog
 			body={coverPicker}
+			initialEpisodesWatchedBySeason={log.episodesWatchedBySeason}
 			initialPageCount={log.pageCount ?? undefined}
 			initialPagesRead={log.pagesRead ?? 0}
 			initialStatus={asLogStatus(log.status)}
@@ -205,6 +221,7 @@ function MediaLogDetailsDialogContent({
 					</Button>
 				) : undefined
 			}
+			seasons={tvSeasonsQuery.data?.seasons}
 			statusNote={statusNote}
 			submitLabel="Save"
 			submittingLabel="Saving…"

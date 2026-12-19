@@ -3,6 +3,7 @@ import { api } from "@convex/_generated/api";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
 import { getTmdbMediaCreator } from "@/actions/get-tmdb-media-creator";
+import { getTmdbTvSeasons } from "@/actions/get-tmdb-tv-seasons";
 import MediaLogDialog, {
 	type MediaLogDialogValues,
 } from "@/components/media-log-dialog";
@@ -43,6 +44,21 @@ export default function AddMediaToLogDialog({
 		enabled: !!media && (media.type === "movie" || media.type === "tv"),
 	});
 
+	// Season episode counts power the tv progress view; other types have
+	// no use for them.
+	const tvSeasonsQuery = useQuery({
+		queryKey: ["tmdb-tv-seasons", media?.sourceId],
+		queryFn: async () => {
+			if (!media || media.type !== "tv") {
+				return null;
+			}
+			return await getTmdbTvSeasons({
+				data: { sourceMediaId: media.sourceId },
+			});
+		},
+		enabled: !!media && media.type === "tv",
+	});
+
 	const addMutation = useMutation({
 		mutationFn: useConvexMutation(api.logs.add),
 		onSuccess: (response: string) => {
@@ -80,6 +96,9 @@ export default function AddMediaToLogDialog({
 			...(values.pagesRead !== undefined && {
 				pagesRead: values.pagesRead,
 			}),
+			...(values.episodesWatchedBySeason !== undefined && {
+				episodesWatchedBySeason: values.episodesWatchedBySeason,
+			}),
 		});
 	};
 
@@ -99,6 +118,7 @@ export default function AddMediaToLogDialog({
 			onOpenChange={onOpenChange}
 			onSubmit={handleAdd}
 			open={open}
+			seasons={tvSeasonsQuery.data?.seasons}
 			submitLabel="Add to library"
 			submittingLabel="Adding…"
 			isSubmitting={addMutation.isPending}
