@@ -394,9 +394,10 @@ const add = FunctionImpl.make(
 			const tracksProgress = status === "reading" || status === "paused";
 
 			// Episode counts ride along like a book's page counts: only
-			// progress-tracking tv logs carry them.
+			// progress-tracking tv logs carry them. Anime is excluded —
+			// it comes from MAL, so TMDB season data doesn't apply.
 			const tracksEpisodes =
-				(mediaInput.type === "tv" || mediaInput.type === "anime") &&
+				mediaInput.type === "tv" &&
 				(status === "watching" ||
 					status === "paused" ||
 					status === "completed");
