@@ -1,4 +1,4 @@
-import { CaretLeftIcon, SpinnerIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getBookEditionCovers } from "@/actions/get-book-editions";
@@ -185,16 +185,10 @@ export default function BookCoverPicker({
 						editionCount === 0 ||
 						!hasSelectionChanged
 					}
+					loading={isApplying}
 					onClick={() => onApply(selected)}
 				>
-					{isApplying ? (
-						<>
-							<SpinnerIcon className="size-4 animate-spin" />
-							Updating…
-						</>
-					) : (
-						"Update cover"
-					)}
+					Update cover
 				</Button>
 			</div>
 		</div>

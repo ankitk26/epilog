@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, SpinnerIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import {
 	Dialog,
@@ -130,16 +130,10 @@ export default function MovieCalendarAddEventDialog({
 						<Button
 							className="w-full sm:w-auto"
 							disabled={!query || isFetching}
+							loading={isFetching}
 							type="submit"
 						>
-							{isFetching ? (
-								<>
-									<SpinnerIcon className="size-3.5 animate-spin" />
-									Searching…
-								</>
-							) : (
-								"Search"
-							)}
+							Search
 						</Button>
 					</form>
 					<div className="min-h-0 flex-1 overflow-y-auto pt-1 pr-1">

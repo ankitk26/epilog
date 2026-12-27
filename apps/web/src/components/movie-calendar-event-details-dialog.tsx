@@ -1,6 +1,6 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
-import { SpinnerIcon, XIcon } from "@phosphor-icons/react";
+import { XIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { DateInput } from "@ui-sdk/react/date-input";
 import {
@@ -210,6 +210,7 @@ export default function MovieCalendarEventDetailsDialog({
 					<div className="flex shrink-0 flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
 						<Button
 							disabled={isLoading}
+							loading={deleteEventMutation.isPending}
 							onClick={() =>
 								deleteEventMutation.mutate({
 									movieEventId: event.movieEventId,
@@ -218,11 +219,7 @@ export default function MovieCalendarEventDetailsDialog({
 							type="button"
 							variant="destructive"
 						>
-							{deleteEventMutation.isPending ? (
-								<SpinnerIcon className="size-4 animate-spin" />
-							) : (
-								"Delete event"
-							)}
+							Delete event
 						</Button>
 
 						<div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -236,13 +233,10 @@ export default function MovieCalendarEventDetailsDialog({
 							</Button>
 							<Button
 								disabled={isLoading || !hasDateChanged}
+								loading={updateEventDateMutation.isPending}
 								type="submit"
 							>
-								{updateEventDateMutation.isPending ? (
-									<SpinnerIcon className="size-4 animate-spin" />
-								) : (
-									"Update date"
-								)}
+								Update date
 							</Button>
 						</div>
 					</div>

@@ -1,6 +1,6 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
-import { SpinnerIcon } from "@phosphor-icons/react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
 import { Image } from "@unpic/react";
@@ -101,7 +101,7 @@ export default function MovieCalendarSearchResultRow({
 			<div className="min-w-0 flex-1">
 				<div className="flex items-center gap-2">
 					{isAdding && (
-						<SpinnerIcon className="size-3.5 animate-spin text-muted-foreground" />
+						<CircleNotchIcon className="size-3.5 animate-spin text-muted-foreground" />
 					)}
 					<h4 className="truncate text-sm font-normal text-foreground">
 						{media.name}

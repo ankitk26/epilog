@@ -1,9 +1,4 @@
-import {
-	ArrowLeftIcon,
-	SpinnerIcon,
-	TrashSimpleIcon,
-	XIcon,
-} from "@phosphor-icons/react";
+import { ArrowLeftIcon, TrashSimpleIcon, XIcon } from "@phosphor-icons/react";
 import {
 	Dialog,
 	DialogBackdrop,
@@ -85,7 +80,6 @@ type MediaLogDialogProps = {
 	seasons?: TvSeason[];
 	statusNote?: string;
 	submitLabel: string;
-	submittingLabel: string;
 };
 
 /**
@@ -114,7 +108,6 @@ export default function MediaLogDialog({
 	seasons,
 	statusNote,
 	submitLabel,
-	submittingLabel,
 }: MediaLogDialogProps) {
 	const { isFull, ref: sheetRef } = useFullSheet(open);
 
@@ -150,7 +143,6 @@ export default function MediaLogDialog({
 						seasons={seasons}
 						statusNote={statusNote}
 						submitLabel={submitLabel}
-						submittingLabel={submittingLabel}
 					/>
 				)}
 			</DialogContent>
@@ -176,7 +168,6 @@ function MediaLogDialogForm({
 	seasons,
 	statusNote,
 	submitLabel,
-	submittingLabel,
 }: Omit<MediaLogDialogProps, "body" | "open">) {
 	const [status, setStatus] = useState<LogStatus | null>(
 		initialStatus ?? null,
@@ -525,20 +516,15 @@ function MediaLogDialogForm({
 								render={
 									<Button
 										disabled={isSubmitting}
+										loading={isDeleting}
 										onClick={onDelete}
 										variant="destructive"
 									>
-										{isDeleting ? (
-											<SpinnerIcon className="size-4 animate-spin" />
-										) : (
-											<TrashSimpleIcon
-												className="size-3.5"
-												weight="bold"
-											/>
-										)}
-										{isDeleting
-											? "Deleting…"
-											: (deleteLabel ?? "Delete")}
+										<TrashSimpleIcon
+											className="size-3.5"
+											weight="bold"
+										/>
+										{deleteLabel ?? "Delete"}
 									</Button>
 								}
 							/>
@@ -561,17 +547,11 @@ function MediaLogDialogForm({
 							render={
 								<Button
 									disabled={isSubmitting || !canSubmit}
+									loading={isSubmitting}
 									ref={saveRef}
 									type="submit"
 								>
-									{isSubmitting ? (
-										<>
-											<SpinnerIcon className="size-4 animate-spin" />
-											{submittingLabel}
-										</>
-									) : (
-										submitLabel
-									)}
+									{submitLabel}
 								</Button>
 							}
 						/>

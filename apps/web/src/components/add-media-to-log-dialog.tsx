@@ -120,7 +120,6 @@ export default function AddMediaToLogDialog({
 			open={open}
 			seasons={tvSeasonsQuery.data?.seasons}
 			submitLabel="Add to library"
-			submittingLabel="Adding…"
 			isSubmitting={addMutation.isPending}
 		/>
 	);

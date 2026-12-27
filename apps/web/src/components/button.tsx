@@ -1,9 +1,10 @@
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const base =
-	"group/button inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding font-mono text-xs font-medium tracking-[0.08em] uppercase whitespace-nowrap outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+	"group/button relative inline-flex shrink-0 items-center justify-center rounded-full border border-transparent bg-clip-padding font-mono text-xs font-medium tracking-[0.08em] uppercase whitespace-nowrap outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
 
 const variants = {
 	default: "bg-primary text-primary-foreground hover:bg-primary/85",
@@ -32,22 +33,43 @@ const sizes = {
 type ButtonVariant = keyof typeof variants;
 type ButtonSize = keyof typeof sizes;
 
-type ButtonProps = ComponentProps<typeof ButtonPrimitive> & {
+type ButtonProps = Omit<ComponentProps<typeof ButtonPrimitive>, "children"> & {
 	variant?: ButtonVariant;
 	size?: ButtonSize;
+	/**
+	 * Replaces the content with a centered spinner while pending. The label
+	 * stays rendered (hidden) so the button keeps its width.
+	 */
+	loading?: boolean;
+	children?: ReactNode;
 };
 
 function Button({
 	className,
 	variant = "default",
 	size = "default",
+	loading = false,
+	children,
+	disabled,
 	...props
 }: ButtonProps) {
 	return (
 		<ButtonPrimitive
 			className={cn(base, variants[variant], sizes[size], className)}
+			disabled={disabled || loading}
 			{...props}
-		/>
+		>
+			{loading ? (
+				<>
+					<span aria-hidden className="invisible contents">
+						{children}
+					</span>
+					<CircleNotchIcon className="absolute inset-0 m-auto animate-spin" />
+				</>
+			) : (
+				children
+			)}
+		</ButtonPrimitive>
 	);
 }
 

@@ -224,7 +224,6 @@ function MediaLogDetailsDialogContent({
 			seasons={tvSeasonsQuery.data?.seasons}
 			statusNote={statusNote}
 			submitLabel="Save"
-			submittingLabel="Saving…"
 		/>
 	);
 }

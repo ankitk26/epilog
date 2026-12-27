@@ -693,6 +693,7 @@ export default function BookLogAddSessionDialog({
 						disabled={
 							!selectedMediaId || addSessionMutation.isPending
 						}
+						loading={addSessionMutation.isPending}
 						type="submit"
 					>
 						Save

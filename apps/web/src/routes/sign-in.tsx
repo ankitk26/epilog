@@ -1,4 +1,4 @@
-import { GoogleLogoIcon, SpinnerIcon } from "@phosphor-icons/react";
+import { GoogleLogoIcon } from "@phosphor-icons/react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@/components/button";
@@ -28,6 +28,7 @@ function SignInPage() {
 						className="w-full"
 						size="lg"
 						disabled={isLoading}
+						loading={isLoading}
 						onClick={async () => {
 							setIsLoading(true);
 							await authClient.signIn.social({
@@ -35,17 +36,8 @@ function SignInPage() {
 							});
 						}}
 					>
-						{isLoading ? (
-							<>
-								<SpinnerIcon className="size-5 animate-spin" />
-								Signing in…
-							</>
-						) : (
-							<>
-								<GoogleLogoIcon className="size-5" />
-								Continue with Google
-							</>
-						)}
+						<GoogleLogoIcon className="size-5" />
+						Continue with Google
 					</Button>
 				</div>
 			</div>
