@@ -1,9 +1,9 @@
 import {
 	BookIcon,
-	BookOpenIcon,
+	BooksIcon,
 	FilmSlateIcon,
-	SparkleIcon,
-	TelevisionIcon,
+	MonitorPlayIcon,
+	OnigiriIcon,
 } from "@phosphor-icons/react";
 import type { IconProps } from "@phosphor-icons/react";
 import type { MediaType } from "@/types";
@@ -19,7 +19,7 @@ export default function MediaTypeIcon({
 	}
 
 	if (type === "manga") {
-		return <BookOpenIcon {...props} />;
+		return <BooksIcon {...props} />;
 	}
 
 	if (type === "movie") {
@@ -27,8 +27,8 @@ export default function MediaTypeIcon({
 	}
 
 	if (type === "anime") {
-		return <SparkleIcon {...props} />;
+		return <OnigiriIcon {...props} />;
 	}
 
-	return <TelevisionIcon {...props} />;
+	return <MonitorPlayIcon {...props} />;
 }
