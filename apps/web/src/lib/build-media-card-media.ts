@@ -1,10 +1,7 @@
-import type { api } from "@convex/_generated/api";
-import type { FunctionReturnType } from "convex/server";
 import type { MediaCardMedia } from "@/components/media-card";
+import type { LibraryLog } from "@/lib/book-progress";
 
-type Log = FunctionReturnType<typeof api.logs.all>[0];
-
-export function toMediaCardMedia(log: Log): MediaCardMedia {
+export function toMediaCardMedia(log: LibraryLog): MediaCardMedia {
 	return {
 		imageUrl: log.customImage ?? log.metadata.image,
 		name: log.metadata.name || "Untitled",

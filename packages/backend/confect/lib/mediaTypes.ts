@@ -1,17 +1,11 @@
 import * as Schema from "effect/Schema";
 
-// Effect Schema definitions for the media domain. The literal sets must stay
-// in sync with the runtime config in `mediaStatuses.ts`.
-export const MediaTypeSchema = Schema.Literals([
-	"anime",
-	"movie",
-	"tv",
-	"book",
-	"manga",
-] as const);
-export type MediaType = typeof MediaTypeSchema.Type;
+// The canonical literal sets for the media domain. The runtime config in
+// `mediaStatuses.ts` is compile-time checked against these, so the API
+// schemas and the UI config cannot drift apart.
+export const mediaTypes = ["movie", "tv", "anime", "book", "manga"] as const;
 
-export const LogStatusSchema = Schema.Literals([
+export const logStatuses = [
 	"interested",
 	"tbr",
 	"reading",
@@ -25,5 +19,10 @@ export const LogStatusSchema = Schema.Literals([
 	"waiting",
 	"completed",
 	"dropped",
-] as const);
+] as const;
+
+export const MediaTypeSchema = Schema.Literals(mediaTypes);
+export type MediaType = typeof MediaTypeSchema.Type;
+
+export const LogStatusSchema = Schema.Literals(logStatuses);
 export type LogStatus = typeof LogStatusSchema.Type;

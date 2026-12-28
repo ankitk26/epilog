@@ -8,6 +8,7 @@ import {
 	searchMediaAPIOutput,
 	searchMediaListAPIOutput,
 } from "@/types";
+import type { OpenLibraryBookSearchOutput } from "@/types";
 
 const SEARCH_LIMIT = 20;
 const SEARCH_TIMEOUT_MS = 10_000;
@@ -30,21 +31,7 @@ const openLibrarySearchFields = [
 	"editions.language",
 ];
 
-type OpenLibraryBookDoc = {
-	key: string;
-	title: string;
-	author_name?: string[];
-	author_alternative_name?: string[];
-	cover_i?: number;
-	first_publish_year?: number;
-	editions?: {
-		docs: Array<{
-			title?: string;
-			cover_i?: number;
-			language?: string[];
-		}>;
-	};
-};
+type OpenLibraryBookDoc = OpenLibraryBookSearchOutput["docs"][number];
 
 function getAuthorName(book: {
 	author_alternative_name?: string[];

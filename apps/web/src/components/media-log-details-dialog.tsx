@@ -3,7 +3,6 @@ import { api } from "@convex/_generated/api";
 import { ImagesIcon } from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
-import type { FunctionReturnType } from "convex/server";
 import { useState, useEffect } from "react";
 import { getTmdbTvSeasons } from "@/actions/get-tmdb-tv-seasons";
 import BookCoverPicker from "@/components/book-cover-picker";
@@ -12,14 +11,13 @@ import MediaLogDialog, {
 	type MediaLogDialogValues,
 } from "@/components/media-log-dialog";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
+import type { LibraryLog } from "@/lib/book-progress";
 import { getLocalDateKey } from "@/lib/local-date-key";
 import { formatLogDate, statusPhrase } from "@/lib/media-labels";
 import type { LogStatus } from "@/types";
 
-type Log = FunctionReturnType<typeof api.logs.all>[0];
-
 type Props = {
-	log: Log | null;
+	log: LibraryLog | null;
 	// Present when the dialog opens on top of another view; the header
 	// grows a back arrow that returns there.
 	onBack?: () => void;
@@ -57,7 +55,7 @@ function MediaLogDetailsDialogContent({
 	open,
 	onOpenChange,
 }: {
-	log: Log;
+	log: LibraryLog;
 	onBack?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;

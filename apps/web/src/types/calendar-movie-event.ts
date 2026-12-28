@@ -1,13 +1,3 @@
-import type { Id } from "@convex/_generated/dataModel";
-
-export type CalendarMovieEvent = {
-	_id: Id<"media">;
-	_creationTime: number;
-	name: string;
-	image?: string | null;
-	releaseYear: number | null;
-	sourceMediaId: string;
-	type: "anime" | "movie" | "tv" | "book" | "manga";
-	movieEventId: Id<"movieEvents">;
-	eventDate: string;
-};
+// The calendar event shape lives on the backend API spec; re-exporting
+// it keeps the spec's Effect Schema the single source of truth.
+export type { CalendarMovieEvent } from "@backend/apiShapes";

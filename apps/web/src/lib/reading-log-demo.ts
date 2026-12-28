@@ -1,9 +1,6 @@
-import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
+import type { LibraryLog } from "@/lib/book-progress";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
-
-type LibraryLog = FunctionReturnType<typeof api.logs.all>[0];
 
 // Demo-only preview: builds November 2026 from the library's own
 // finished/reading books, so the calendar can be tried before real

@@ -4,19 +4,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "@ui-sdk/react/toast";
 import { getTmdbMediaCreator } from "@/actions/get-tmdb-media-creator";
 import { getTmdbTvSeasons } from "@/actions/get-tmdb-tv-seasons";
+import type { MediaCardMedia } from "@/components/media-card";
 import MediaLogDialog, {
 	type MediaLogDialogValues,
 } from "@/components/media-log-dialog";
 import type { MediaType } from "@/types";
 
-type Media = {
-	imageUrl: string | undefined | null;
-	name: string;
-	releaseYear: number | null;
-	sourceId: string;
-	type: MediaType;
-	creator?: string | null;
-};
+type Media = MediaCardMedia & { sourceId: string };
 
 type Props = {
 	media: Media | null;

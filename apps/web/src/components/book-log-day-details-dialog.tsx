@@ -25,6 +25,7 @@ import { Input } from "@/components/input";
 import MediaLogDetailsDialog from "@/components/media-log-details-dialog";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useFullSheet } from "@/hooks/use-full-sheet";
+import type { LibraryLog } from "@/lib/book-progress";
 import { cn } from "@/lib/utils";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
@@ -35,8 +36,6 @@ type Props = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
-
-type LibraryLog = FunctionReturnType<typeof api.logs.all>[0];
 
 const formatDate = (dateKey: string) =>
 	new Intl.DateTimeFormat("en-US", {

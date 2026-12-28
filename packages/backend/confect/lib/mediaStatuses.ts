@@ -1,7 +1,12 @@
-export const mediaTypes = ["movie", "tv", "anime", "book", "manga"] as const;
-export type MediaType = (typeof mediaTypes)[number];
+import { mediaTypes, type LogStatus, type MediaType } from "./mediaTypes";
 
-export const mediaStatusConfig = {
+export { mediaTypes };
+export type { LogStatus, MediaType };
+
+// Compile-time checked against the canonical literal sets in
+// `mediaTypes.ts`: a status or media type the schemas don't know is a
+// type error here, and so is a schema literal missing from this config.
+const mediaStatusConfig = {
 	reading: { label: "Reading", mediaTypes: ["book", "manga"] },
 	watching: { label: "Watching", mediaTypes: ["movie", "tv", "anime"] },
 	paused: {
@@ -18,9 +23,10 @@ export const mediaStatusConfig = {
 	waiting: { label: "Waiting for New Season", mediaTypes: ["tv", "anime"] },
 	completed: { label: "Completed", mediaTypes: ["tv", "anime"] },
 	dropped: { label: "Dropped", mediaTypes: ["tv", "anime"] },
-} as const;
-
-export type LogStatus = keyof typeof mediaStatusConfig;
+} as const satisfies Record<
+	LogStatus,
+	{ readonly label: string; readonly mediaTypes: readonly MediaType[] }
+>;
 
 const logStatuses = Object.keys(mediaStatusConfig).filter(
 	(status): status is LogStatus => status in mediaStatusConfig,

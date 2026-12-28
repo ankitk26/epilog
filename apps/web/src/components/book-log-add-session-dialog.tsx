@@ -34,6 +34,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
 import { useFullSheet } from "@/hooks/use-full-sheet";
+import type { LibraryLog } from "@/lib/book-progress";
 import { getLocalDateKey } from "@/lib/local-date-key";
 import { statusLabel } from "@/lib/media-labels";
 import { cn } from "@/lib/utils";
@@ -49,8 +50,6 @@ type Props = {
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 };
-
-type LibraryLog = FunctionReturnType<typeof api.logs.all>[0];
 
 const formatDate = (dateKey: string) =>
 	new Intl.DateTimeFormat("en-US", {

@@ -5,6 +5,7 @@ import media from "./_generated/tables/media";
 import { LogStatusSchema, MediaTypeSchema } from "./lib/mediaTypes";
 import RequireUser from "./middleware/RequireUser.spec";
 import { logFields } from "./tables/logs";
+import { mediaFields } from "./tables/media";
 
 export class LogNotFound extends Schema.TaggedError<LogNotFound>()(
 	"LogNotFound",
@@ -28,17 +29,11 @@ export class InvalidPageCount extends Schema.TaggedError<InvalidPageCount>()(
 
 // A log joined with its media metadata: either the full media document
 // (when a log has no snapshot) or the denormalized display snapshot
-// stored on the log itself.
+// stored on the log itself — the media doc's own display fields, reused
+// from the media table so the snapshot cannot drift from it.
 const logMetadata = Schema.Union([
 	media.Doc,
-	Schema.Struct({
-		name: Schema.String,
-		image: Schema.optional(Schema.Union([Schema.String, Schema.Null])),
-		releaseYear: Schema.Union([Schema.Number, Schema.Null]),
-		creator: Schema.optional(Schema.Union([Schema.String, Schema.Null])),
-		type: MediaTypeSchema,
-		sourceMediaId: Schema.String,
-	}),
+	Schema.Struct(mediaFields),
 ]);
 
 // A log joined with its media metadata: either the full media document

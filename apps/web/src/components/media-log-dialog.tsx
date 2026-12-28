@@ -22,6 +22,7 @@ import type {
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/button";
 import { Input } from "@/components/input";
+import type { MediaCardMedia } from "@/components/media-card";
 import { Progress } from "@/components/progress";
 import TvSeasonProgress, {
 	type TvSeason,
@@ -37,13 +38,7 @@ import { cn } from "@/lib/utils";
 import type { LogStatus, MediaType } from "@/types";
 import { statusOrderByMediaType } from "@/types";
 
-export type MediaLogDialogMedia = {
-	creator?: string | null;
-	imageUrl: string | undefined | null;
-	name: string;
-	releaseYear: number | null;
-	type: MediaType;
-};
+export type MediaLogDialogMedia = Omit<MediaCardMedia, "secondaryText">;
 
 export type MediaLogDialogValues = {
 	episodesWatchedBySeason?: readonly number[];

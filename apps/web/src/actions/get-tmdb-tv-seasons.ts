@@ -2,6 +2,7 @@ import { betterFetch } from "@better-fetch/fetch";
 import { createServerFn } from "@tanstack/react-start";
 import { Effect } from "effect";
 import z from "zod";
+import type { TvSeason } from "@/components/tv-season-progress";
 import {
 	providerFetch,
 	ProviderUnavailable,
@@ -20,10 +21,7 @@ const tmdbTvSeasonsOutput = z.object({
 });
 
 export type TvSeasonsAPIOutput = {
-	seasons: {
-		seasonNumber: number;
-		episodeCount: number;
-	}[];
+	seasons: TvSeason[];
 };
 
 function extractTmdbId(sourceMediaId: string): string | null {

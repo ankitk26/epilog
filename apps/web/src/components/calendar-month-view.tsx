@@ -17,8 +17,6 @@ import {
 	useMonthCarousel,
 } from "@/hooks/use-month-carousel";
 
-type DialogDate = { day: number; month: number; year: number };
-
 type CalendarMonthViewProps<T> = {
 	// The day → entries map behind every cell, the day lists and the
 	// details dialogs.
@@ -42,12 +40,12 @@ type CalendarMonthViewProps<T> = {
 		openAdd: () => void;
 	}) => ReactNode;
 	renderAddDialog: (args: {
-		date: DialogDate;
+		date: SelectedDate;
 		onBack?: () => void;
 		onClose: () => void;
 	}) => ReactNode;
 	renderDetailsDialog: (args: {
-		date: DialogDate;
+		date: SelectedDate;
 		dateKey: string;
 		entries: T[];
 		onAdd?: () => void;
@@ -94,8 +92,8 @@ export default function CalendarMonthView<T>({
 	// The add and details dialogs are different components per calendar,
 	// but the flow between them is one state machine: a day's details can
 	// open the add flow, and its back arrow returns to the details.
-	const [addDate, setAddDate] = useState<DialogDate | null>(null);
-	const [detailsDate, setDetailsDate] = useState<DialogDate | null>(null);
+	const [addDate, setAddDate] = useState<SelectedDate | null>(null);
+	const [detailsDate, setDetailsDate] = useState<SelectedDate | null>(null);
 	const [addCameFromDetails, setAddCameFromDetails] = useState(false);
 
 	const handleAddFromDetails = () => {

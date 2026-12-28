@@ -51,69 +51,6 @@ export const mediaSearchAPIOutput = z.object({
 	),
 });
 
-export type MediaSearchOutput = z.infer<typeof mediaSearchAPIOutput>;
-
-export const animeSearchAPIOutput = z.object({
-	data: z.array(
-		z.object({
-			mal_id: z.number(),
-			images: z.object({
-				jpg: z.object({
-					large_image_url: z.string().nullable(),
-				}),
-				webp: z.object({
-					large_image_url: z.string().nullable(),
-				}),
-			}),
-			title: z.string().nullable().optional(),
-			title_english: z.string().nullable().optional(),
-			aired: z.object({
-				from: z.string().nullable().optional(),
-			}),
-			studios: z
-				.array(
-					z.object({
-						name: z.string(),
-					}),
-				)
-				.default([]),
-		}),
-	),
-});
-export type AnimeSearchOutput = z.infer<typeof animeSearchAPIOutput>;
-
-export const mangaSearchAPIOutput = z.object({
-	data: z.array(
-		z.object({
-			mal_id: z.number(),
-			images: z.object({
-				jpg: z.object({
-					large_image_url: z.string().nullable(),
-				}),
-				webp: z.object({
-					large_image_url: z.string().nullable(),
-				}),
-			}),
-			title: z.string().nullable().optional(),
-			title_english: z.string().nullable().optional(),
-			published: z.object({
-				from: z.string().nullable().optional(),
-			}),
-			authors: z
-				.array(
-					z.object({
-						name: z.string(),
-					}),
-				)
-				.default([]),
-		}),
-	),
-});
-export type MangaSearchOutput = z.infer<typeof mangaSearchAPIOutput>;
-
-/*
- */
-
 export const openLibraryBookSearchAPIOutput = z.object({
 	numFound: z.number(),
 	docs: z.array(
@@ -142,6 +79,10 @@ export const openLibraryBookSearchAPIOutput = z.object({
 	),
 });
 
+export type OpenLibraryBookSearchOutput = z.infer<
+	typeof openLibraryBookSearchAPIOutput
+>;
+
 export const openLibraryWorkEditionsAPIOutput = z.object({
 	entries: z
 		.array(
@@ -162,59 +103,3 @@ export const openLibraryWorkEditionsAPIOutput = z.object({
 export type BookEditionOutput = z.infer<
 	typeof openLibraryWorkEditionsAPIOutput
 >;
-
-export const openLibraryAuthorAPIOutput = z.object({
-	name: z.string().optional(),
-	alternate_names: z.array(z.string()).optional(),
-	photos: z.array(z.number()).optional(),
-});
-
-export type OpenLibraryAuthorOutput = z.infer<
-	typeof openLibraryAuthorAPIOutput
->;
-
-export const openLibraryWorkSearchAPIOutput = z.object({
-	numFound: z.number(),
-	docs: z.array(
-		z.object({
-			key: z.string(),
-			first_publish_year: z.number().optional(),
-			editions: z
-				.object({
-					docs: z.array(
-						z.object({
-							title: z.string().nullable().optional(),
-							cover_i: z.number().optional(),
-							language: z.array(z.string()).optional(),
-							format: z.array(z.string()).optional(),
-						}),
-					),
-				})
-				.optional(),
-		}),
-	),
-});
-
-export type OpenLibraryWorkSearchOutput = z.infer<
-	typeof openLibraryWorkSearchAPIOutput
->;
-
-export const authorWorksOutput = z.object({
-	data: z.object({
-		author: z.object({
-			id: z.string(),
-			name: z.string(),
-			imageUrl: z.string().nullable(),
-		}),
-		works: z.array(
-			z.object({
-				id: z.string(),
-				title: z.string(),
-				imageUrl: z.string().nullable(),
-				publishYear: z.number().nullable(),
-			}),
-		),
-	}),
-});
-
-export type AuthorWorksOutput = z.infer<typeof authorWorksOutput>;

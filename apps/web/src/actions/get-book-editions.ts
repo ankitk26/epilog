@@ -9,13 +9,7 @@ import {
 
 const EDITIONS_TIMEOUT_MS = 10_000;
 
-type WorkEditionEntry = {
-	key?: string;
-	title?: string | null;
-	covers?: number[];
-	languages?: Array<string | { key: string }>;
-	publication_date?: string | null;
-};
+type WorkEditionEntry = BookEditionOutput["entries"][number];
 
 export type BookEditionCover = {
 	id: string;
