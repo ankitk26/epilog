@@ -8,7 +8,6 @@ import type { MediaCardMedia } from "@/components/media-card";
 import MediaLogDialog, {
 	type MediaLogDialogValues,
 } from "@/components/media-log-dialog";
-import type { MediaType } from "@/types";
 
 type Media = MediaCardMedia & { sourceId: string };
 

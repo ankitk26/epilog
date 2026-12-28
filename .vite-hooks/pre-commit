@@ -1,0 +1,2 @@
+# Gate every commit on the full vp check: format, lint, and type-check.
+pnpm exec vp check

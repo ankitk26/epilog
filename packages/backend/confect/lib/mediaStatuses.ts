@@ -6,7 +6,7 @@ export type { LogStatus, MediaType };
 // Compile-time checked against the canonical literal sets in
 // `mediaTypes.ts`: a status or media type the schemas don't know is a
 // type error here, and so is a schema literal missing from this config.
-const mediaStatusConfig = {
+export const mediaStatusConfig = {
 	reading: { label: "Reading", mediaTypes: ["book", "manga"] },
 	watching: { label: "Watching", mediaTypes: ["movie", "tv", "anime"] },
 	paused: {

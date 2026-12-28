@@ -31,10 +31,7 @@ export class InvalidPageCount extends Schema.TaggedError<InvalidPageCount>()(
 // (when a log has no snapshot) or the denormalized display snapshot
 // stored on the log itself — the media doc's own display fields, reused
 // from the media table so the snapshot cannot drift from it.
-const logMetadata = Schema.Union([
-	media.Doc,
-	Schema.Struct(mediaFields),
-]);
+const logMetadata = Schema.Union([media.Doc, Schema.Struct(mediaFields)]);
 
 // A log joined with its media metadata: either the full media document
 // (when a log has no snapshot) or the denormalized display snapshot
