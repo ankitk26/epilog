@@ -1,7 +1,8 @@
 import {
+	BookOpenTextIcon,
 	CalendarBlankIcon,
-	SquaresFourIcon,
 	ListIcon,
+	SquaresFourIcon,
 } from "@phosphor-icons/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { Button } from "@/components/button";
@@ -20,7 +21,7 @@ export default function MediaViewToolbar() {
 		{ value: "grid", label: "Grid", icon: SquaresFourIcon },
 		{ value: "list", label: "List", icon: ListIcon },
 		{ value: "calendar", label: "Calendar", icon: CalendarBlankIcon },
-		{ value: "log", label: "Reading log", icon: CalendarBlankIcon },
+		{ value: "log", label: "Reading log", icon: BookOpenTextIcon },
 	];
 
 	const visibleOptions = viewOptions.filter((option) => {

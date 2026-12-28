@@ -1,2 +1,3 @@
-# Gate every commit on the full vp check: format, lint, and type-check.
-pnpm exec vp check
+# Auto-fix format/lint issues in staged files and continue the commit;
+# only unfixable errors (e.g. type errors) abort it.
+vp staged

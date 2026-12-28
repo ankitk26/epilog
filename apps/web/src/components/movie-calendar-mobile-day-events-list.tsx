@@ -11,7 +11,7 @@ type Props = {
 	events: CalendarMovieEvent[];
 };
 
-const weekDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const months = [
 	"Jan",
 	"Feb",

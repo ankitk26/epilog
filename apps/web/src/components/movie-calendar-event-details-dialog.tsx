@@ -1,6 +1,6 @@
 import { useConvexMutation } from "@convex-dev/react-query";
 import { api } from "@convex/_generated/api";
-import { XIcon } from "@phosphor-icons/react";
+import { ArrowLeftIcon, XIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 import { DateInput } from "@ui-sdk/react/date-input";
 import {
@@ -24,6 +24,9 @@ import MediaTypeIcon from "./media-type-icon";
 
 type Props = {
 	event: CalendarMovieEvent | null;
+	// Present when the dialog opens on top of another view (a day's
+	// details); the back arrow returns there instead of only closing.
+	onBack?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 };
@@ -54,6 +57,7 @@ const dialogContentClass =
 
 export default function MovieCalendarEventDetailsDialog({
 	event,
+	onBack,
 	open,
 	onOpenChange,
 }: Props) {
@@ -149,6 +153,18 @@ export default function MovieCalendarEventDetailsDialog({
 						updateDate();
 					}}
 				>
+					{onBack && (
+						<Button
+							aria-label="Go back"
+							className="absolute top-4 left-4 z-20"
+							onClick={onBack}
+							size="icon-sm"
+							variant="ghost"
+						>
+							<ArrowLeftIcon aria-hidden="true" />
+						</Button>
+					)}
+
 					<DialogClose
 						aria-label="Close"
 						className="absolute top-4 right-4 z-20"
@@ -164,7 +180,14 @@ export default function MovieCalendarEventDetailsDialog({
 					</DialogClose>
 
 					<div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
-						<header className="flex flex-col gap-1 pr-10">
+						<header
+							className={cn(
+								"flex flex-col gap-1 pr-10",
+								// The back arrow floats above the header, so
+								// the title clears it instead of hugging it.
+								onBack && "pl-10",
+							)}
+						>
 							<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
 								{event.name || "Untitled"}
 							</DialogTitle>

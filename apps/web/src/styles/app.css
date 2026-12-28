@@ -404,13 +404,12 @@ a {
 		padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
 	}
 
-	/* Caption-uppercase section label (mono voice) */
+	/* Section caption (mono voice) */
 	.section-label {
 		font-size: 0.6875rem;
 		line-height: 1.2;
 		font-weight: 500;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 		color: var(--muted-foreground);
 	}
 
@@ -418,8 +417,8 @@ a {
 	   Luxe type system — the three voices of the app
 	   ───────────────────────────────────────────────────────────────
 	   .display-serif : editorial serif headlines (Instrument Serif)
-	   .label-mono    : mono uppercase labels — tabs, counts, badges
-	   .meta-mono     : quiet mono uppercase detail lines
+	   .label-mono    : small mono labels — tabs, counts, badges
+	   .meta-mono     : quiet mono detail lines
 	   ─────────────────────────────────────────────────────────────── */
 	.display-serif {
 		font-family: var(--font-display);
@@ -432,16 +431,14 @@ a {
 		font-size: 0.6875rem;
 		line-height: 1.2;
 		font-weight: 500;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 	}
 
 	.meta-mono {
 		font-size: 0.625rem;
 		line-height: 1.6;
 		font-weight: 400;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		letter-spacing: 0.02em;
 		color: var(--muted-foreground);
 	}
 

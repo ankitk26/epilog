@@ -30,11 +30,14 @@ export default function MediaSectionByStatus(props: Props) {
 
 	useDialogHistory(!!selectedLog, () => setSelectedLog(null), "log-details");
 
+	// Empty sections hide themselves; the list-level empty state with a
+	// CTA covers the "nothing tracked yet" case.
+	if (props.logs.length === 0) {
+		return null;
+	}
+
 	return (
 		<section>
-			{props.logs.length === 0 && (
-				<p className="meta-mono">Nothing here yet</p>
-			)}
 			<div
 				className={
 					isCoverGrid
@@ -74,8 +77,6 @@ export default function MediaSectionByStatus(props: Props) {
 					);
 				})}
 			</div>
-
-			{/* No data section */}
 
 			<MediaLogDetailsDialog
 				log={selectedLog}

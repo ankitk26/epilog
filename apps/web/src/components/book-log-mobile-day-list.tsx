@@ -11,7 +11,7 @@ type Props = {
 	selectedDate: { day: number; month: number; year: number } | null;
 };
 
-const weekDays = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const months = [
 	"Jan",
 	"Feb",

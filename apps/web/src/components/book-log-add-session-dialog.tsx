@@ -458,8 +458,6 @@ export default function BookLogAddSessionDialog({
 						>
 							<SegmentedControlIndicator className="rounded-md transition-[top,left,width,height] duration-200 ease-out data-[activation-direction=none]:transition-none" />
 							{statusPills.map((status) => {
-								const isActive = selectedStatus === status;
-
 								return (
 									<SegmentedControlItem
 										className="flex-none gap-1 rounded-md text-xs data-checked:text-primary-foreground"
@@ -467,16 +465,6 @@ export default function BookLogAddSessionDialog({
 										value={status}
 									>
 										{statusLabel(status, "book")}
-										<span
-											className={cn(
-												"flex min-w-5 items-center justify-center rounded-full px-1 text-xs leading-none",
-												isActive
-													? "bg-primary-foreground/20 text-primary-foreground"
-													: "bg-secondary text-muted-foreground",
-											)}
-										>
-											{booksByStatus.get(status)?.length}
-										</span>
 									</SegmentedControlItem>
 								);
 							})}
@@ -518,11 +506,7 @@ export default function BookLogAddSessionDialog({
 
 									return (
 										<MenuItem
-											className={cn(
-												"flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground",
-												isActive &&
-													"bg-primary text-primary-foreground data-highlighted:bg-primary data-highlighted:text-primary-foreground",
-											)}
+											className="flex min-h-7 cursor-default items-center gap-2 rounded-md px-2 py-1 text-xs outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
 											key={status}
 											value={status}
 										>
@@ -533,19 +517,6 @@ export default function BookLogAddSessionDialog({
 												/>
 											)}
 											{statusLabel(status, "book")}
-											<span
-												className={cn(
-													"ml-auto flex min-w-5 items-center justify-center rounded-full px-1 text-xs leading-none",
-													isActive
-														? "bg-primary-foreground/20 text-primary-foreground"
-														: "bg-secondary text-muted-foreground",
-												)}
-											>
-												{
-													booksByStatus.get(status)
-														?.length
-												}
-											</span>
 										</MenuItem>
 									);
 								})}

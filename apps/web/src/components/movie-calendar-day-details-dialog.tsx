@@ -8,7 +8,7 @@ import {
 	DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Image } from "@unpic/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/button";
 import { useDialogHistory } from "@/hooks/use-dialog-history";
 import { useFullSheet } from "@/hooks/use-full-sheet";
@@ -60,12 +60,14 @@ export default function MovieCalendarDayDetailsDialog({
 	open,
 	onOpenChange,
 }: Props) {
-	const { isFull, ref: sheetRef } = useFullSheet(open);
-	// Tapping an event's poster or title opens its details on top of
-	// this one.
+	// Tapping an event's poster or title swaps this dialog for its
+	// details; the back arrow returns here.
 	const [detailsEvent, setDetailsEvent] = useState<CalendarMovieEvent | null>(
 		null,
 	);
+	// Long day lists stay capped until the user asks for the rest.
+	const EVENT_PREVIEW_COUNT = 6;
+	const [showAllEvents, setShowAllEvents] = useState(false);
 
 	// Hardware back closes the event details and returns here, before
 	// this dialog ever leaves the stack.
@@ -75,13 +77,28 @@ export default function MovieCalendarDayDetailsDialog({
 		"calendar-event-details",
 	);
 
+	// One modal at a time: opening the event details closes this
+	// dialog, and its back arrow reopens it.
+	const dayOpen = open && detailsEvent === null;
+	const { isFull, ref: sheetRef } = useFullSheet(dayOpen);
+
+	useEffect(() => {
+		if (open) {
+			setShowAllEvents(false);
+		}
+	}, [open]);
+
 	if (!dateKey) {
 		return null;
 	}
 
+	const visibleEvents = showAllEvents
+		? events
+		: events.slice(0, EVENT_PREVIEW_COUNT);
+
 	return (
 		<>
-			<Dialog open={open} onOpenChange={onOpenChange}>
+			<Dialog open={dayOpen} onOpenChange={onOpenChange}>
 				<DialogBackdrop className="backdrop-blur-sm" />
 				<DialogContent
 					ref={sheetRef}
@@ -110,91 +127,97 @@ export default function MovieCalendarDayDetailsDialog({
 						<DialogTitle className="text-xl leading-tight font-normal tracking-tight text-foreground">
 							{formatDate(dateKey)}
 						</DialogTitle>
-						{/* Mobile already lists every event below, so the
-						    count summary is desktop-only detail. */}
 						<DialogDescription className="hidden text-sm text-muted-foreground sm:block">
-							{events.length > 0
-								? `${events.length} ${events.length === 1 ? "event" : "events"}`
-								: "No events logged"}
+							{events.length > 0 &&
+								`${events.length} ${events.length === 1 ? "event" : "events"}`}
 						</DialogDescription>
 					</header>
 
-					{events.length > 0 && (
-						<>
-							<ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
-								{events.map((event) => (
-									<li
-										className="flex items-center gap-3 rounded-lg bg-secondary/40 p-2"
-										key={event.movieEventId}
-									>
-										<button
-											aria-label={`View ${event.name} details`}
-											className="flex min-w-0 flex-1 items-center gap-3 text-left fine-hover:hover:bg-secondary/60"
-											onClick={() =>
-												setDetailsEvent(event)
-											}
-											type="button"
-										>
-											<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
-												{event.image ? (
-													<Image
-														alt={event.name}
-														className="h-full w-full object-cover"
-														height={99}
-														src={event.image}
-														width={66}
-													/>
-												) : (
-													<div className="flex h-full w-full items-center justify-center">
-														<span className="text-xs text-muted-foreground/50">
-															{event.name
-																.charAt(0)
-																.toUpperCase()}
-														</span>
-													</div>
-												)}
-											</div>
-
-											<div className="min-w-0 flex-1">
-												<p className="truncate text-sm font-medium text-foreground">
-													{event.name}
-												</p>
-												<p className="truncate text-xs text-muted-foreground">
-													{formatMediaType(
-														event.type,
-													)}
-												</p>
-											</div>
-										</button>
-									</li>
-								))}
-							</ul>
-							{onAddMovie && (
-								<Button
-									className="hidden w-full sm:inline-flex"
-									onClick={onAddMovie}
-									variant="outline"
+					{events.length > 0 ? (
+						<ul className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+							{visibleEvents.map((event) => (
+								<li
+									className="flex items-center gap-3 rounded-lg bg-secondary/40 p-2"
+									key={event.movieEventId}
 								>
-									<PlusIcon
-										aria-hidden="true"
-										className="size-4"
-									/>
-									Add movie
-								</Button>
-							)}
-						</>
+									<button
+										aria-label={`View ${event.name} details`}
+										className="flex min-w-0 flex-1 items-center gap-3 text-left fine-hover:hover:bg-secondary/60"
+										onClick={() => setDetailsEvent(event)}
+										type="button"
+									>
+										<div className="aspect-2/3 w-11 shrink-0 overflow-hidden rounded-md bg-secondary">
+											{event.image ? (
+												<Image
+													alt={event.name}
+													className="h-full w-full object-cover"
+													height={99}
+													src={event.image}
+													width={66}
+												/>
+											) : (
+												<div className="flex h-full w-full items-center justify-center">
+													<span className="text-xs text-muted-foreground/50">
+														{event.name
+															.charAt(0)
+															.toUpperCase()}
+													</span>
+												</div>
+											)}
+										</div>
+
+										<div className="min-w-0 flex-1">
+											<p className="truncate text-sm font-medium text-foreground">
+												{event.name}
+											</p>
+											<p className="truncate text-xs text-muted-foreground">
+												{formatMediaType(event.type)}
+											</p>
+										</div>
+									</button>
+								</li>
+							))}
+						</ul>
+					) : (
+						<p className="py-2 text-center text-sm text-muted-foreground">
+							No events logged
+						</p>
+					)}
+
+					{events.length > EVENT_PREVIEW_COUNT && !showAllEvents && (
+						<Button
+							className="w-full"
+							onClick={() => setShowAllEvents(true)}
+							variant="ghost"
+						>
+							Show more
+						</Button>
+					)}
+
+					{onAddMovie && (
+						<Button
+							className="w-full"
+							onClick={onAddMovie}
+							variant={events.length > 0 ? "outline" : "default"}
+						>
+							<PlusIcon aria-hidden="true" className="size-4" />
+							Add movie
+						</Button>
 					)}
 				</DialogContent>
 			</Dialog>
 
-			{/* The event's details, layered on top of this day's view; the
-			    back arrow and hardware back both return here. */}
+			{/* The event's details replaces this dialog; the back arrow
+			    and hardware back both return here, while closing it closes
+			    the whole flow. */}
 			<MovieCalendarEventDetailsDialog
 				event={detailsEvent}
+				onBack={() => setDetailsEvent(null)}
 				open={detailsEvent !== null}
-				onOpenChange={(open) => {
-					if (!open) {
+				onOpenChange={(nextOpen) => {
+					if (!nextOpen) {
 						setDetailsEvent(null);
+						onOpenChange(false);
 					}
 				}}
 			/>

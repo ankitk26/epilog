@@ -113,8 +113,11 @@ export default function TvSeasonProgress({
 					className="min-w-0 flex-1"
 					value={totalPercent}
 				/>
-				<span className="meta-mono shrink-0 tabular-nums">
-					{totalWatched}/{totalEpisodes} · {totalPercent}%
+				<span className="meta-mono flex shrink-0 items-center gap-2 tabular-nums">
+					<span>
+						{totalWatched}/{totalEpisodes}
+					</span>
+					<span>{totalPercent}%</span>
 				</span>
 			</div>
 		</div>

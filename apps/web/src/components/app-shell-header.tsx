@@ -34,7 +34,7 @@ import { ThemeModeToggle } from "./theme-mode-toggle";
 
 const mediaTypeLinks: Array<{ type: MediaType; label: string }> = [
 	{ type: "movie", label: "Movies" },
-	{ type: "tv", label: "TV Shows" },
+	{ type: "tv", label: "TV" },
 	{ type: "anime", label: "Anime" },
 	{ type: "book", label: "Books" },
 	{ type: "manga", label: "Manga" },

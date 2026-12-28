@@ -92,4 +92,10 @@ export default defineConfig({
 			"packages/backend/test/**/*.test.ts",
 		],
 	},
+	staged: {
+		// Pre-commit: fix format/lint issues in staged files in place
+		// (lint-staged re-adds the fixed files to the commit) and run
+		// lint + type checks on them. Unfixable errors abort the commit.
+		"*": "vp check --fix",
+	},
 });

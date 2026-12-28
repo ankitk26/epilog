@@ -75,7 +75,7 @@ export default function CalendarDayCell<
 			<div className="flex items-center justify-between gap-1 sm:gap-2">
 				<span>{label}</span>
 				{endBadge !== undefined && endBadge > 0 && (
-					<span className="hidden rounded-full bg-primary px-1 text-xs leading-tight font-semibold text-primary-foreground tabular-nums sm:inline-flex">
+					<span className="hidden text-xs leading-tight text-muted-foreground tabular-nums sm:inline">
 						{endBadge}
 					</span>
 				)}

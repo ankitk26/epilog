@@ -77,7 +77,7 @@ export function statusPhrase(status: LogStatus, date: string): string {
 		case "watched":
 			return `Watched on ${date}`;
 		case "plan_to_watch":
-			return `Bookmarked on ${date}`;
+			return `Planned on ${date}`;
 		case "waiting":
 			return `Waiting since ${date}`;
 		case "completed":

@@ -24,7 +24,6 @@ function SettingsPage() {
 	return (
 		<div className="animate-reveal-fade space-y-8 lg:space-y-10">
 			<div className="space-y-2">
-				<p className="meta-mono">Settings</p>
 				<h1 className="display-serif text-3xl text-foreground lg:text-4xl">
 					Your profile
 				</h1>
@@ -147,10 +146,8 @@ function DefaultMediaSection() {
 		<section className="space-y-3">
 			<div className="space-y-1">
 				<p className="section-label">Default media</p>
-				<p className="body-mono max-w-md">
-					The media type your library opens with. It applies when no
-					media type is selected in the URL — after picking a tab,
-					your last choice sticks until the app is reopened.
+				<p className="body-mono">
+					The media type your library opens with.
 				</p>
 			</div>
 
@@ -203,7 +200,7 @@ function DefaultMediaSection() {
 
 const mediaTypeLabels = {
 	movie: "Movies",
-	tv: "TV Shows",
+	tv: "TV",
 	anime: "Anime",
 	book: "Books",
 	manga: "Manga",
@@ -260,10 +257,7 @@ function LibrarySettingsSection() {
 		<section className="space-y-3">
 			<div className="space-y-1">
 				<p className="section-label">Library</p>
-				<p className="body-mono max-w-md">
-					Choose the media types you track. They control the tabs in
-					your library and search.
-				</p>
+				<p className="body-mono">Choose the media types you track.</p>
 			</div>
 
 			<div className="paper-panel rounded-2xl p-6">
