@@ -51,11 +51,10 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
 		baseURL: siteUrl,
 		database: authComponent.adapter(ctx),
 		session: {
-			cookieCache: {
-				enabled: true,
-				maxAge: 5 * 60,
-			},
-			expiresIn: 60 * 60 * 24 * 7,
+			// Sliding window: sessions stay valid for 30 days of inactivity and
+			// extend once per day while the app is used. The Convex adapter
+			// disables Better Auth's cookie cache, so it is not configured here.
+			expiresIn: 60 * 60 * 24 * 30,
 			updateAge: 60 * 60 * 24,
 		},
 
