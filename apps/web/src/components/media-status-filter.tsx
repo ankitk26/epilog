@@ -65,13 +65,13 @@ export default function MediaStatusFilter() {
 				<MenuTrigger
 					render={
 						<Button
-							aria-label="Filter by status"
+							aria-label={`Filter by status: ${activeItem.label}`}
 							className="sm:hidden"
 							size="sm"
 						/>
 					}
 				>
-					{activeItem.label}
+					<span>{activeItem.label}</span>
 					<CaretDownIcon
 						aria-hidden="true"
 						className="size-3 opacity-70"
