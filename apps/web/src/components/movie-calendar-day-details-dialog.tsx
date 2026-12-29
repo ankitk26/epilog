@@ -46,10 +46,6 @@ function formatMediaType(type: CalendarMovieEvent["type"]) {
 	}
 }
 
-// A dialog that fills the screen on mobile and floats as a centered
-// modal on sm:. Full height on mobile matches the media-log dialog; the
-// bottom border returns on sm: so the centered panel keeps a uniform
-// border.
 const dialogContentClass =
 	"top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
@@ -60,25 +56,18 @@ export default function MovieCalendarDayDetailsDialog({
 	open,
 	onOpenChange,
 }: Props) {
-	// Tapping an event's poster or title swaps this dialog for its
-	// details; the back arrow returns here.
 	const [detailsEvent, setDetailsEvent] = useState<CalendarMovieEvent | null>(
 		null,
 	);
-	// Long day lists stay capped until the user asks for the rest.
 	const EVENT_PREVIEW_COUNT = 6;
 	const [showAllEvents, setShowAllEvents] = useState(false);
 
-	// Hardware back closes the event details and returns here, before
-	// this dialog ever leaves the stack.
 	useDialogHistory(
 		detailsEvent !== null,
 		() => setDetailsEvent(null),
 		"calendar-event-details",
 	);
 
-	// One modal at a time: opening the event details closes this
-	// dialog, and its back arrow reopens it.
 	const dayOpen = open && detailsEvent === null;
 	const { isFull, ref: sheetRef } = useFullSheet(dayOpen);
 
@@ -207,9 +196,6 @@ export default function MovieCalendarDayDetailsDialog({
 				</DialogContent>
 			</Dialog>
 
-			{/* The event's details replaces this dialog; the back arrow
-			    and hardware back both return here, while closing it closes
-			    the whole flow. */}
 			<MovieCalendarEventDetailsDialog
 				event={detailsEvent}
 				onBack={() => setDetailsEvent(null)}

@@ -1,4 +1,3 @@
-// vp migrate: merged .oxlintrc.json (609eb5a054b4046a2ab59da193deca45).
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
@@ -61,6 +60,7 @@ export default defineConfig({
 			"anti-slop/no-chained-type-assertions": "error",
 			"anti-slop/no-conditional-empty-object-spread": "error",
 			"anti-slop/no-known-value-widening": "error",
+			"anti-slop/no-comments": "error",
 			"anti-slop/no-module-mocking": "error",
 			"anti-slop/no-object-parameters": "error",
 			"anti-slop/no-reflect-apply": "error",
@@ -84,18 +84,12 @@ export default defineConfig({
 		},
 	},
 	test: {
-		// Root-level vp test covers both packages. Confect's *.spec.ts
-		// modules are function specs, not tests — each package's own
-		// vitest config scopes its real tests when run directly.
 		include: [
 			"apps/web/src/**/*.test.ts",
 			"packages/backend/test/**/*.test.ts",
 		],
 	},
 	staged: {
-		// Pre-commit: fix format/lint issues in staged files in place
-		// (lint-staged re-adds the fixed files to the commit) and run
-		// lint + type checks on them. Unfixable errors abort the commit.
 		"*": "vp check --fix",
 	},
 });

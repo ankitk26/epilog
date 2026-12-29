@@ -41,7 +41,6 @@ function SettingsPage() {
 function SettingsLoading() {
 	return (
 		<div className="space-y-8 lg:space-y-10">
-			{/* Account section */}
 			<div className="space-y-4">
 				<Skeleton className="h-3 w-16" />
 				<div className="flex items-center gap-4 rounded-2xl border border-border bg-background p-6">
@@ -53,7 +52,6 @@ function SettingsLoading() {
 				</div>
 			</div>
 
-			{/* Library section */}
 			<div className="space-y-4">
 				<Skeleton className="h-3 w-16" />
 				<Skeleton className="h-3 w-72" />
@@ -70,7 +68,6 @@ function SettingsLoading() {
 				</div>
 			</div>
 
-			{/* Default media section */}
 			<div className="space-y-4">
 				<Skeleton className="h-3 w-16" />
 				<Skeleton className="h-3 w-64" />
@@ -130,9 +127,6 @@ function DefaultMediaSection() {
 		mutationFn: useConvexMutation(api.users.updateDefaultMediaType),
 	});
 
-	// Only enabled types are selectable — the library never opens on a
-	// type its tabs don't show. A stored default whose type was later
-	// disabled falls back to the first enabled type.
 	const enabledTypes = mediaTypes.filter((type) =>
 		profile.mediaTypes.includes(type),
 	);
@@ -211,8 +205,6 @@ function LibrarySettingsSection() {
 	const { data: logs } = useSuspenseQuery(convexQuery(api.logs.all, {}));
 	const queryClient = useQueryClient();
 
-	// Optimistically write the new preference into the cache so navigating
-	// back to the library renders the updated tabs on the first paint.
 	const applyOptimistic = (nextTypes: MediaType[]) => {
 		queryClient.setQueryData(userProfileQueryOptions.queryKey, (old) =>
 			old ? { ...old, mediaTypes: nextTypes } : old,
@@ -228,7 +220,6 @@ function LibrarySettingsSection() {
 	const toggle = (type: MediaType) => {
 		const isActive = enabledTypes.has(type);
 
-		// Keep at least one media type enabled.
 		if (isActive && enabledTypes.size === 1) {
 			return;
 		}
@@ -239,7 +230,6 @@ function LibrarySettingsSection() {
 			enabledTypes.add(type);
 		}
 
-		// Preserve the canonical media type order.
 		const nextTypes = mediaTypes.filter((mediaType) =>
 			enabledTypes.has(mediaType),
 		);
@@ -248,7 +238,6 @@ function LibrarySettingsSection() {
 		updateMutation.mutate({ mediaTypes: nextTypes });
 	};
 
-	// Titles logged under disabled types stay saved but become invisible.
 	const hiddenLogCount = logs.filter(
 		(log) => !enabledTypes.has(log.metadata.type),
 	).length;

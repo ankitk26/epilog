@@ -8,9 +8,6 @@ export class EmptyMediaTypes extends Schema.TaggedError<EmptyMediaTypes>()(
 	{},
 ) {}
 
-// Current user's profile. mediaTypes falls back to all types when the user
-// has never customized their preferences. defaultMediaType stays undefined
-// when never set — the client applies its own global default.
 const me = FunctionSpec.publicQuery({
 	name: "me",
 	returns: () =>

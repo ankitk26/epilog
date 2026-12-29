@@ -7,8 +7,6 @@ import { Button } from "@/components/button";
 import { CoverGrid } from "@/components/cover-grid-parts";
 import { Skeleton } from "@/components/skeleton";
 
-// The grid's tile values are strings, so the default-cover option (no
-// custom cover, selected is null) carries this sentinel.
 const DEFAULT_COVER = "default";
 
 type Props = {
@@ -49,8 +47,6 @@ export default function BookCoverPicker({
 	const skeletonGridRef = useRef<HTMLDivElement>(null);
 	const [skeletonColumns, setSkeletonColumns] = useState(6);
 
-	// Skeletons must fill whole rows, so count the columns the grid
-	// actually resolved instead of hardcoding per breakpoint.
 	useLayoutEffect(() => {
 		if (!isPending) return;
 		const grid = skeletonGridRef.current;
@@ -69,11 +65,6 @@ export default function BookCoverPicker({
 		return () => observer.disconnect();
 	}, [isPending]);
 
-	// The cover view mounts per open; once the editions have rendered,
-	// put focus on the selected tile so arrows continue from there.
-	// preventScroll: focusing must not scroll the sheet — the selected
-	// tile can sit below the fold, and the browser would otherwise open
-	// the view pre-scrolled.
 	useEffect(() => {
 		if (isPending || !editions?.length) return;
 		gridScrollRef.current
@@ -143,7 +134,6 @@ export default function BookCoverPicker({
 							onApply(next === DEFAULT_COVER ? null : next);
 						}}
 					>
-						{/* Default cover option resets customImage to null */}
 						<BookCoverTile
 							caption="Default"
 							src={defaultImage ?? null}

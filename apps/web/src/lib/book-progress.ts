@@ -1,8 +1,6 @@
 import type { api } from "@convex/_generated/api";
 import type { FunctionReturnType } from "convex/server";
 
-// One row of the library's api.logs.all payload: the type every view and
-// dialog that consumes the library list derives from.
 export type LibraryLog = FunctionReturnType<typeof api.logs.all>[0];
 
 export function getBookProgress(log: LibraryLog) {

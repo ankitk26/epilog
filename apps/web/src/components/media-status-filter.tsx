@@ -15,8 +15,6 @@ import type { LogStatus } from "@/types";
 export default function MediaStatusFilter() {
 	const { type: mediaType, status, view, setStatus } = useMediaFilters();
 
-	// Calendar shows movie events and the reading log shows daily page
-	// sessions rather than status groups.
 	if (view === "calendar" || view === "log") {
 		return null;
 	}
@@ -57,7 +55,6 @@ export default function MediaStatusFilter() {
 				})}
 			</SegmentedControl>
 
-			{/* Mobile: a single pill that opens the status dropdown. */}
 			<Menu
 				onAction={(action) => {
 					// SAFETY: menu values are the status keys from

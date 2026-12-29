@@ -89,8 +89,6 @@ function RootComponent() {
 			<RootDocument>
 				<Outlet />
 			</RootDocument>
-			{/* React Query devtools disabled: its toggle grabs focus right
-			    after the calendar's data settles, breaking keyboard focus. */}
 		</ConvexBetterAuthProvider>
 	);
 }

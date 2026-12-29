@@ -44,8 +44,6 @@ import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
 type Props = {
 	dateKey: string | null;
-	// Present when the dialog was opened from a day's details view; the
-	// button returns there instead of closing outright.
 	onBack?: () => void;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
@@ -72,10 +70,6 @@ const parsePagesValue = (value: string): number | null => {
 	return parseInt(digits, 10);
 };
 
-// A dialog that fills the screen on mobile and floats as a fixed-size
-// centered modal on sm:. Full height on mobile matches the media-log
-// dialog; the bottom border returns on sm: so the centered panel keeps a
-// uniform border.
 const dialogContentClass =
 	"top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:h-[36rem] sm:w-[calc(100%-3rem)] sm:max-w-2xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
@@ -91,9 +85,6 @@ export default function BookLogAddSessionDialog({
 		convexQuery(api.readingLogs.getAll),
 	);
 
-	// The picker offers the library's books in any status; a finished one
-	// only joins for a day before the browser's local today, since its
-	// reading belongs to the past.
 	// SAFETY: logs is already the api.logs.all payload shape, exactly what
 	// the picker consumes.
 	const books = useMemo(
@@ -106,12 +97,9 @@ export default function BookLogAddSessionDialog({
 							/^\d{8}$/.test(dateKey) &&
 							dateKey < getLocalDateKey())),
 			),
-		// dateKey picks the dialog's day, which decides the finished filter.
 		[logs, dateKey],
 	);
 
-	// Every logged day for one book, in date order, for the "pages read
-	// so far" prefill.
 	const entriesByMediaId = useMemo(() => {
 		const map = new Map<Id<"media">, ReadingLogEntry[]>();
 		for (const dayGroup of readingLogGroups) {
@@ -131,10 +119,6 @@ export default function BookLogAddSessionDialog({
 		return map;
 	}, [readingLogGroups]);
 
-	// Where the user stood by a given day: the latest position at or
-	// before it ("atOrBefore", what a position save stores), or strictly
-	// before it ("before", the base a day entry adds onto). Both fall
-	// back to the book's seeded base.
 	const positionByDay = (
 		log: LibraryLog,
 		dbMediaId: Id<"media">,
@@ -181,18 +165,12 @@ export default function BookLogAddSessionDialog({
 	);
 	const [pages, setPages] = useState("");
 	const [totalPages, setTotalPages] = useState("");
-	// The pages field counts either the position the user reached by this
-	// day ("total") or the pages read this day alone ("day") — a re-read
-	// can outrun the position, so the day's own count is its own entry.
 	const [entryMode, setEntryMode] = useState<"total" | "day">("total");
 	const [radioController] = useState(() =>
 		createRadioGroupController<Id<"media">>(),
 	);
 
 	const prefillForBook = (dbMediaId: Id<"media">, mode: "total" | "day") => {
-		// Total pages come from the log. The pages prefill follows the
-		// entry mode: where the user stood by this day, or the day's own
-		// count the save will replace.
 		const log = books.find(
 			(candidate) => candidate.dbMediaId === dbMediaId,
 		);
@@ -213,8 +191,6 @@ export default function BookLogAddSessionDialog({
 
 	const handleEntryModeChange = (mode: "total" | "day") => {
 		setEntryMode(mode);
-		// The field now counts a different quantity: prefill it with the
-		// selected book's own value for the mode.
 		if (selectedMediaId) {
 			prefillForBook(selectedMediaId, mode);
 		}
@@ -222,7 +198,6 @@ export default function BookLogAddSessionDialog({
 
 	useEffect(() => {
 		if (open) {
-			// Most forgotten days belong to the book currently being read.
 			const initialStatus = statusPills.includes("reading")
 				? "reading"
 				: (statusPills[0] ?? null);
@@ -237,12 +212,8 @@ export default function BookLogAddSessionDialog({
 				setPages("");
 				setTotalPages("");
 			}
-			// The dialog stays mounted between opens, so land the focus on
-			// the checked book right as it appears.
 			radioController.focus();
 		}
-		// The picker rebuilds from the library snapshot on every open, so
-		// the preselect depends on it by design.
 	}, [
 		open,
 		dateKey,
@@ -255,8 +226,6 @@ export default function BookLogAddSessionDialog({
 
 	const handleStatusChange = (next: LogStatus) => {
 		setSelectedStatus(next);
-		// Switching status picks the group's first book; prefilling keeps
-		// the fields in sync with the new selection.
 		const firstLog = booksByStatus.get(next)?.[0];
 		setSelectedMediaId(firstLog?.dbMediaId ?? null);
 		if (firstLog) {
@@ -322,8 +291,6 @@ export default function BookLogAddSessionDialog({
 		return null;
 	}
 
-	// Day mode's save moves the position by the day's count — show where
-	// it lands, so a re-read is noticed rather than swallowed.
 	let helperText: string | null = null;
 	if (entryMode === "day" && selectedMediaId) {
 		const log = books.find(
@@ -345,7 +312,6 @@ export default function BookLogAddSessionDialog({
 		const parsedTotal = parsePagesValue(totalPages);
 		const parsedPages = parsePagesValue(pages);
 
-		// An empty field changes nothing.
 		if (parsedPages === null) {
 			return;
 		}
@@ -353,12 +319,9 @@ export default function BookLogAddSessionDialog({
 		addSessionMutation.mutate({
 			dbMediaId: selectedMediaId,
 			eventDate: dateKey,
-			// Day mode records the physical count and the position moves by
-			// the same amount; total mode asserts the position directly.
 			...(entryMode === "day"
 				? { pages: parsedPages }
 				: { pagesRead: parsedPages }),
-			// The future guard runs against the browser's local date.
 			localToday: getLocalDateKey(),
 			...(parsedTotal !== null &&
 				parsedTotal > 0 && { pageCount: parsedTotal }),
@@ -406,8 +369,6 @@ export default function BookLogAddSessionDialog({
 				<header
 					className={cn(
 						"flex shrink-0 flex-col gap-1 pr-10",
-						// The back arrow floats above the header, so the
-						// title clears it instead of hugging it.
 						onBack && "pt-8 pb-4",
 					)}
 				>
@@ -616,7 +577,6 @@ export default function BookLogAddSessionDialog({
 				<form
 					className="flex shrink-0 items-end justify-between gap-3"
 					onSubmit={(event) => {
-						// Enter in either field saves, like pressing Save.
 						event.preventDefault();
 						handleSave();
 					}}

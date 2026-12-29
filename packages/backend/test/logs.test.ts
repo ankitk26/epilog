@@ -202,7 +202,6 @@ describe("logs", () => {
 			const c = yield* TestConfect.TestConfect;
 			yield* seedUser(c, USER_A_AUTH_ID);
 
-			// Seed a log directly without the denormalized snapshot fields.
 			yield* c.run(
 				Effect.gen(function* () {
 					const reader = yield* DatabaseReader;
@@ -283,7 +282,6 @@ describe("logs", () => {
 			const updatedLog = updated[0];
 			if (!updatedLog) throw new Error("expected one log");
 			assertEquals(updatedLog.status, "finished");
-			// finishing a book marks it fully read
 			assertEquals(updatedLog.pagesRead, 300);
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);

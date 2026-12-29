@@ -1,7 +1,4 @@
 import { assert, describe, it } from "@effect/vitest";
-// Tests for the shared provider resilience layer: typed failures, the
-// retry policy (only transient failures retry), and the server-fn
-// boundary mapping. Bodies are Effects — @effect/vitest runs them itself.
 import { Effect } from "effect";
 import {
 	isTransientProviderError,
@@ -15,7 +12,6 @@ import {
 	type ProviderResponse,
 } from "./provider-fetch";
 
-// What a flaky provider fails with before succeeding.
 type FakeFailure = ProviderFetchFailure | Error;
 
 interface FakeProviderFetch {

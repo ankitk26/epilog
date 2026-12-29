@@ -36,7 +36,6 @@ export default function MediaViewToolbar() {
 		return true;
 	});
 
-	// A single view leaves nothing to switch between.
 	if (visibleOptions.length < 2) {
 		return null;
 	}

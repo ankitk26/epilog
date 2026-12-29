@@ -7,7 +7,6 @@ import { DatabaseReader, DatabaseWriter } from "./_generated/services";
 import devData from "./devData.spec";
 import { seedNovemberReadingDemo } from "./lib/readingDemo";
 
-// The library entries the demo seed created, by their source media ids.
 const demoSourceMediaIds = [
 	"ol:book:/works/OL15358691W",
 	"ol:book:/works/OL8479867W",
@@ -78,7 +77,6 @@ const clearReadingDemo = FunctionImpl.make(
 
 			let removed = 0;
 
-			// The demo sessions: every November 2026 row, for every user.
 			for (const user of users) {
 				const sessions = yield* reader
 					.table("readingLogs")
@@ -97,9 +95,6 @@ const clearReadingDemo = FunctionImpl.make(
 				removed += sessions.length;
 			}
 
-			// The demo library entries: the seeded books. A log survives only
-			// when it has sessions outside the demo month, i.e. someone read
-			// the book for real.
 			for (const sourceMediaId of demoSourceMediaIds) {
 				const media = yield* reader
 					.table("media")

@@ -9,9 +9,6 @@ import type { MediaType, SearchMediaListOutput } from "@/types";
 
 export type { SearchMedia } from "@/types";
 
-// Every provider action returns the same { data: SearchMedia[] } contract;
-// provider-specific fields are mapped server-side inside each action, so
-// swapping a provider never touches this hook or its consumers.
 type SearchActionArgs = { data: { searchQuery: string } };
 
 type SearchAction = (args: SearchActionArgs) => Promise<SearchMediaListOutput>;
@@ -49,8 +46,6 @@ export function useMediaSearch({
 		queryKey: ["search", type, query],
 		queryFn: async () => await searchByType(query, type),
 		enabled: query.length > 0,
-		// Deterministic: a search either resolves on the run it is submitted
-		// or surfaces its error; recovery is the user's manual "try again".
 		retry: false,
 		staleTime: 1000 * 60 * 2,
 	});

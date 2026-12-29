@@ -27,18 +27,8 @@ export class InvalidPageCount extends Schema.TaggedError<InvalidPageCount>()(
 	{},
 ) {}
 
-// A log joined with its media metadata: either the full media document
-// (when a log has no snapshot) or the denormalized display snapshot
-// stored on the log itself — the media doc's own display fields, reused
-// from the media table so the snapshot cannot drift from it.
 const logMetadata = Schema.Union([media.Doc, Schema.Struct(mediaFields)]);
 
-// A log joined with its media metadata: either the full media document
-// (when a log has no snapshot) or the denormalized display snapshot
-// stored on the log itself. The seeded pages base rides along — the
-// calendar's add dialog prefills "pages read so far" with it for a
-// book's first logged day — while the pagesRead position is computed
-// from the seed plus the session chain.
 export const LogWithMetadata = Schema.Struct({
 	...logFields,
 	pagesRead: Schema.optional(Schema.Number),
@@ -104,8 +94,6 @@ export const updateStatus = FunctionSpec.publicMutation({
 	args: () => ({
 		logId: Id("logs"),
 		status: LogStatusSchema,
-		// The client's local date (YYYYMMDD) the update happened on, used
-		// for the daily reading log when progress jumps.
 		readingSession: Schema.optional(Schema.String),
 	}),
 	returns: () => Schema.Null,
@@ -123,11 +111,8 @@ export const update = FunctionSpec.publicMutation({
 		customImage: Schema.optional(
 			Schema.Union([Schema.String, Schema.Null]),
 		),
-		// See updateStatus: the client's local date for the daily log.
 		readingSession: Schema.optional(Schema.String),
 	}),
-	// "Behind history": the requested pages read sits below days the
-	// calendar already asserts, and only the calendar can settle that.
 	returns: () =>
 		Schema.Union([Schema.Null, Schema.Literals(["Behind history"])]),
 	error: () =>

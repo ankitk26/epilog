@@ -18,8 +18,6 @@ import type { LogStatus } from "@/types";
 
 type Props = {
 	log: LibraryLog | null;
-	// Present when the dialog opens on top of another view; the header
-	// grows a back arrow that returns there.
 	onBack?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -66,8 +64,6 @@ function MediaLogDetailsDialogContent({
 		log.customImage ?? undefined,
 	);
 
-	// Season episode counts power the tv progress view; the log's
-	// saved per-season values prefill the dialog.
 	const tvSeasonsQuery = useQuery({
 		queryKey: ["tmdb-tv-seasons", log.metadata.sourceMediaId],
 		queryFn: () =>
@@ -77,8 +73,6 @@ function MediaLogDetailsDialogContent({
 		enabled: mediaType === "tv" && !!log.metadata.sourceMediaId,
 	});
 
-	// The covers picker is a nested step: hardware back returns to the
-	// main view, and closing the dialog resets it so a reopen starts fresh.
 	useDialogHistory(
 		open && view === "covers",
 		() => setView("main"),
@@ -108,8 +102,6 @@ function MediaLogDetailsDialogContent({
 		mutationFn: useConvexMutation(api.logs.update),
 		onSuccess: (result) => {
 			if (result === "Behind history") {
-				// Only the calendar can lower a position past what an
-				// earlier day asserts.
 				toast.error("Your reading log already shows more pages read");
 				return;
 			}
@@ -135,7 +127,6 @@ function MediaLogDetailsDialogContent({
 		updateMutation.mutate({
 			logId: log._id,
 			status: values.status,
-			// The daily reading log day follows the browser's local date.
 			readingSession: getLocalDateKey(),
 			...(values.pageCount !== undefined && {
 				pageCount: values.pageCount,
@@ -154,7 +145,6 @@ function MediaLogDetailsDialogContent({
 	};
 
 	const handleOpenChange = (next: boolean) => {
-		// Leaving the cover picker resets the view for the next open.
 		if (!next) setView("main");
 		onOpenChange(next);
 	};

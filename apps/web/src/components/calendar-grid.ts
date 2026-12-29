@@ -10,29 +10,16 @@ import {
 import { createVelocityTracker } from "@ui-sdk/core/gesture";
 
 export type CalendarGridOptions = {
-	// The date key whose cell takes focus after the parent switches views.
 	initialCell?: GridCell | null;
-	// Maps an active cell back to its date key, so the primitive can focus
-	// the rendered element even while React is still committing cells.
 	dateAt?: (cell: GridCell) => string | null;
 	onDayActivate?: (dateKey: string, event?: Event) => void;
-	// Navigation ran past the month's edge; the parent switches views and
-	// passes the next date back through pendingFocusDate.
 	onLeaveMonth?: (direction: 1 | -1, dateKey: string, event?: Event) => void;
-	// While the finger drags, the raw horizontal offset from the press,
-	// so the view can slide the months along with it.
 	onSwipeMove?: (offsetX: number, event: PointerEvent) => void;
-	// A swipe settled: -1 one month back, 1 one month forward, 0 spring
-	// back where it started. The parent owns the switch and its
-	// month-edge guards.
 	onSwipeEnd?: (direction: -1 | 0 | 1, event: PointerEvent) => void;
 	pendingFocusDate?: string | null;
 	rows: number;
 };
 
-// Event handlers fire through a shared part context, so every cell carries
-// its own coordinates as data attributes and handlers read them from the
-// event's element.
 const cellOf = (
 	target: EventTarget | null,
 ): (GridCell & { dateKey: string }) | null => {
@@ -71,10 +58,6 @@ const calendarGrid = definePrimitive({
 			cols: () => 7,
 		});
 
-		// The behavior's own focus lookup can miss while React is still
-		// committing cells, so land the focus on the element ourselves.
-		// The same date can also sit in a hidden panel's edge days, so
-		// only a live cell may take it.
 		const focusActiveElement = () => {
 			const cell = grid.active();
 			const dateKey = cell
@@ -91,19 +74,12 @@ const calendarGrid = definePrimitive({
 			}
 		};
 
-		// One swipe per grid at a time; a press replaces the drag before
-		// it, and a running drag ends when the grid unmounts.
 		let stopDrag: (() => void) | null = null;
 		context.onDestroy(() => stopDrag?.());
 		let press: { x: number; y: number } | null = null;
 		let swiping = false;
-		// Release velocity along x, so a quick flick counts even when it
-		// is short.
 		const velocity = createVelocityTracker();
 
-		// The swipe reports its raw pull so the view can slide the months
-		// with the finger, and settles once the gesture is clearly
-		// horizontal and deliberate. Left steps back, right forward.
 		const swipeDown = (event: PointerEvent, el: HTMLElement) => {
 			press = { x: event.clientX, y: event.clientY };
 			velocity.reset();
@@ -127,8 +103,6 @@ const calendarGrid = definePrimitive({
 					swiping = false;
 					const start = press;
 					press = null;
-					// A press that never crossed the threshold was a
-					// click, not a swipe; nothing settled.
 					if (!started) {
 						return;
 					}
@@ -139,8 +113,6 @@ const calendarGrid = definePrimitive({
 
 					const dx = end.clientX - start.x;
 					const dy = end.clientY - start.y;
-					// A vertical gesture belongs to the page's scroll,
-					// never to the months.
 					if (Math.abs(dx) <= Math.abs(dy)) {
 						context.options().onSwipeEnd?.(0, end);
 						return;
@@ -177,8 +149,6 @@ const calendarGrid = definePrimitive({
 		root: slot({
 			attrs: () => ({ role: "grid" }),
 			on: {
-				// A press anywhere on the grid can grow into a month
-				// swipe; the day cells keep their own press handling.
 				pointerdown: (event, { el, api }) => {
 					if (el) {
 						api.swipeDown(event, el);
@@ -200,9 +170,6 @@ const calendarGrid = definePrimitive({
 				"data-date": part.props.dateKey,
 			}),
 			on: {
-				// Keys pressed on an event chip stay the chip's; the grid
-				// only navigates from the cell itself, which is the only
-				// element here that carries cell data.
 				keydown: (event, part) => {
 					const cell = cellOf(event.target);
 					if (!cell) {
@@ -217,8 +184,6 @@ const calendarGrid = definePrimitive({
 					}
 
 					if (event.key === " ") {
-						// Space steps into the cell's pills; without pills it
-						// does nothing.
 						// SAFETY: the cell is the keydown target, so it is an
 						// element and the pills live inside it.
 						const cellEl = event.target as HTMLElement;

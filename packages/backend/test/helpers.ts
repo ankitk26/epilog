@@ -9,7 +9,6 @@ export type Client = typeof TestConfect.TestConfect.Service;
 export const USER_A_AUTH_ID = "user-a";
 export const USER_B_AUTH_ID = "user-b";
 
-/** Inserts a users doc whose authId matches a test identity's subject. */
 export const seedUser = (
 	c: Client,
 	authId: string,
@@ -24,7 +23,6 @@ export const seedUser = (
 		Id("users"),
 	);
 
-/** A client clone whose calls run under the given identity. */
 export const asUser = (c: Client, authId: string) =>
 	c.withIdentity({
 		subject: authId,
@@ -32,7 +30,6 @@ export const asUser = (c: Client, authId: string) =>
 		email: `${authId}@example.com`,
 	});
 
-/** Number of documents in the media table. */
 export const countMedia = (c: Client) =>
 	c.run(
 		Effect.gen(function* () {

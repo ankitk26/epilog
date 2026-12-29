@@ -66,9 +66,6 @@ export default function AppShellHeader() {
 				<div className="flex min-w-0 items-center gap-6">
 					<Link
 						className="display-serif shrink-0 text-2xl text-foreground"
-						// Empty search: "/" resolves the profile's default
-						// media type the same way the base URL does, instead
-						// of pinning the link to the static movies default.
 						search={{}}
 						to="/"
 					>
@@ -100,14 +97,6 @@ export default function AppShellHeader() {
 										item.type === type ? "" : undefined
 									}
 									key={item.type}
-									// The view travels with the type switch,
-									// exactly like useMediaFilters' setType:
-									// the calendar family carries over
-									// (movie calendar ↔ book reading log),
-									// unsupported views fall back to the
-									// list, and the calendars keep their
-									// browsed month while plain views drop
-									// it.
 									search={(prev: MediaFiltersSearch) => {
 										const nextView =
 											transitionMediaFilterView(

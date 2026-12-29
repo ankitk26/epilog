@@ -48,8 +48,6 @@ export type MediaLogDialogValues = {
 };
 
 type MediaLogDialogProps = {
-	// Replaces the default form body — used by the details dialog to swap
-	// in the cover picker.
 	body?: ReactNode;
 	deleteLabel?: string;
 	initialEpisodesWatchedBySeason?: readonly number[];
@@ -59,30 +57,18 @@ type MediaLogDialogProps = {
 	isDeleting?: boolean;
 	isSubmitting?: boolean;
 	media: MediaLogDialogMedia;
-	// "add" creates a new library entry, "edit" updates an existing one.
 	mode: "add" | "edit";
 	onDelete?: () => void;
-	// Present when the dialog sits on top of another view (e.g. a
-	// calendar day's details); the back arrow returns there instead of
-	// only closing.
 	onBack?: () => void;
 	onOpenChange: (open: boolean) => void;
 	onSubmit: (values: MediaLogDialogValues) => void;
 	open: boolean;
 	posterAction?: ReactNode;
-	// TMDB season list for tv progress; without it the season section
-	// stays hidden even for a tracking status.
 	seasons?: TvSeason[];
 	statusNote?: string;
 	submitLabel: string;
 };
 
-/**
- * The single media-log dialog used by both the "add to library" flow and
- * the "edit log" flow. Every visual decision lives here so the two entry
- * points stay identical — they only differ in the data they pass and in
- * the actions they expose.
- */
 export default function MediaLogDialog({
 	body,
 	deleteLabel,
@@ -185,16 +171,9 @@ function MediaLogDialogForm({
 	const hasValidPageProgress =
 		pageCount === undefined ||
 		(pageCount > 0 && (pagesRead ?? 0) <= pageCount);
-	// While the progress field is visible, an empty "pages read" input
-	// means 0, not "leave unchanged" — otherwise a reset could never be
-	// saved, because the backend treats a missing value as "keep the old
-	// one". The raw state stays undefined so the input can display empty.
 	const effectivePagesRead = isBookWithProgress
 		? (pagesRead ?? 0)
 		: pagesRead;
-	// Episode progress is a tv concern: it shows while watching or
-	// paused, and a completed show reads as fully watched until stored
-	// values say otherwise.
 	const tracksEpisodes =
 		media.type === "tv" &&
 		seasonList.length > 0 &&
@@ -224,10 +203,6 @@ function MediaLogDialogForm({
 				episodesWatchedBySeason,
 				initialEpisodesWatchedBySeason,
 			));
-	// Adding a new entry only needs a status; editing one is saved once
-	// something actually changed. Both modes still require valid page
-	// progress, otherwise the backend InvalidPageCount rejection reaches the
-	// user only as a generic error toast.
 	const canSubmit =
 		mode === "add"
 			? status !== null && hasValidPageProgress
@@ -240,9 +215,6 @@ function MediaLogDialogForm({
 	const handleSubmit = () => {
 		if (!status) return;
 
-		// Stored values go out as-is; a completed show with nothing stored
-		// yet submits its full counts, like a finished book jumping to the
-		// page count.
 		const shouldSendEpisodes =
 			tracksEpisodes &&
 			(episodesWatchedBySeason !== undefined || status === "completed");
@@ -260,8 +232,6 @@ function MediaLogDialogForm({
 
 	const handleStatusChange = (next: LogStatus) => {
 		setStatus(next);
-		// Marking a show completed fills every season to its episode count,
-		// mirroring a book finished at its page count.
 		if (next === "completed" && seasonList.length > 0) {
 			setEpisodesWatchedBySeason(
 				seasonList.map((season) => season.episodeCount),
@@ -281,8 +251,6 @@ function MediaLogDialogForm({
 	const posterActionRef = useRef<HTMLDivElement>(null);
 	const cancelRef = useRef<HTMLButtonElement>(null);
 	const saveRef = useRef<HTMLButtonElement>(null);
-	// The focus rule speaks in statuses: changed status targets Save,
-	// unchanged targets Cancel, and a Save that can't submit falls back too.
 	const statusChanged = status !== (initialStatus ?? null);
 
 	const focusActionRow = () => {
@@ -315,8 +283,6 @@ function MediaLogDialogForm({
 			}
 			return;
 		}
-		// The poster action sits outside the toolbar, so left from the first
-		// action reaches it by hand.
 		if (event.key === "ArrowLeft" && posterActionRef.current) {
 			const first = event.currentTarget.querySelector<HTMLButtonElement>(
 				"[data-slot='toolbar-button']",
@@ -393,8 +359,6 @@ function MediaLogDialogForm({
 					<aside
 						className={cn(
 							"flex justify-center gap-4 md:flex-col md:justify-start",
-							// On md+ the poster fills the left column, so it
-							// drops below the floating back arrow.
 							onBack && "md:mt-8",
 						)}
 					>
@@ -645,8 +609,6 @@ function MediaLogStatusList({
 		createRadioGroupController<LogStatus>(),
 	);
 
-	// The dialog body mounts on every open, so this lands on the checked
-	// status (or the first one) right as the dialog appears.
 	useEffect(() => {
 		controller.focus();
 	}, [controller]);

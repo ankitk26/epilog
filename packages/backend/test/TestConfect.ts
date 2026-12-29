@@ -4,11 +4,6 @@ import confectSchema from "../confect/_generated/schema";
 
 export const TestConfect = TestConfect_.TestConfect<typeof confectSchema>();
 
-/**
- * Module registry mirroring `import.meta.glob("../convex/**\/*.*s")`. Keys
- * are glob-style paths relative to this file; convex-test derives the
- * functions root from the `_generated` entry.
- */
 const modules = {
 	"../convex/_generated/api.js": () => import("../convex/_generated/api.js"),
 	"../convex/_generated/server.js": () =>

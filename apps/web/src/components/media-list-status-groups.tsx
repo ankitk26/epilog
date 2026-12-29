@@ -16,7 +16,6 @@ export default function MediaListStatusGroups() {
 
 	const { data: logs } = useSuspenseQuery(convexQuery(api.logs.all, {}));
 
-	// logs filtered by media type
 	const logsFilteredByMediaType = useMemo(
 		() => logs.filter((log) => log.metadata.type === mediaType),
 		[logs, mediaType],
@@ -31,12 +30,8 @@ export default function MediaListStatusGroups() {
 				(log) => log.status === status,
 			),
 		}))
-		// Empty status groups hide themselves instead of showing a bare
-		// "nothing here" line per section.
 		.filter((section) => section.logs.length > 0);
 
-	// Nothing is tracked (or the filtered status is empty): the user can
-	// add titles from the search sheet, so that is the CTA.
 	if (sections.length === 0) {
 		return (
 			<div className="flex flex-col items-center gap-3 py-14 text-center">

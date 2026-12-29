@@ -8,13 +8,10 @@ declare global {
 }
 globalThis.__UI_SDK_STRICT__ = true;
 
-// jsdom has no real pointer capture, and the drag behavior takes it.
 Element.prototype.setPointerCapture = () => {};
 Element.prototype.releasePointerCapture = () => {};
 Element.prototype.hasPointerCapture = () => false;
 
-// One cell is enough: a swipe starts wherever the finger pressed and the
-// grid tracks the pointer from there.
 const markup = '<root><day row="0" col="3" dateKey="20261204">4</day></root>';
 
 let moves: number[];
@@ -39,8 +36,6 @@ const mountGrid = () =>
 const cell = (view: ReturnType<typeof mountGrid>) =>
 	view.root.querySelector<HTMLElement>("[role='gridcell']")!;
 
-// Drives the pointer by hand in steps, like a real hand crossing the
-// drag threshold: press, moves, release, all from the cell.
 const swipe = (view: ReturnType<typeof mountGrid>, dx: number, dy = 0) => {
 	const target = cell(view);
 	const fire = (type: string, x: number, y: number) => {
@@ -102,8 +97,6 @@ test("a vertical drag belongs to the page's scroll, not the months", () => {
 	try {
 		swipe(view, 0, -120);
 		expect(ends).toEqual([0]);
-		// The pull it reports is horizontal, so a vertical drag pulls
-		// nothing sideways.
 		expect(moves.at(-1)).toBe(0);
 	} finally {
 		view.unmount();

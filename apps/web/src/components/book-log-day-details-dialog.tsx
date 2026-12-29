@@ -50,10 +50,6 @@ const formatDate = (dateKey: string) =>
 		),
 	);
 
-// A dialog that fills the screen on mobile and floats as a centered
-// modal on sm:. Full height on mobile matches the media-log dialog; the
-// bottom border returns on sm: so the centered panel keeps a uniform
-// border.
 const dialogContentClass =
 	"top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
@@ -72,23 +68,14 @@ export default function BookLogDayDetailsDialog({
 	open,
 	onOpenChange,
 }: Props) {
-	// The inline editor counts either the position the user reached by
-	// this day ("total") or the pages read this day alone ("day").
 	const [entryMode, setEntryMode] = useState<"total" | "day">("total");
 	const [editingId, setEditingId] = useState<Id<"readingLogs"> | null>(null);
 	const [draftPages, setDraftPages] = useState("");
-	// Escape discards the draft, but the unmounting input still fires blur
-	// right after — the flag stops that blur from committing the edit.
 	const cancelEditRef = useRef(false);
-	// Tapping a session's cover or title swaps this dialog for that
-	// book's library details; the back arrow returns here.
 	const [mediaLog, setMediaLog] = useState<LibraryLog | null>(null);
-	// Long day lists stay capped until the user asks for the rest.
 	const ENTRY_PREVIEW_COUNT = 6;
 	const [showAllEntries, setShowAllEntries] = useState(false);
 
-	// One modal at a time: opening the book's library details closes
-	// this dialog, and its back arrow reopens it.
 	const dayOpen = open && mediaLog === null;
 	const { isFull, ref: sheetRef } = useFullSheet(dayOpen);
 
@@ -105,8 +92,6 @@ export default function BookLogDayDetailsDialog({
 		return map;
 	}, [libraryLogs]);
 
-	// Hardware back closes the media details and returns here, before
-	// this dialog ever leaves the stack.
 	useDialogHistory(
 		mediaLog !== null,
 		() => setMediaLog(null),
@@ -123,8 +108,6 @@ export default function BookLogDayDetailsDialog({
 			if (result === "Session removed") {
 				toast.success("Session removed");
 
-				// A single-session view has nothing left to show once its
-				// session is gone; the whole-day view can stay open.
 				if (entries.length <= 1) {
 					onOpenChange(false);
 				}
@@ -165,9 +148,6 @@ export default function BookLogDayDetailsDialog({
 			return;
 		}
 
-		// Day mode records the physical count and the position moves by
-		// the same amount; total mode asserts the position directly, and
-		// the day's pages re-derive.
 		if (entryMode === "day") {
 			if (parsed === entry.pages) {
 				return;
@@ -201,8 +181,6 @@ export default function BookLogDayDetailsDialog({
 		);
 	};
 
-	// The badge mirrors the edit prefill: the position reached by this
-	// day in total mode, the physical count in day mode.
 	const displayPages = (entry: ReadingLogEntry) =>
 		entryMode === "day" ? entry.pages : (entry.pagesRead ?? entry.pages);
 
@@ -411,9 +389,6 @@ export default function BookLogDayDetailsDialog({
 				</DialogContent>
 			</Dialog>
 
-			{/* The book's library details replaces this dialog; the back
-			    arrow and hardware back both return here, while closing it
-			    closes the whole flow. */}
 			<MediaLogDetailsDialog
 				log={mediaLog}
 				onBack={() => setMediaLog(null)}

@@ -18,15 +18,10 @@ import {
 } from "@/hooks/use-month-carousel";
 
 type CalendarMonthViewProps<T> = {
-	// The day → entries map behind every cell, the day lists and the
-	// details dialogs.
 	entriesByDate: Map<string, T[]>;
-	// The accessible name of a month's grid, per calendar's own voice.
 	gridLabel: (month: number, year: number) => string;
 	detailsHistoryId: string;
 	addHistoryId: string;
-	// An optional line between the header and the card, e.g. the books
-	// calendar's month summary; it follows the displayed month.
 	renderSummary?: (view: { month: number; year: number }) => ReactNode;
 	renderCell: (args: {
 		cell: MonthCell & { col: number; row: number };
@@ -53,10 +48,6 @@ type CalendarMonthViewProps<T> = {
 	}) => ReactNode;
 };
 
-// The one calendar month view every media type renders: the header, the
-// swipeable month carousel, the day selection and the add → details
-// dialog flow are shared logic; a calendar only declares its entries and
-// how its cells, day list and dialogs look.
 export default function CalendarMonthView<T>({
 	entriesByDate,
 	gridLabel,
@@ -89,9 +80,6 @@ export default function CalendarMonthView<T>({
 		todayKey,
 	} = useMonthCarousel();
 
-	// The add and details dialogs are different components per calendar,
-	// but the flow between them is one state machine: a day's details can
-	// open the add flow, and its back arrow returns to the details.
 	const [addDate, setAddDate] = useState<SelectedDate | null>(null);
 	const [detailsDate, setDetailsDate] = useState<SelectedDate | null>(null);
 	const [addCameFromDetails, setAddCameFromDetails] = useState(false);
@@ -113,7 +101,6 @@ export default function CalendarMonthView<T>({
 
 		setAddDate(null);
 
-		// Arriving from a day's details returns there.
 		if (addCameFromDetails) {
 			setDetailsDate(addDate);
 			setAddCameFromDetails(false);
@@ -130,9 +117,6 @@ export default function CalendarMonthView<T>({
 		() => setDetailsDate(null),
 		detailsHistoryId,
 	);
-	// The back history closes the add dialog exactly like its own back
-	// arrow, so a back press from the add flow also returns to the day's
-	// details when it came from there.
 	useDialogHistory(!!addDate, handleBackFromAdd, addHistoryId);
 
 	const handleDayActivate = (dateKey: string) => {
@@ -143,9 +127,6 @@ export default function CalendarMonthView<T>({
 			return;
 		}
 
-		// On mobile: select the day to show its entries below (and
-		// highlight the cell). On desktop: open the day's details, or the
-		// add flow when nothing was logged yet.
 		if (isMobile) {
 			setSelectedDate({
 				day: cell.day,
@@ -193,10 +174,6 @@ export default function CalendarMonthView<T>({
 		setAddCameFromDetails(false);
 	};
 
-	// One month of the strip: its own keyboard grid, made inert whenever
-	// it is not the month in view. The current month is the strip's only
-	// in-flow child so the card hugs its rows; the neighbours hang off
-	// the sides at full width.
 	const renderMonthPanel = (
 		month: number,
 		year: number,
@@ -210,7 +187,6 @@ export default function CalendarMonthView<T>({
 					? "absolute top-0 right-full w-full"
 					: "absolute top-0 left-full w-full";
 
-		// Tabbing into the grid starts the navigation on today's cell.
 		let initialCell: { row: number; col: number } | null = null;
 		weekRows.forEach((week, row) => {
 			for (const cell of week) {
@@ -299,8 +275,6 @@ export default function CalendarMonthView<T>({
 			{renderSummary?.(view)}
 
 			<div className="rounded-xl bg-card/40 p-2 sm:p-3">
-				{/* The weekday strip stays put; only the months slide under
-				    it, the way a paper calendar flips beneath its binding. */}
 				<div className="grid grid-cols-7 gap-1 sm:gap-2">
 					{calendarWeekDays.map((weekDay) => (
 						<span
@@ -312,9 +286,6 @@ export default function CalendarMonthView<T>({
 					))}
 				</div>
 
-				{/* clip, not hidden: a hidden scroller still moves for
-				    programmatic focus, and that shift was the mislaid
-				    months. */}
 				<div className="overflow-clip" ref={viewportRef}>
 					<div
 						className="relative w-full"

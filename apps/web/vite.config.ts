@@ -16,8 +16,6 @@ export default defineConfig({
 	resolve: {
 		tsconfigPaths: true,
 		alias: {
-			// The nitro module runner does not apply tsconfig paths, so the
-			// shared backend helpers need an explicit alias.
 			"@backend": path.resolve(
 				here,
 				"../../packages/backend/confect/lib",
@@ -28,7 +26,6 @@ export default defineConfig({
 		tailwindcss(),
 		tanstackStart(),
 		nitro(),
-		// Native (Rust) React Compiler — the Babel path is legacy under Vite 8.
 		viteReact({ compiler: true }),
 	]),
 	ssr: {

@@ -32,9 +32,6 @@ export default function SearchResultsPanel({ query, type }: Props) {
 		enabled: !!selectedMedia,
 	});
 
-	// The chosen dialog depends on whether the media is already logged, so
-	// neither renders until that answer arrives — mounting the add dialog
-	// speculatively flashed the wrong one on every click.
 	const resolvedMedia = selectedMedia !== null && !isPending;
 
 	return (

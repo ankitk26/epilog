@@ -36,10 +36,6 @@ type ButtonSize = keyof typeof sizes;
 type ButtonProps = Omit<ComponentProps<typeof ButtonPrimitive>, "children"> & {
 	variant?: ButtonVariant;
 	size?: ButtonSize;
-	/**
-	 * Replaces the content with a centered spinner while pending. The label
-	 * stays rendered (hidden) so the button keeps its width.
-	 */
 	loading?: boolean;
 	children?: ReactNode;
 };

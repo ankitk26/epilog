@@ -90,8 +90,6 @@ const mediaTypeNav = definePrimitive({
 				});
 				mutations.observe(root, { childList: true });
 
-				// The active link's data-active moves in a React commit that
-				// can land after the store notifies, so re-measure next frame.
 				const unsubscribe = part.store.subscribe(() => {
 					requestAnimationFrame(place);
 				});

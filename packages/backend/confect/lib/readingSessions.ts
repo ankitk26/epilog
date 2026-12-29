@@ -8,9 +8,6 @@ import type { LogStatus } from "./mediaTypes";
 type Reader = typeof DatabaseReader.Service;
 type Writer = typeof DatabaseWriter.Service;
 
-// The reading log's date key: the UTC day the pages were updated, in the
-// same YYYYMMDD shape movieEvents uses. Used only as a fallback when a
-// client does not supply its local date.
 export const eventDateKey = () => {
 	const now = new Date();
 	return `${now.getUTCFullYear().toString().padStart(4, "0")}${(
@@ -20,9 +17,6 @@ export const eventDateKey = () => {
 		.padStart(2, "0")}${now.getUTCDate().toString().padStart(2, "0")}`;
 };
 
-// Records a book's page progress on the given date. The log only tracks
-// progress forward: shrinking "pages read" corrects an entry rather than
-// un-reading pages, so it never subtracts.
 export const recordReadingSession = (
 	reader: Reader,
 	writer: Writer,
@@ -48,9 +42,6 @@ export const recordReadingSession = (
 			.pipe(Effect.orDie);
 
 		if (Option.isSome(existingSession)) {
-			// The day's position moves up to the book's new total; the
-			// day's own pages grow by the same jump, keeping an explicit
-			// day count (a re-read) honest.
 			yield* writer
 				.table("readingLogs")
 				.patch(existingSession.value._id, {
@@ -78,23 +69,13 @@ export const recordReadingSession = (
 			.pipe(Effect.orDie);
 	});
 
-// One row of a book's session chain, in date order. A row asserts the
-// position the user reached ("pages read up to that day", seed
-// included); its day's own pages derive from the previous position.
 export type SessionChainEntry = {
 	row: ReadingLogsDoc;
-	// The position the chain lands on after this row.
 	position: number;
-	// The pages read on this row's day.
 	dayPages: number;
-	// The position the chain was at before this row.
 	prevPosition: number;
 };
 
-// The book's session chain in date order: the positions the user
-// asserted over time, with each day's pages derived from the one
-// before. This is the single view both the calendar and the library
-// dialog build on.
 export const sessionChain = (
 	reader: Reader,
 	userId: Id<"users">,
@@ -125,8 +106,6 @@ export const sessionChain = (
 		});
 	});
 
-// The book's current position: the seed plus its whole session chain —
-// the latest row's assertion, or the seed before any day was logged.
 export const currentPosition = (
 	reader: Reader,
 	userId: Id<"users">,
@@ -147,10 +126,6 @@ export const currentPosition = (
 		return Option.isNone(last) ? seed : last.value.pagesRead;
 	});
 
-// The dialog's pages-read position, derived — never stored — from the
-// book's current position. Both views read the same sessions, so the
-// library and the reading-log calendar cannot disagree. A finished book
-// sits at its page count, and the total clamps to the page count.
 export const pagesReadFor = (
 	log: {
 		status: LogStatus;
@@ -168,8 +143,6 @@ export const pagesReadFor = (
 	);
 };
 
-// Removes every session a user logged for a book, used when the book's
-// library entry goes away.
 export const removeReadingSessions = (
 	reader: Reader,
 	writer: Writer,

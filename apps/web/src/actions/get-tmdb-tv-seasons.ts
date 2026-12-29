@@ -58,8 +58,6 @@ function fetchTvSeasons(sourceMediaId: string) {
 	).pipe(
 		Effect.map((data) => ({
 			seasons: data.seasons
-				// Season 0 holds specials and empty seasons carry no
-				// episodes; neither belongs in a watch-progress list.
 				.filter(
 					(season) =>
 						season.season_number >= 1 && season.episode_count > 0,
@@ -80,7 +78,5 @@ export const getTmdbTvSeasons = createServerFn({ method: "GET" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		// Season data is optional decoration: any provider failure logs
-		// and degrades to null rather than failing the dialog that wants it.
 		return runProviderOrElse(fetchTvSeasons(data.sourceMediaId), null);
 	});

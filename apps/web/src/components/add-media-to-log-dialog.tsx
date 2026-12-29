@@ -37,8 +37,6 @@ export default function AddMediaToLogDialog({
 		enabled: !!media && (media.type === "movie" || media.type === "tv"),
 	});
 
-	// Season episode counts power the tv progress view; other types have
-	// no use for them.
 	const tvSeasonsQuery = useQuery({
 		queryKey: ["tmdb-tv-seasons", media?.sourceId],
 		queryFn: async () => {

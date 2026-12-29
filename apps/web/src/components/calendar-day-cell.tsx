@@ -2,10 +2,6 @@ import { Image } from "@unpic/react";
 import { CalendarGridDay } from "@/components/calendar-grid-parts";
 import { cn } from "@/lib/utils";
 
-// One calendar day cell for every media type's grid: the day number, the
-// day's primary cover or poster, and the rest of the day's entries on a
-// chip over it. A calendar declares its entries and their labels; the
-// layout is shared logic.
 type CalendarDayCellProps<T> = {
 	col: number;
 	row: number;
@@ -13,16 +9,12 @@ type CalendarDayCellProps<T> = {
 	label: number;
 	month: number;
 	year: number;
-	// The day's entries in display order: the first one is the cover the
-	// cell shows, the rest count behind the chip and fill the desktop
-	// stack.
 	entries: T[];
 	entryId: (entry: T) => string;
 	ariaLabel: string;
 	isCurrentMonth?: boolean;
 	isSelected?: boolean;
 	onActivate: (dateKey: string) => void;
-	// An optional count beside the day number on desktop, like pages read.
 	endBadge?: number;
 };
 
@@ -51,7 +43,6 @@ export default function CalendarDayCell<
 		today.getFullYear() === year;
 	const isCurrentDayCell = isDayToday && isCurrentMonth;
 
-	// The first entry represents the day; the rest show behind a +N chip.
 	const primaryEntry = entries[0];
 
 	return (
@@ -81,10 +72,6 @@ export default function CalendarDayCell<
 				)}
 			</div>
 
-			{/* Mobile: the day's main cover with the rest of the day's
-			    entries on a chip over it, so the chip never steals height
-			    from the cover and every cover in a row renders the same
-			    size */}
 			<div className="flex min-h-0 flex-1 flex-col sm:hidden">
 				{primaryEntry && (
 					<div className="relative min-h-0 w-full flex-1 overflow-hidden rounded-md bg-secondary">
@@ -113,7 +100,6 @@ export default function CalendarDayCell<
 				)}
 			</div>
 
-			{/* Desktop: covers fill the card */}
 			<div className="relative hidden min-h-0 flex-1 p-1 sm:block">
 				{entries.length === 1 ? (
 					<div className="relative h-full w-full overflow-hidden rounded-md bg-secondary">

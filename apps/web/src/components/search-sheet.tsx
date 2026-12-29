@@ -71,16 +71,12 @@ function SearchSheetContent({
 	const [mediaType, setMediaType] = useState<MediaType>(DEFAULT_MEDIA_TYPE);
 	const { type: viewingType } = useMediaFilters();
 
-	// Opening the drawer keeps it looking at the same media type the
-	// library is viewing; the query and results persist across opens.
 	useEffect(() => {
 		if (isOpen) {
 			setMediaType(viewingType);
 		}
 	}, [isOpen, viewingType]);
 
-	// While the profile loads we cannot validate yet; once ready, a type
-	// disabled in settings is derived away immediately.
 	const { enabled: enabledMediaTypes, isReady } = useProfileMediaTypes();
 	const activeType =
 		isReady && !enabledMediaTypes.includes(mediaType)

@@ -17,7 +17,6 @@ const bookMedia = {
 	type: "book" as const,
 };
 
-// The UTC day key recordReadingSession writes today, in YYYYMMDD shape.
 const todayKey = () => {
 	const now = new Date();
 	return `${now.getUTCFullYear().toString().padStart(4, "0")}${(
@@ -53,7 +52,6 @@ describe("readingLogs", () => {
 				pagesRead: 50,
 			});
 
-			// Nothing recorded by add itself: only progress jumps log sessions.
 			let groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
 				{},
@@ -122,7 +120,6 @@ describe("readingLogs", () => {
 			const entries = dayGroup[todayKey()];
 			if (!entries) throw new Error("expected today's session");
 
-			// 20 then a jump to 35: the deltas sum, never the totals.
 			assertEquals(entries.length, 1);
 			const entry = entries[0];
 			if (!entry) throw new Error("expected one entry");
@@ -159,8 +156,6 @@ describe("readingLogs", () => {
 			);
 			assertEquals(groups.length, 0);
 
-			// The correction lands on the seed: the dialog shows the smaller
-			// position while the calendar stays empty.
 			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
 			const logAfter = logsAfter[0];
 			if (!logAfter) throw new Error("expected one log");
@@ -372,8 +367,6 @@ describe("readingLogs", () => {
 				pagesRead: 0,
 			});
 
-			// A zeroed position is erased rather than lingering at 0:
-			// nothing was read that day after all.
 			const groupsAfter = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
 				{},
@@ -456,7 +449,6 @@ describe("readingLogs", () => {
 			);
 			assertEquals(result, "Session added");
 
-			// The same book and day again: the day takes the new position.
 			const update = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -506,7 +498,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// Rereading counts: an edit can pass the total too.
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
 				{},
@@ -559,8 +550,6 @@ describe("readingLogs", () => {
 				status: "finished",
 			});
 
-			// Past day with a local date: the backfill lands, and the book
-			// stays finished.
 			const past = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -577,7 +566,6 @@ describe("readingLogs", () => {
 			if (!logAfter) throw new Error("expected one log");
 			assertEquals(logAfter.status, "finished");
 
-			// Today or later: rejected.
 			const today = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -589,7 +577,6 @@ describe("readingLogs", () => {
 			);
 			assertEquals(today, "Book finished");
 
-			// Past day without a local date: nothing is allowed.
 			const withoutDate = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -632,7 +619,6 @@ describe("readingLogs", () => {
 			const log = logs[0];
 			if (!log) throw new Error("expected one log");
 
-			// Two days backfilled: pages read so far becomes the sum.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261105",
@@ -651,7 +637,6 @@ describe("readingLogs", () => {
 			if (!afterLog) throw new Error("expected one log");
 			assertEquals(afterLog.pagesRead, 46);
 
-			// Rewriting a day replaces its pages, not adds to them.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261106",
@@ -664,7 +649,6 @@ describe("readingLogs", () => {
 			if (!updatedLog) throw new Error("expected one log");
 			assertEquals(updatedLog.pagesRead, 30);
 
-			// Zeroing a day removes its session and drops the sum.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261106",
@@ -677,7 +661,6 @@ describe("readingLogs", () => {
 			if (!zeroLog) throw new Error("expected one log");
 			assertEquals(zeroLog.pagesRead, 20);
 
-			// The sum never runs past the page count.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261107",
@@ -699,7 +682,6 @@ describe("readingLogs", () => {
 
 			const asUserA = asUser(c, USER_A_AUTH_ID);
 
-			// The dialog seeds "50 pages already read" without a session.
 			yield* asUserA.mutation(refs.public.logs.add, {
 				media: bookMedia,
 				status: "reading",
@@ -741,7 +723,6 @@ describe("readingLogs", () => {
 			const log = logs[0];
 			if (!log) throw new Error("expected one log");
 
-			// Day one: the user was at 50 pages by then.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261105",
@@ -749,7 +730,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// Day three: up to page 120, so the day itself read 70.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261107",
@@ -777,7 +757,6 @@ describe("readingLogs", () => {
 			assertEquals(thirdEntry.pages, 70);
 			assertEquals(thirdEntry.pagesRead, 120);
 
-			// The dialog's total is the last position.
 			const after = yield* asUserA.query(refs.public.logs.all, {});
 			const afterLog = after[0];
 			if (!afterLog) throw new Error("expected one log");
@@ -808,7 +787,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// The user claims less by day three than day one already shows.
 			const result = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -851,7 +829,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// Backfilling day two past day three's position contradicts it.
 			const result = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -900,8 +877,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// Day seven slots in at 90: the later day's position stands, and
-			// its own pages shrink to match.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261107",
@@ -921,7 +896,6 @@ describe("readingLogs", () => {
 			if (!lastEntry) throw new Error("expected the last entry");
 			assertEquals(lastEntry.pages, 30);
 
-			// The total stays at the last asserted position.
 			const after = yield* asUserA.query(refs.public.logs.all, {});
 			const afterLog = after[0];
 			if (!afterLog) throw new Error("expected one log");
@@ -966,8 +940,6 @@ describe("readingLogs", () => {
 			const thirdEntry = thirdDay?.["20261107"]?.[0];
 			if (!thirdEntry) throw new Error("expected the third entry");
 
-			// Twenty more pages that night: the position moves to 140 and
-			// the day shows 90.
 			const result = yield* asUserA.mutation(
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: thirdEntry.readingLogId, pagesRead: 140 },
@@ -988,7 +960,6 @@ describe("readingLogs", () => {
 			if (!afterLog) throw new Error("expected one log");
 			assertEquals(afterLog.pagesRead, 140);
 
-			// Back to the day's starting position: the day empties out.
 			const removed = yield* asUserA.mutation(
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: thirdEntry.readingLogId, pagesRead: 50 },
@@ -1001,7 +972,6 @@ describe("readingLogs", () => {
 			);
 			assertEquals(emptyGroups.length, 1);
 
-			// Re-adding the day, then zeroing the position clears it again.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261107",
@@ -1028,7 +998,6 @@ describe("readingLogs", () => {
 			);
 			assertEquals(clearedGroups.length, 1);
 
-			// Below day one's position, the edit cannot go.
 			const tooLow = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -1058,7 +1027,6 @@ describe("readingLogs", () => {
 			const log = logs[0];
 			if (!log) throw new Error("expected one log");
 
-			// Day one and two: forward reading, positions 100 and 200.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261105",
@@ -1072,9 +1040,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// Day three: re-read from page 150 to 250 — 100 physical pages,
-			// 50 of progress. The day count rides along; the position moves
-			// to 250 + the re-read's extra 50.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261107",
@@ -1096,8 +1061,6 @@ describe("readingLogs", () => {
 			if (!afterLog) throw new Error("expected one log");
 			assertEquals(afterLog.pagesRead, 300);
 
-			// The dialog corrects the total to where the user really is;
-			// the day keeps its full physical count.
 			yield* asUserA.mutation(refs.public.logs.update, {
 				logId: log._id,
 				status: "reading",
@@ -1120,8 +1083,6 @@ describe("readingLogs", () => {
 			if (!correctedEntry) throw new Error("expected the third entry");
 			assertEquals(correctedEntry.pages, 100);
 
-			// Editing the day by its count moves the position by the same
-			// amount.
 			const edited = yield* asUserA.mutation(
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: correctedEntry.readingLogId, pages: 60 },
@@ -1175,8 +1136,6 @@ describe("readingLogs", () => {
 				localToday: "20261231",
 			});
 
-			// Day seven read 40 pages on its own: the position lands at 90,
-			// inside the history, and the later day's cell re-derives.
 			yield* asUserA.mutation(refs.public.readingLogs.addSession, {
 				dbMediaId: log.dbMediaId,
 				eventDate: "20261107",
@@ -1223,8 +1182,6 @@ describe("readingLogs", () => {
 			const log = logs[0];
 			if (!log) throw new Error("expected one log");
 
-			// A timezone ahead of the server can already be on a date the
-			// server's UTC clock calls tomorrow.
 			const result = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
 				{
@@ -1332,7 +1289,6 @@ describe("readingLogs", () => {
 			);
 			assertEquals(result, "Book updated");
 
-			// No session row for a day without reading.
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
 				{},

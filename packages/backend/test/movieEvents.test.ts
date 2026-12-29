@@ -191,7 +191,6 @@ describe("movieEvents", () => {
 					.flatMap((group) => Object.entries(group)[0]?.[0] ?? [])
 					.sort();
 				assertEquals(dates, ["20260301", "20260510"]);
-				// both events belong to the same movie
 				const movies = eventsAfter.flatMap(
 					(group) => Object.values(group)[0] ?? [],
 				);

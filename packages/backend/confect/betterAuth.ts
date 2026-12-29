@@ -1,6 +1,3 @@
-// Native Convex functions for the better-auth component. The component
-// references these via `internal.betterAuth`, so they must be registered
-// under the `betterAuth` group name.
 import { createClient } from "@convex-dev/better-auth";
 import type { AuthFunctions, GenericCtx } from "@convex-dev/better-auth";
 import { convex } from "@convex-dev/better-auth/plugins";
@@ -51,9 +48,6 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
 		baseURL: siteUrl,
 		database: authComponent.adapter(ctx),
 		session: {
-			// Sliding window: sessions stay valid for 30 days of inactivity and
-			// extend once per day while the app is used. The Convex adapter
-			// disables Better Auth's cookie cache, so it is not configured here.
 			expiresIn: 60 * 60 * 24 * 30,
 			updateAge: 60 * 60 * 24,
 		},
@@ -65,22 +59,14 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => {
 				// SAFETY: deployment configuration requires these environment variables.
 				clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
 
-				// Google only issues a refresh token the first time a user consents to your app. If the user has already authorized your app, subsequent OAuth flows will only return an access token, not a refresh token.
-				// To always get a refresh token, you can set the accessType to offline, and prompt to select_account+consent in the provider options
-				// Source - BETTER-AUTH Docs
 				accessType: "offline",
 				prompt: "select_account",
 			},
 		},
-		plugins: [
-			// The Convex plugin is required for Convex compatibility
-			convex({ authConfig }),
-		],
+		plugins: [convex({ authConfig })],
 	});
 };
 
-// Example function for getting the current user
-// Feel free to edit, omit, etc.
 export const getCurrentUser = query({
 	args: {},
 	handler: async (ctx) => {

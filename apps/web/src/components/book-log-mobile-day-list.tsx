@@ -33,9 +33,6 @@ export default function BookLogMobileDayList({
 	selectedDate,
 }: Props) {
 	const [detailsOpen, setDetailsOpen] = useState(false);
-	// Tapping a session scopes the details dialog to that one session —
-	// the day list already shows every session, so reopening the whole
-	// day there would just repeat it.
 	const [selectedEntryId, setSelectedEntryId] = useState<
 		ReadingLogEntry["readingLogId"] | null
 	>(null);

@@ -118,8 +118,6 @@ export const getTmdbMediaCreator = createServerFn({ method: "GET" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		// A creator name is optional decoration: any provider failure logs
-		// and degrades to null rather than failing the dialog that wants it.
 		if (data.type === "movie") {
 			return runProviderOrElse(
 				fetchMovieDirector(data.sourceMediaId),

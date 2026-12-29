@@ -11,8 +11,6 @@ type CoverGridOptions = {
 		value: string,
 		details: ChangeDetails<"item-press" | "list-navigation">,
 	) => void;
-	// Enter on a tile submits it; the app decides whether the change is
-	// worth applying.
 	onApply?: (value: string, event?: Event) => void;
 };
 
@@ -40,8 +38,6 @@ const coverGrid = definePrimitive({
 			preferred: (tile) => tile.key === context.store.get().value,
 			claims: (state, tile) => state.value === tile.key,
 			move: (event, { from, items, rtl }) => {
-				// Group the tiles by their offsetTop, so the grid's columns
-				// can change with the breakpoint without anyone counting them.
 				const rows: { top: number; tiles: (typeof items)[number][] }[] =
 					[];
 				for (const tile of items) {
@@ -79,7 +75,6 @@ const coverGrid = definePrimitive({
 			roving,
 			keydown(event: KeyboardEvent, el: HTMLElement) {
 				const moved = roving.keydown(event, el);
-				// Selection follows focus, like the status list.
 				if (moved) {
 					change("value", moved.key, {
 						reason: "list-navigation",

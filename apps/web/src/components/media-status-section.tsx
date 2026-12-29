@@ -20,8 +20,6 @@ type Props = {
 export default function MediaSectionByStatus(props: Props) {
 	const { view } = useMediaFilters();
 	const isMobile = useIsMobile();
-	// On mobile the grid view is a covers-only wall; the labeled grid
-	// needs the width of a desktop screen.
 	const isCoverGrid = isMobile && view === "grid";
 
 	const [selectedLog, setSelectedLog] = useState<
@@ -30,8 +28,6 @@ export default function MediaSectionByStatus(props: Props) {
 
 	useDialogHistory(!!selectedLog, () => setSelectedLog(null), "log-details");
 
-	// Empty sections hide themselves; the list-level empty state with a
-	// CTA covers the "nothing tracked yet" case.
 	if (props.logs.length === 0) {
 		return null;
 	}

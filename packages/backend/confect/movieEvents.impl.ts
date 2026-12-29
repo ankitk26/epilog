@@ -43,7 +43,6 @@ const add = FunctionImpl.make(
 
 			const normalizedEventDate = yield* normalizeEventDate(eventDate);
 
-			// check if media entry exists
 			const existingMedia = yield* reader
 				.table("media")
 				.index("by_sourceId", (q) =>
@@ -55,24 +54,20 @@ const add = FunctionImpl.make(
 			let mediaId: Id<"media">;
 
 			if (Option.isSome(existingMedia)) {
-				// assign already existing id to mediaId
 				mediaId = existingMedia.value._id;
 
-				// fill in creator if it was never stored
 				if (!existingMedia.value.creator && mediaInput.creator) {
 					yield* writer
 						.table("media")
 						.patch(mediaId, { creator: mediaInput.creator })
 						.pipe(Effect.orDie);
 
-					// keep logs' denormalized snapshots in sync with the media doc
 					yield* refreshMediaSnapshots(reader, writer, {
 						...existingMedia.value,
 						creator: mediaInput.creator,
 					});
 				}
 			} else {
-				// create new media entry and get its ID
 				mediaId = yield* writer
 					.table("media")
 					.insert({
@@ -97,9 +92,7 @@ const add = FunctionImpl.make(
 				.first()
 				.pipe(Effect.orDie);
 
-			// do nothing if given movie is already entered
 			if (Option.isSome(existingEvent)) {
-				// Let the caller explain why the movie was not added.
 				return ALREADY_ADDED;
 			}
 
@@ -247,8 +240,6 @@ const getAll = FunctionImpl.make(databaseSchema, movieEvents, "getAll", () =>
 			.collect()
 			.pipe(Effect.orDie);
 
-		// One read per distinct media doc: the same movie can appear on
-		// several event dates, so events share lookups through a map.
 		const mediaEntries = yield* Effect.forEach(
 			[...new Set(movieEventsFound.map((event) => event.dbMediaId))],
 			(id) => reader.table("media").get(id).pipe(Effect.option),

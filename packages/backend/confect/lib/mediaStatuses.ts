@@ -3,9 +3,6 @@ import { mediaTypes, type LogStatus, type MediaType } from "./mediaTypes";
 export { mediaTypes };
 export type { LogStatus, MediaType };
 
-// Compile-time checked against the canonical literal sets in
-// `mediaTypes.ts`: a status or media type the schemas don't know is a
-// type error here, and so is a schema literal missing from this config.
 export const mediaStatusConfig = {
 	reading: { label: "Reading", mediaTypes: ["book", "manga"] },
 	watching: { label: "Watching", mediaTypes: ["movie", "tv", "anime"] },
@@ -40,7 +37,6 @@ function statusesForType(type: MediaType): LogStatus[] {
 	);
 }
 
-// This is the original order used by list, grid, add, and status-picker views.
 export const statusesByMediaType = {
 	movie: statusesForType("movie"),
 	tv: statusesForType("tv"),

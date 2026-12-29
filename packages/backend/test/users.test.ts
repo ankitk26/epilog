@@ -85,7 +85,6 @@ describe("users", () => {
 
 			const asUserA = asUser(c, USER_A_AUTH_ID);
 
-			// Unset until the user picks a default.
 			const before = yield* asUserA.query(refs.public.users.me, {});
 			assertEquals(before.defaultMediaType, undefined);
 
@@ -104,7 +103,6 @@ describe("users", () => {
 		Effect.gen(function* () {
 			const c = yield* TestConfect.TestConfect;
 			yield* seedUser(c, USER_A_AUTH_ID);
-			// A second identity exists but has no users doc seeded.
 
 			const result = yield* asUser(c, "user-b")
 				.query(refs.public.users.me, {})

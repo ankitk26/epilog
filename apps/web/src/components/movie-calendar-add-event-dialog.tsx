@@ -20,8 +20,6 @@ type Props = {
 	day: number;
 	month: number;
 	year: number;
-	// Present when the dialog was opened from a day's details view; the
-	// button returns there instead of closing outright.
 	onBack?: () => void;
 	open?: boolean;
 	onOpenChange?: (open: boolean) => void;
@@ -96,12 +94,7 @@ export default function MovieCalendarAddEventDialog({
 				)}
 
 				<div
-					className={cn(
-						"flex flex-col gap-2 pb-2",
-						// The back arrow floats above the header, so the
-						// title clears it instead of hugging it.
-						onBack && "pt-8",
-					)}
+					className={cn("flex flex-col gap-2 pb-2", onBack && "pt-8")}
 				>
 					<DialogTitle className="text-lg tracking-tight">
 						Add movie
@@ -122,9 +115,6 @@ export default function MovieCalendarAddEventDialog({
 							}}
 							placeholder="Search movie"
 							value={query}
-							// A standalone search box follows the app's pill
-							// search-field language, not the compact form
-							// field default.
 							className="flex-1 rounded-full border-transparent bg-input/60 px-4"
 						/>
 						<Button

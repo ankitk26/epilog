@@ -17,10 +17,6 @@ export const logStatuses = Object.keys(mediaStatusConfig).filter(
 	(status): status is LogStatus => status in mediaStatusConfig,
 );
 
-// The single uniform search contract: every search action (tmdb, mal,
-// open library, …) maps its provider payload into SearchMedia server-side
-// and returns { data: SearchMedia[] }. Clients never see provider-specific
-// fields, so swapping a provider never touches consumers.
 export const searchMediaAPIOutput = z.object({
 	imageUrl: z.string().nullable(),
 	name: z.string(),

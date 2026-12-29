@@ -37,7 +37,6 @@ const updateMediaTypes = FunctionImpl.make(
 				return yield* new EmptyMediaTypes();
 			}
 
-			// Dedupe while preserving the canonical media type order.
 			const nextMediaTypes = mediaTypes.filter((type) =>
 				requested.includes(type),
 			);

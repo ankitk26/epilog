@@ -35,21 +35,14 @@ import { CurrentUser } from "./middleware/RequireUser.spec";
 type Reader = typeof DatabaseReader.Service;
 type LogItem = typeof LogWithMetadata.Type;
 
-// The reading-log day for an update: the client's local date when it
-// supplies one, the server's UTC day otherwise.
 const readingSessionDateKey = (readingSession: string | undefined) =>
 	readingSession !== undefined && /^\d{8}$/.test(readingSession)
 		? readingSession
 		: eventDateKey();
 
-// Per-season episode counts are client-supplied numbers: keep them
-// non-negative integers so the stored array stays display-safe.
 const sanitizeEpisodeCounts = (episodesWatchedBySeason: readonly number[]) =>
 	episodesWatchedBySeason.map((count) => Math.max(0, Math.floor(count)));
 
-// The log's computed pages-read position: the book's session-chain
-// position, so the dialog and the calendar share one number. Book logs
-// only — other media types carry no pages.
 const computedPagesRead = (
 	reader: Reader,
 	log: LogsDoc,
@@ -67,10 +60,6 @@ const computedPagesRead = (
 				(position) => pagesReadFor(log, position),
 			);
 
-// The log with its computed position and its media metadata: either the
-// full media document (when a log has no snapshot) or the denormalized
-// display snapshot stored on the log itself. A precomputed position
-// skips the session lookup — the library list shares one scan.
 const logWithMetadata = (
 	reader: Reader,
 	log: LogsDoc,
@@ -94,9 +83,6 @@ const logWithMetadata = (
 				});
 			});
 
-		// Logs carry a denormalized media snapshot, so the common case needs
-		// no extra reads. Fall back to joining the media table when a log
-		// has no snapshot.
 		if (
 			log.mediaName !== undefined &&
 			log.mediaType !== undefined &&
@@ -124,8 +110,6 @@ const logWithMetadata = (
 		return yield* withPosition(media.value.type, media.value);
 	});
 
-// Resolve the media type for a log: prefer the log's own denormalized
-// snapshot; read the media doc when a log has no snapshot.
 const mediaTypeForLog = (reader: Reader, log: LogsDoc) =>
 	Effect.gen(function* () {
 		if (log.mediaType !== undefined) {
@@ -161,9 +145,6 @@ const all = FunctionImpl.make(databaseSchema, logs, "all", () =>
 			.collect()
 			.pipe(Effect.orDie);
 
-		// One scan over every reading session lands each book's chain on
-		// its current position, so the computed pages-read needs no
-		// per-log queries. Sessions only exist for books.
 		const sessions = yield* reader
 			.table("readingLogs")
 			.index("by_user_and_eventDate", (q) => q.eq("userId", user._id))
@@ -182,7 +163,6 @@ const all = FunctionImpl.make(databaseSchema, logs, "all", () =>
 					reader,
 					log,
 					positionByMediaId.get(log.dbMediaId) ??
-						// A book without sessions sits at its seed.
 						(log.mediaType === "book"
 							? (log.seededPagesRead ?? 0)
 							: undefined),
@@ -209,10 +189,6 @@ const getLoggedStatuses = FunctionImpl.make(
 			const reader = yield* DatabaseReader;
 			const { user } = yield* CurrentUser;
 
-			// Parallel lookups: this query re-runs whenever logs change and is
-			// subscribed to per search-results grid. The denormalized
-			// mediaSourceMediaId resolves the log in one indexed read; the
-			// media doc is never needed here.
 			const entries = yield* Effect.forEach(
 				sourceMediaIds,
 				(sourceMediaId) =>
@@ -307,7 +283,6 @@ const add = FunctionImpl.make(
 			const writer = yield* DatabaseWriter;
 			const { user } = yield* CurrentUser;
 
-			// check if media entry exists
 			const existingMedia = yield* reader
 				.table("media")
 				.index("by_sourceId", (q) =>
@@ -319,24 +294,20 @@ const add = FunctionImpl.make(
 			let mediaId: Id<"media">;
 
 			if (Option.isSome(existingMedia)) {
-				// assign already existing id to mediaId
 				mediaId = existingMedia.value._id;
 
-				// fill in creator if it was never stored
 				if (!existingMedia.value.creator && mediaInput.creator) {
 					yield* writer
 						.table("media")
 						.patch(mediaId, { creator: mediaInput.creator })
 						.pipe(Effect.orDie);
 
-					// keep logs' denormalized snapshots in sync with the media doc
 					yield* refreshMediaSnapshots(reader, writer, {
 						...existingMedia.value,
 						creator: mediaInput.creator,
 					});
 				}
 			} else {
-				// create new media entry and get its ID
 				mediaId = yield* writer
 					.table("media")
 					.insert({
@@ -350,7 +321,6 @@ const add = FunctionImpl.make(
 					.pipe(Effect.orDie);
 			}
 
-			// check if media is already logged by current user
 			const existingLog = yield* reader
 				.table("logs")
 				.index("by_user_and_mediaId", (q) =>
@@ -359,13 +329,10 @@ const add = FunctionImpl.make(
 				.first()
 				.pipe(Effect.orDie);
 
-			// do nothing if given media is already logged
 			if (Option.isSome(existingLog)) {
-				// Let the caller explain why the media was not added.
 				return "Already added";
 			}
 
-			// determine status: use provided if valid for type, otherwise default
 			let status: LogStatus = defaultStatusByMediaType[mediaInput.type];
 			if (
 				requestedStatus !== undefined &&
@@ -374,8 +341,6 @@ const add = FunctionImpl.make(
 				status = requestedStatus;
 			}
 
-			// add log for media with chosen or default status, snapshotting the
-			// media's display fields so library queries don't need a join
 			const snapshotSource = Option.isSome(existingMedia)
 				? {
 						name: existingMedia.value.name,
@@ -388,14 +353,8 @@ const add = FunctionImpl.make(
 					}
 				: mediaInput;
 
-			// The seeded base: pages read before tracking started. The
-			// dialog's position derives from it plus the session sum. Only
-			// progress-tracking books carry it.
 			const tracksProgress = status === "reading" || status === "paused";
 
-			// Episode counts ride along like a book's page counts: only
-			// progress-tracking tv logs carry them. Anime is excluded —
-			// it comes from MAL, so TMDB season data doesn't apply.
 			const tracksEpisodes =
 				mediaInput.type === "tv" &&
 				(status === "watching" ||
@@ -440,7 +399,6 @@ const remove = FunctionImpl.make(databaseSchema, logs, "remove", ({ logId }) =>
 
 		const existingLog = yield* findLogForUser(reader, user, logId);
 
-		// check if log exists or belongs to logged-in user
 		if (
 			Option.isNone(existingLog) ||
 			existingLog.value.userId !== user._id
@@ -450,7 +408,6 @@ const remove = FunctionImpl.make(databaseSchema, logs, "remove", ({ logId }) =>
 
 		yield* writer.table("logs").delete(logId);
 
-		// The book's daily reading log goes with its library entry.
 		yield* removeReadingSessions(
 			reader,
 			writer,
@@ -458,8 +415,6 @@ const remove = FunctionImpl.make(databaseSchema, logs, "remove", ({ logId }) =>
 			existingLog.value.dbMediaId,
 		);
 
-		// Media is shared between users, so only remove it once no logs still
-		// reference it.
 		const remainingLog = yield* reader
 			.table("logs")
 			.index("by_media_and_status", (q) =>
@@ -488,7 +443,6 @@ const updateStatus = FunctionImpl.make(
 
 			const existingLog = yield* findLogForUser(reader, user, logId);
 
-			// check if user trying to update the doc is the doc's owner
 			if (
 				Option.isNone(existingLog) ||
 				existingLog.value.userId !== user._id
@@ -524,10 +478,6 @@ const updateStatus = FunctionImpl.make(
 				})
 				.pipe(Effect.orDie);
 
-			// Marking a book finished jumps its progress to the page count,
-			// so the jump lands in today's reading session. The position
-			// itself is computed from the session chain — nothing to store
-			// here.
 			if (pagesRead !== undefined) {
 				const position = yield* currentPosition(
 					reader,
@@ -605,10 +555,6 @@ const update = FunctionImpl.make(
 			const totalPages =
 				pageCount !== undefined ? pageCount : log.pageCount;
 
-			// What the update moves the position to: the dialog's explicit
-			// pages read, or the page count when finishing a book. Clamped
-			// to the page count like the computed total is. Pages are a book
-			// concern; other media types carry none.
 			const isBook = mediaType === "book";
 			const requested = isBook
 				? nextStatus === "finished" && totalPages !== undefined
@@ -623,8 +569,6 @@ const update = FunctionImpl.make(
 				? yield* sessionChain(reader, user._id, log.dbMediaId, seed)
 				: undefined;
 
-			// The chain's landing position: the last day's assertion, or the
-			// seed before any day was logged.
 			const position =
 				chain !== undefined
 					? (chain.at(-1)?.position ?? seed)
@@ -658,18 +602,9 @@ const update = FunctionImpl.make(
 					requested < computedPagesRead &&
 					nextStatus !== "finished"
 				) {
-					// A downward move corrects history rather than logging
-					// negative pages. The seed absorbs it while no day has
-					// asserted a position; after that the most recent assertion
-					// was too high and comes down. When even the day before
-					// that read more, the calendar has to settle the history
-					// first.
 					const last = chain.at(-1);
 
 					if (last === undefined) {
-						// No asserted day: the seed absorbs the correction.
-						// With an empty chain the position equals the seed,
-						// so the seed becomes the requested position.
 						yield* writer
 							.table("logs")
 							.patch(logId, {
@@ -677,7 +612,6 @@ const update = FunctionImpl.make(
 							})
 							.pipe(Effect.orDie);
 					} else if (requested >= last.prevPosition) {
-						// The most recent day read less than it claimed.
 						yield* writer
 							.table("readingLogs")
 							.patch(last.row._id, {
@@ -689,10 +623,6 @@ const update = FunctionImpl.make(
 						return "Behind history" as const;
 					}
 				} else if (requested > computedPagesRead) {
-					// A positive jump in pages read is today's reading session
-					// in the reading-log calendar; the day's position becomes
-					// the new total. The computed position follows the chain
-					// on its own — nothing more to store.
 					yield* recordReadingSession(
 						reader,
 						writer,
@@ -752,14 +682,12 @@ const bulkUpdateStatus = FunctionImpl.make(
 				{ concurrency: "unbounded" },
 			);
 
-			// Verify all logs belong to the user
 			for (const log of logsFound) {
 				if (Option.isNone(log) || log.value.userId !== user._id) {
 					return yield* new LogNotFound();
 				}
 			}
 
-			// Verify status is valid for each log's media type
 			for (const log of logsFound) {
 				if (Option.isNone(log)) continue;
 
@@ -784,7 +712,6 @@ const bulkUpdateStatus = FunctionImpl.make(
 
 			const updatedTime = Date.now();
 
-			// Update all media logs
 			yield* Effect.forEach(
 				logIds,
 				(id) =>
@@ -818,21 +745,18 @@ const bulkDelete = FunctionImpl.make(
 				{ concurrency: "unbounded" },
 			);
 
-			// Verify all media logs belong to the user
 			for (const log of logsFound) {
 				if (Option.isNone(log) || log.value.userId !== user._id) {
 					return yield* new LogNotFound();
 				}
 			}
 
-			// Delete all media logs
 			yield* Effect.forEach(
 				logIds,
 				(id) => writer.table("logs").delete(id),
 				{ concurrency: "unbounded" },
 			);
 
-			// The books' daily reading logs go with their library entries.
 			yield* Effect.forEach(
 				logsFound,
 				(log) =>
@@ -847,8 +771,6 @@ const bulkDelete = FunctionImpl.make(
 				{ concurrency: "unbounded" },
 			);
 
-			// Media is shared between users. Clean up media whose last log was
-			// removed by this bulk operation.
 			const mediaIds = new Set(
 				logsFound.flatMap((log) =>
 					Option.isSome(log) ? [log.value.dbMediaId] : [],

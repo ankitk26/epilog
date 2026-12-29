@@ -1,11 +1,6 @@
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { useCallback } from "react";
 
-// Calendar month/year state lives in the URL (1-based month, four-digit
-// year) so a browsed month survives refreshes and tab switches. Without
-// params the current month applies. A URL month after the current one
-// falls back to the current month — future months are not a valid
-// reading target, matching the grids' next-month guard.
 export function useCalendarMonthState() {
 	const search = useSearch({ strict: false });
 	const navigate = useNavigate();

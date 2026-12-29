@@ -12,7 +12,6 @@ type DemoBook = {
 	name: string;
 	pageCount: number;
 	releaseYear: number;
-	// The November 2026 dates and page counts to place.
 	sessions: Array<{ day: number; pages: number }>;
 	sourceMediaId: string;
 };
@@ -87,10 +86,6 @@ const demoBooks: DemoBook[] = [
 	},
 ];
 
-// Fills one user's November 2026 with a believable month of reading so
-// the log view can be tried without history. Idempotent: skips users who
-// already have November sessions. Demo-only scaffolding — remove once
-// real data exists.
 export const seedNovemberReadingDemo = (
 	reader: Reader,
 	writer: Writer,
@@ -149,9 +144,6 @@ export const seedNovemberReadingDemo = (
 					0,
 				);
 
-				// The finished books read their totals; the reading ones sit
-				// mid-book, mirroring a real library state. The seeded base is
-				// zero — the computed position derives from the sessions.
 				const isFinished = sessionPages >= book.pageCount;
 
 				yield* writer
@@ -173,15 +165,11 @@ export const seedNovemberReadingDemo = (
 					.pipe(Effect.orDie);
 			}
 
-			// The seeded base is zero, so each row's position is the
-			// running page total.
 			let sessionPosition = 0;
 
 			yield* Effect.forEach(
 				book.sessions,
 				(session) => {
-					// Each row asserts where the reader was by that day, so the
-					// day's own pages derive from the one before.
 					sessionPosition += session.pages;
 
 					return writer.table("readingLogs").insert({

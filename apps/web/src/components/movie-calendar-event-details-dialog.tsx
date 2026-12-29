@@ -24,8 +24,6 @@ import MediaTypeIcon from "./media-type-icon";
 
 type Props = {
 	event: CalendarMovieEvent | null;
-	// Present when the dialog opens on top of another view (a day's
-	// details); the back arrow returns there instead of only closing.
 	onBack?: () => void;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
@@ -44,14 +42,9 @@ function eventPhrase(type: MediaType, date: string): string {
 	return `${verb} on ${date}`;
 }
 
-// "20261203" -> "2026-12-03", the ISO shape DateInput speaks.
 const isoEventDate = (eventDate: string) =>
 	`${eventDate.slice(0, 4)}-${eventDate.slice(4, 6)}-${eventDate.slice(6, 8)}`;
 
-// A dialog that fills the screen on mobile and floats as a centered
-// modal on sm:. Full height on mobile matches the media-log dialog; the
-// bottom border returns on sm: so the centered panel keeps a uniform
-// border.
 const dialogContentClass =
 	"top-auto right-0 bottom-0 left-0 m-0 flex h-auto max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col rounded-b-none border-0 bg-background pt-3 sm:top-1/2 sm:right-auto sm:bottom-auto sm:left-1/2 sm:max-w-md sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border sm:border-border";
 
@@ -183,8 +176,6 @@ export default function MovieCalendarEventDetailsDialog({
 						<header
 							className={cn(
 								"flex flex-col gap-1 pr-10",
-								// The back arrow floats above the header, so
-								// the title clears it instead of hugging it.
 								onBack && "pl-10",
 							)}
 						>

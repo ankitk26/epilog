@@ -21,9 +21,6 @@ export default function BookLogMonthGrid() {
 	);
 	const { data: logs = [] } = useQuery(convexQuery(api.logs.all));
 
-	// Demo-only preview: with no real history yet, dev builds render
-	// November from the library's finished/reading books so the view can
-	// be tried without seeding.
 	const demoGroups =
 		import.meta.env.DEV && readingLogGroups.length === 0
 			? buildDemoReadingLogGroups(logs)
@@ -70,8 +67,6 @@ export default function BookLogMonthGrid() {
 				/>
 			)}
 			renderCell={({ cell, entries, isSelected, onActivate }) => {
-				// The day's biggest read represents it; the rest count
-				// behind the chip.
 				const sorted = [...entries].sort((a, b) => b.pages - a.pages);
 				const totalPages = entries.reduce(
 					(sum, entry) => sum + entry.pages,
@@ -124,8 +119,6 @@ export default function BookLogMonthGrid() {
 				/>
 			)}
 			renderSummary={(view) => {
-				// Month summary: everything logged inside the displayed
-				// month only.
 				const monthPrefix = `${view.year.toString().padStart(4, "0")}${(
 					view.month + 1
 				)

@@ -10,8 +10,6 @@ export const Route = createFileRoute("/_auth")({
 			throw redirect({ to: "/sign-in" });
 		}
 	},
-	// Prefetch media type preferences so the library and search pages can
-	// render the user's customized tabs without any intermediate state.
 	loader: ({ context }) => {
 		void context.queryClient.ensureQueryData(userProfileQueryOptions);
 	},

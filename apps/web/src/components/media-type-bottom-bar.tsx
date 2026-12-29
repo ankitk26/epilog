@@ -74,7 +74,6 @@ export default function MediaTypeBottomBar() {
 								);
 							})}
 				</div>
-				{/* iOS home-indicator safe area */}
 				<div aria-hidden className="h-[env(safe-area-inset-bottom)]" />
 			</div>
 		</nav>

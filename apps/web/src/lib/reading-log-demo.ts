@@ -2,14 +2,6 @@ import type { Id } from "@convex/_generated/dataModel";
 import type { LibraryLog } from "@/lib/book-progress";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 
-// Demo-only preview: builds November 2026 from the library's own
-// finished/reading books, so the calendar can be tried before real
-// history exists and shows exactly the covers the library shows.
-// Remove once the view runs on real data.
-
-// Each book claims an exact range of November, arranged so several days
-// carry concurrent reading: days 4–8 two books, days 13–14 three, days
-// 15–23 two.
 const dayRanges = [
 	{ from: 1, to: 8 },
 	{ from: 4, to: 14 },
@@ -41,7 +33,6 @@ export const buildDemoReadingLogGroups = (
 			return;
 		}
 
-		// One session on every day of the book's range, pages split evenly.
 		const days = range.to - range.from + 1;
 		const perDay = Math.max(1, Math.floor(total / days));
 		const remainder = total - perDay * days;
@@ -59,9 +50,6 @@ export const buildDemoReadingLogGroups = (
 				readingLogId,
 				dbMediaId: log.dbMediaId,
 				pages: perDay + (day < remainder ? 1 : 0),
-				// The running position, like real sessions carry, so the
-				// "Total so far" mode shows a growing number instead of
-				// falling back to the day's count.
 				pagesRead: (day + 1) * perDay + Math.min(day + 1, remainder),
 				name: log.metadata.name,
 				image: log.customImage ?? log.metadata.image,

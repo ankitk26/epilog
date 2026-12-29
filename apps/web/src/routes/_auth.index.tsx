@@ -33,7 +33,6 @@ function Home() {
 						<MediaViewToolbar />
 					</div>
 					<MediaViewContent />
-					{/* Clearance for the fixed bottom bar on mobile */}
 					<div aria-hidden className="h-8 sm:hidden" />
 				</div>
 			</Suspense>

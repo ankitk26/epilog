@@ -5,8 +5,6 @@ import type { DatabaseReader, DatabaseWriter } from "../_generated/services";
 type Reader = typeof DatabaseReader.Service;
 type Writer = typeof DatabaseWriter.Service;
 
-// Denormalized media snapshot fields stored on each log doc. Logs cache
-// these so library queries (logs.all) don't need a per-log media join.
 export const mediaSnapshotFields = (media: MediaDoc) => ({
 	mediaName: media.name,
 	mediaImage: media.image,
@@ -16,11 +14,6 @@ export const mediaSnapshotFields = (media: MediaDoc) => ({
 	mediaSourceMediaId: media.sourceMediaId,
 });
 
-/**
- * Keeps logs' denormalized media snapshots in sync after a media doc's
- * display fields change (title, author, cover, source id, …). Call this
- * from every write path that patches a `media` document's fields.
- */
 export const refreshMediaSnapshots = (
 	reader: Reader,
 	writer: Writer,

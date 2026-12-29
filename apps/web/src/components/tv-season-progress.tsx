@@ -9,17 +9,9 @@ export type TvSeason = {
 type Props = {
 	onChange: (seasonIndex: number, episodesWatched: number) => void;
 	seasons: TvSeason[];
-	// Episodes watched per season, aligned with the seasons array order
-	// (index i = the i-th row). A missing slot (older or shorter saved
-	// data) reads as zero.
 	watched: readonly number[];
 };
 
-/**
- * The season-by-season watch-progress list: one row per season with its
- * episode count, a progress bar, and an editable "episodes watched"
- * input — the tv analogue of the book reading-progress fields.
- */
 export default function TvSeasonProgress({
 	onChange,
 	seasons,

@@ -14,8 +14,6 @@ export class InvalidEventDate extends Schema.TaggedError<InvalidEventDate>()(
 	{ eventDate: Schema.String },
 ) {}
 
-// A calendar entry: the media doc's display fields plus the movie event
-// reference and its normalized YYYYMMDD date.
 export const CalendarMovieEvent = Schema.Struct({
 	_id: Id("media"),
 	_creationTime: Schema.Number,

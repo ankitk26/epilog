@@ -10,25 +10,16 @@ import {
 import type { FilterMediaView, LogStatus, MediaType } from "@/types";
 
 export function useMediaFilters() {
-	// Not tied to a route: the hook is consumed by shared chrome (the
-	// search sheet) that also renders outside "/_auth/", where the index
-	// route has no active match.
 	const search = useSearch({ strict: false });
 	const navigate = useNavigate();
 	const { enabled, defaultMediaType, isReady } = useProfileMediaTypes();
 
-	// The media the app opens with: the profile's default when set and
-	// still enabled, otherwise the first enabled type. While the profile
-	// loads we cannot know it yet, so the static default applies.
 	const openDefault = isReady
 		? defaultMediaType && enabled.includes(defaultMediaType)
 			? defaultMediaType
 			: (enabled[0] ?? defaultMediaFilters.type)
 		: defaultMediaFilters.type;
 
-	// While the profile is loading we cannot validate the type yet, so the
-	// URL type is used as-is. Once ready, a type disabled in settings is
-	// derived away immediately — no wrong-content frame and no redirect.
 	const urlType = search.type;
 	const type = isReady
 		? urlType && enabled.includes(urlType)
@@ -39,13 +30,8 @@ export function useMediaFilters() {
 		type,
 		search.view ?? defaultMediaFilters.view,
 	);
-	// Normalizing against the effective type also covers the profile-loading
-	// window, where the URL type may be swapped for the first enabled one.
 	const status = normalizeStatusFilter(type, search.status);
 
-	// The month/year params belong to the calendar views; on any other
-	// view they are dead weight, dropped so a later calendar visit starts
-	// at the current month instead of a stale one.
 	const withCalendarParams = (
 		prev: MediaFiltersSearch,
 		view: FilterMediaView,
@@ -60,10 +46,6 @@ export function useMediaFilters() {
 		return next;
 	};
 
-	// Setters always write the effective type (already normalized against
-	// the profile's enabled types), so a pill click can never be reverted
-	// by the route validator seeing a status invalid for a stale URL type.
-	// Spreading prev keeps the calendar's URL month/year alongside them.
 	const setType = (nextType: MediaType) => {
 		void navigate({
 			replace: true,
