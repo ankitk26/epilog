@@ -9,7 +9,6 @@ import {
 	calendarMonths,
 	monthDateKey,
 } from "@/hooks/use-month-carousel";
-import { buildDemoReadingLogGroups } from "@/lib/reading-log-demo";
 import type { ReadingLogEntry } from "@/types/reading-log-entry";
 import BookLogAddSessionDialog from "./book-log-add-session-dialog";
 import BookLogDayDetailsDialog from "./book-log-day-details-dialog";
@@ -19,20 +18,11 @@ export default function BookLogMonthGrid() {
 	const { data: readingLogGroups = [] } = useQuery(
 		convexQuery(api.readingLogs.getAll),
 	);
-	const { data: logs = [] } = useQuery(convexQuery(api.logs.all));
-
-	const demoGroups =
-		import.meta.env.DEV && readingLogGroups.length === 0
-			? buildDemoReadingLogGroups(logs)
-			: [];
-	const sourceGroups =
-		readingLogGroups.length > 0 ? readingLogGroups : demoGroups;
 
 	const sessionsByDate = new Map<string, ReadingLogEntry[]>();
 
-	// SAFETY: the Convex query and the demo builder share the getAll
-	// day-group shape.
-	for (const dayGroup of sourceGroups as FunctionReturnType<
+	// SAFETY: the Convex query returns the getAll day-group shape.
+	for (const dayGroup of readingLogGroups as FunctionReturnType<
 		typeof api.readingLogs.getAll
 	>) {
 		const [eventDate, entries] = Object.entries(dayGroup)[0] ?? [];

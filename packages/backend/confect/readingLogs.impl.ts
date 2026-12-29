@@ -4,7 +4,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import databaseSchema from "./_generated/schema";
 import { DatabaseReader, DatabaseWriter } from "./_generated/services";
-import { seedNovemberReadingDemo } from "./lib/readingDemo";
 import { sessionChain } from "./lib/readingSessions";
 import RequireUserImpl from "./middleware/RequireUser.impl";
 import { CurrentUser } from "./middleware/RequireUser.spec";
@@ -108,20 +107,6 @@ const getAll = FunctionImpl.make(databaseSchema, readingLogs, "getAll", () =>
 			}),
 		);
 	}),
-);
-
-const seedNovemberDemo = FunctionImpl.make(
-	databaseSchema,
-	readingLogs,
-	"seedNovemberDemo",
-	() =>
-		Effect.gen(function* () {
-			const reader = yield* DatabaseReader;
-			const writer = yield* DatabaseWriter;
-			const { user } = yield* CurrentUser;
-
-			return yield* seedNovemberReadingDemo(reader, writer, user);
-		}),
 );
 
 const updatePages = FunctionImpl.make(
@@ -420,7 +405,6 @@ const addSession = FunctionImpl.make(
 export default GroupImpl.make(databaseSchema, readingLogs).pipe(
 	Layer.provide(RequireUserImpl),
 	Layer.provide(getAll),
-	Layer.provide(seedNovemberDemo),
 	Layer.provide(updatePages),
 	Layer.provide(addSession),
 	GroupImpl.finalize,

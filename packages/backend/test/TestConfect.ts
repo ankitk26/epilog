@@ -9,7 +9,6 @@ const modules = {
 	"../convex/_generated/server.js": () =>
 		import("../convex/_generated/server.js"),
 	"../convex/betterAuth.ts": () => import("../convex/betterAuth.ts"),
-	"../convex/devData.ts": () => import("../convex/devData.ts"),
 	"../convex/http.ts": () => import("../convex/http.ts"),
 	"../convex/logs.ts": () => import("../convex/logs.ts"),
 	"../convex/movieEvents.ts": () => import("../convex/movieEvents.ts"),

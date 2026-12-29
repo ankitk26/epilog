@@ -44,11 +44,6 @@ export const getAll = FunctionSpec.publicQuery({
 		),
 });
 
-export const seedNovemberDemo = FunctionSpec.publicMutation({
-	name: "seedNovemberDemo",
-	returns: () => Schema.Literals(["seeded", "alreadySeeded"]),
-});
-
 export const updatePages = FunctionSpec.publicMutation({
 	name: "updatePages",
 	args: () => ({
@@ -93,6 +88,5 @@ export const addSession = FunctionSpec.publicMutation({
 export default GroupSpec.make()
 	.middleware(RequireUser)
 	.addFunction(getAll)
-	.addFunction(seedNovemberDemo)
 	.addFunction(updatePages)
 	.addFunction(addSession);
