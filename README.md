@@ -148,12 +148,6 @@ Track everything you watch and read — movies, TV, anime, books, and manga — 
 
 6. Open your browser and navigate to `http://localhost:3000`
 
-### Development notes
-
-- The app ships with no demo or seed data. Start from an empty database and add media through the UI; backend tests create their own fixtures in `packages/backend/test`.
-- Run tests with `pnpm vp test`.
-- After changing backend function specs or implementations, regenerate the Confect files with `pnpm --filter @epilog/backend codegen`.
-
 ## Usage
 
 1. Sign in with your Google account
