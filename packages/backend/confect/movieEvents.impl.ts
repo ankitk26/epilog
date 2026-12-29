@@ -14,11 +14,11 @@ import movieEvents, {
 	InvalidEventDate,
 } from "./movieEvents.spec";
 
-const EVENT_ADDED = "Event added" as const;
-const ALREADY_ADDED = "Already added" as const;
-const NO_CHANGES = "No changes" as const;
-const EVENT_DATE_UPDATED = "Event date updated" as const;
-const EVENT_DELETED = "Event deleted" as const;
+const EVENT_ADDED = "eventAdded" as const;
+const ALREADY_ADDED = "alreadyAdded" as const;
+const NO_CHANGES = "noChanges" as const;
+const EVENT_DATE_UPDATED = "eventDateUpdated" as const;
+const EVENT_DELETED = "eventDeleted" as const;
 
 const normalizeEventDate = (eventDate: string) =>
 	Effect.gen(function* () {

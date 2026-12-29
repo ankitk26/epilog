@@ -46,7 +46,7 @@ export const getAll = FunctionSpec.publicQuery({
 
 export const seedNovemberDemo = FunctionSpec.publicMutation({
 	name: "seedNovemberDemo",
-	returns: () => Schema.Literals(["Seeded", "Already seeded"]),
+	returns: () => Schema.Literals(["seeded", "alreadySeeded"]),
 });
 
 export const updatePages = FunctionSpec.publicMutation({
@@ -58,11 +58,11 @@ export const updatePages = FunctionSpec.publicMutation({
 	}),
 	returns: () =>
 		Schema.Literals([
-			"Session removed",
-			"Pages updated",
-			"No changes",
-			"Position too low",
-			"Position too high",
+			"sessionRemoved",
+			"pagesUpdated",
+			"noChanges",
+			"positionTooLow",
+			"positionTooHigh",
 		]),
 	error: () => SessionNotFound,
 });
@@ -79,13 +79,13 @@ export const addSession = FunctionSpec.publicMutation({
 	}),
 	returns: () =>
 		Schema.Literals([
-			"Session added",
-			"Session removed",
-			"Session updated",
-			"Book finished",
-			"Book updated",
-			"Position too low",
-			"Position too high",
+			"sessionAdded",
+			"sessionRemoved",
+			"sessionUpdated",
+			"bookFinished",
+			"bookUpdated",
+			"positionTooLow",
+			"positionTooHigh",
 		]),
 	error: () => Schema.Union([InvalidSessionDate, MediaNotFound, LogNotFound]),
 });

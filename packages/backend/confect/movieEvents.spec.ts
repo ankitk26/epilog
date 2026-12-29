@@ -42,7 +42,7 @@ export const add = FunctionSpec.publicMutation({
 		}),
 		eventDate: Schema.String,
 	}),
-	returns: () => Schema.Literals(["Event added", "Already added"]),
+	returns: () => Schema.Literals(["eventAdded", "alreadyAdded"]),
 	error: () => InvalidEventDate,
 });
 
@@ -53,14 +53,14 @@ export const updateEventDate = FunctionSpec.publicMutation({
 		eventDate: Schema.String,
 	}),
 	returns: () =>
-		Schema.Literals(["Event date updated", "Already added", "No changes"]),
+		Schema.Literals(["eventDateUpdated", "alreadyAdded", "noChanges"]),
 	error: () => Schema.Union([EventNotFound, InvalidEventDate]),
 });
 
 export const remove = FunctionSpec.publicMutation({
 	name: "remove",
 	args: () => ({ movieEventId: Id("movieEvents") }),
-	returns: () => Schema.Literals(["Event deleted"]),
+	returns: () => Schema.Literals(["eventDeleted"]),
 	error: () => EventNotFound,
 });
 

@@ -59,7 +59,7 @@ when no day was logged. Derived semantics:
 - A downward move corrects history rather than logging negative pages: the
   seed absorbs it while no day has asserted a position; after that the most
   recent assertion comes down; when even the day before read more, the move
-  is refused ("Behind history") — only the calendar can settle it.
+  is refused (`behindHistory`) — only the calendar can settle it.
 - Marking a book finished jumps the position to the page count, and the
   jump lands in today's reading session.
 - The day key is the client's local YYYYMMDD when it supplies one
@@ -175,11 +175,9 @@ unchanged → Cancel.
 - jsdom has no real pointer capture, so `calendar-grid.test.ts` stubs the
   three capture methods and opts the file into a jsdom environment.
 
-## Excuses found (to fix on `main`)
+## Excuses found (fixed)
 
-- Backend function implementations return display-string literals
-  (`"Added to library"`, `"Already added"`, `"Behind history"`,
-  `"Session removed"`, `"Pages updated"`, `"No changes"`, `"Position too
-  low"`, `"Position too high"`, `"Book updated"`, `"Session added"`,
-  `"Book finished"`) instead of typed results; clients string-match to
-  branch. Replace with discriminated unions / tagged errors.
+- Backend function implementations returned display-string literals and
+  clients string-matched them to branch. Replaced with typed result-tag
+  literals in the function specs, so clients switch on semantic tags and
+  keep display text in the UI.

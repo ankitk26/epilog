@@ -313,7 +313,7 @@ describe("readingLogs", () => {
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: entry.readingLogId, pagesRead: 40 },
 			);
-			assertEquals(result, "Pages updated");
+			assertEquals(result, "pagesUpdated");
 
 			const groupsAfter = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -447,7 +447,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(result, "Session added");
+			assertEquals(result, "sessionAdded");
 
 			const update = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
@@ -458,7 +458,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(update, "Session updated");
+			assertEquals(update, "sessionUpdated");
 
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -559,7 +559,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(past, "Session added");
+			assertEquals(past, "sessionAdded");
 
 			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
 			const logAfter = logsAfter[0];
@@ -575,7 +575,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(today, "Book finished");
+			assertEquals(today, "bookFinished");
 
 			const withoutDate = yield* asUserA.mutation(
 				refs.public.readingLogs.addSession,
@@ -585,7 +585,7 @@ describe("readingLogs", () => {
 					pagesRead: 20,
 				},
 			);
-			assertEquals(withoutDate, "Book finished");
+			assertEquals(withoutDate, "bookFinished");
 
 			const future = yield* asUserA
 				.mutation(refs.public.readingLogs.addSession, {
@@ -796,7 +796,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(result, "Position too low");
+			assertEquals(result, "positionTooLow");
 
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -838,7 +838,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(result, "Position too high");
+			assertEquals(result, "positionTooHigh");
 
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -944,7 +944,7 @@ describe("readingLogs", () => {
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: thirdEntry.readingLogId, pagesRead: 140 },
 			);
-			assertEquals(result, "Pages updated");
+			assertEquals(result, "pagesUpdated");
 
 			const afterGroups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -964,7 +964,7 @@ describe("readingLogs", () => {
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: thirdEntry.readingLogId, pagesRead: 50 },
 			);
-			assertEquals(removed, "Session removed");
+			assertEquals(removed, "sessionRemoved");
 
 			const emptyGroups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -990,7 +990,7 @@ describe("readingLogs", () => {
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: zeroedEntry.readingLogId, pagesRead: 0 },
 			);
-			assertEquals(zeroed, "Session removed");
+			assertEquals(zeroed, "sessionRemoved");
 
 			const clearedGroups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,
@@ -1007,7 +1007,7 @@ describe("readingLogs", () => {
 					localToday: "20261231",
 				},
 			);
-			assertEquals(tooLow, "Position too low");
+			assertEquals(tooLow, "positionTooLow");
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
@@ -1087,7 +1087,7 @@ describe("readingLogs", () => {
 				refs.public.readingLogs.updatePages,
 				{ readingLogId: correctedEntry.readingLogId, pages: 60 },
 			);
-			assertEquals(edited, "Pages updated");
+			assertEquals(edited, "pagesUpdated");
 
 			const editedLog = (yield* asUserA.query(
 				refs.public.logs.all,
@@ -1191,7 +1191,7 @@ describe("readingLogs", () => {
 					localToday: "20991231",
 				},
 			);
-			assertEquals(result, "Session added");
+			assertEquals(result, "sessionAdded");
 		}).pipe(Effect.provide(TestConfect.layer)),
 	);
 
@@ -1219,7 +1219,7 @@ describe("readingLogs", () => {
 					pagesRead: 20,
 				},
 			);
-			assertEquals(result, "Session added");
+			assertEquals(result, "sessionAdded");
 
 			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
 			const logAfter = logsAfter[0];
@@ -1253,7 +1253,7 @@ describe("readingLogs", () => {
 					pageCount: 350,
 				},
 			);
-			assertEquals(result, "Session added");
+			assertEquals(result, "sessionAdded");
 
 			const logsAfter = yield* asUserA.query(refs.public.logs.all, {});
 			const logAfter = logsAfter[0];
@@ -1287,7 +1287,7 @@ describe("readingLogs", () => {
 					pageCount: 300,
 				},
 			);
-			assertEquals(result, "Book updated");
+			assertEquals(result, "bookUpdated");
 
 			const groups = yield* asUserA.query(
 				refs.public.readingLogs.getAll,

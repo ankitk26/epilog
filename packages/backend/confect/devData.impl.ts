@@ -37,9 +37,9 @@ const seedReadingDemo = FunctionImpl.make(
 				{ concurrency: 1 },
 			).pipe(Effect.orDie);
 
-			return results.includes("Seeded")
-				? ("Seeded" as const)
-				: ("Already seeded" as const);
+			return results.includes("seeded")
+				? ("seeded" as const)
+				: ("alreadySeeded" as const);
 		}),
 );
 
@@ -160,8 +160,8 @@ const clearReadingDemo = FunctionImpl.make(
 			}
 
 			return removed > 0
-				? ("Cleared" as const)
-				: ("Nothing to clear" as const);
+				? ("cleared" as const)
+				: ("nothingToClear" as const);
 		}),
 );
 

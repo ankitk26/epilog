@@ -173,15 +173,15 @@ const updatePages = FunctionImpl.make(
 				if (nextPosition === 0) {
 					yield* writer.table("readingLogs").delete(readingLogId);
 
-					return "Session removed" as const;
+					return "sessionRemoved" as const;
 				}
 
 				if (nextPosition === entry.position) {
-					return "No changes" as const;
+					return "noChanges" as const;
 				}
 
 				if (nextPosition < entry.prevPosition) {
-					return "Position too low" as const;
+					return "positionTooLow" as const;
 				}
 
 				const nextEntry = chain.find(
@@ -192,13 +192,13 @@ const updatePages = FunctionImpl.make(
 					nextEntry !== undefined &&
 					nextPosition > nextEntry.position
 				) {
-					return "Position too high" as const;
+					return "positionTooHigh" as const;
 				}
 
 				if (nextPosition === entry.prevPosition) {
 					yield* writer.table("readingLogs").delete(readingLogId);
 
-					return "Session removed" as const;
+					return "sessionRemoved" as const;
 				}
 
 				yield* writer
@@ -210,7 +210,7 @@ const updatePages = FunctionImpl.make(
 					})
 					.pipe(Effect.orDie);
 
-				return "Pages updated" as const;
+				return "pagesUpdated" as const;
 			}
 
 			const dayPages = Math.max(0, Math.floor(pages ?? 0));
@@ -218,11 +218,11 @@ const updatePages = FunctionImpl.make(
 			if (dayPages === 0) {
 				yield* writer.table("readingLogs").delete(readingLogId);
 
-				return "Session removed" as const;
+				return "sessionRemoved" as const;
 			}
 
 			if (dayPages === entry.dayPages) {
-				return "No changes" as const;
+				return "noChanges" as const;
 			}
 
 			const nextPosition = entry.prevPosition + dayPages;
@@ -231,7 +231,7 @@ const updatePages = FunctionImpl.make(
 				(chainEntry) => chainEntry.row.eventDate > entry.row.eventDate,
 			);
 			if (nextEntry !== undefined && nextPosition > nextEntry.position) {
-				return "Position too high" as const;
+				return "positionTooHigh" as const;
 			}
 
 			yield* writer
@@ -243,7 +243,7 @@ const updatePages = FunctionImpl.make(
 				})
 				.pipe(Effect.orDie);
 
-			return "Pages updated" as const;
+			return "pagesUpdated" as const;
 		}),
 );
 
@@ -299,7 +299,7 @@ const addSession = FunctionImpl.make(
 					normalizedDate < localToday;
 
 				if (!isPast) {
-					return "Book finished" as const;
+					return "bookFinished" as const;
 				}
 			}
 
@@ -337,7 +337,7 @@ const addSession = FunctionImpl.make(
 				nextPosition !== 0 &&
 				nextPosition < prevPosition
 			) {
-				return "Position too low" as const;
+				return "positionTooLow" as const;
 			}
 
 			const nextEntry = chain.find(
@@ -348,7 +348,7 @@ const addSession = FunctionImpl.make(
 				nextPosition !== undefined &&
 				nextPosition > nextEntry.position
 			) {
-				return "Position too high" as const;
+				return "positionTooHigh" as const;
 			}
 
 			if (
@@ -369,10 +369,10 @@ const addSession = FunctionImpl.make(
 						.delete(existingEntry.row._id)
 						.pipe(Effect.orDie);
 
-					return "Session removed" as const;
+					return "sessionRemoved" as const;
 				}
 
-				return "Book updated" as const;
+				return "bookUpdated" as const;
 			}
 
 			if (
@@ -398,7 +398,7 @@ const addSession = FunctionImpl.make(
 					})
 					.pipe(Effect.orDie);
 
-				return "Session updated" as const;
+				return "sessionUpdated" as const;
 			}
 
 			yield* writer
@@ -413,7 +413,7 @@ const addSession = FunctionImpl.make(
 				})
 				.pipe(Effect.orDie);
 
-			return "Session added" as const;
+			return "sessionAdded" as const;
 		}),
 );
 

@@ -90,7 +90,7 @@ export const seedNovemberReadingDemo = (
 	reader: Reader,
 	writer: Writer,
 	user: { _id: Id<"users"> },
-): Effect.Effect<"Seeded" | "Already seeded"> =>
+): Effect.Effect<"seeded" | "alreadySeeded"> =>
 	Effect.gen(function* () {
 		const existingSession = yield* reader
 			.table("readingLogs")
@@ -104,7 +104,7 @@ export const seedNovemberReadingDemo = (
 			.pipe(Effect.orDie);
 
 		if (Option.isSome(existingSession)) {
-			return "Already seeded" as const;
+			return "alreadySeeded" as const;
 		}
 
 		for (const book of demoBooks) {
@@ -184,5 +184,5 @@ export const seedNovemberReadingDemo = (
 			).pipe(Effect.orDie);
 		}
 
-		return "Seeded" as const;
+		return "seeded" as const;
 	});

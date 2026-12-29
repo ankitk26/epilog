@@ -244,43 +244,40 @@ export default function BookLogAddSessionDialog({
 	const addSessionMutation = useMutation({
 		mutationFn: useConvexMutation(api.readingLogs.addSession),
 		onSuccess: (result) => {
-			if (
-				result === "Session added" ||
-				result === "Session updated" ||
-				result === "Session removed"
-			) {
-				toast.success(
-					result === "Session added"
-						? "Reading added"
-						: result === "Session removed"
-							? "Session removed"
-							: "Day updated",
-				);
-				onOpenChange(false);
-				return;
+			switch (result) {
+				case "sessionAdded": {
+					toast.success("Reading added");
+					onOpenChange(false);
+					return;
+				}
+				case "sessionUpdated": {
+					toast.success("Day updated");
+					onOpenChange(false);
+					return;
+				}
+				case "sessionRemoved": {
+					toast.success("Session removed");
+					onOpenChange(false);
+					return;
+				}
+				case "bookUpdated": {
+					toast.success("Book updated");
+					onOpenChange(false);
+					return;
+				}
+				case "positionTooLow": {
+					toast.error("Earlier days already show more pages read");
+					return;
+				}
+				case "positionTooHigh": {
+					toast.error("A later day already shows fewer pages read");
+					return;
+				}
+				case "bookFinished": {
+					toast.error("This book is finished");
+					return;
+				}
 			}
-
-			if (result === "Book updated") {
-				toast.success("Book updated");
-				onOpenChange(false);
-				return;
-			}
-
-			if (result === "Position too low") {
-				toast.error("Earlier days already show more pages read");
-				return;
-			}
-
-			if (result === "Position too high") {
-				toast.error("A later day already shows fewer pages read");
-				return;
-			}
-
-			toast.error(
-				result === "Already logged"
-					? "This book already has pages logged for that day"
-					: "This book is finished",
-			);
 		},
 		onError: () => {
 			toast.error("Something went wrong!");

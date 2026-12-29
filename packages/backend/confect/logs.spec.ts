@@ -79,7 +79,7 @@ export const add = FunctionSpec.publicMutation({
 		pagesRead: Schema.optional(Schema.Number),
 		episodesWatchedBySeason: Schema.optional(Schema.Array(Schema.Number)),
 	}),
-	returns: () => Schema.Literals(["Added to library", "Already added"]),
+	returns: () => Schema.Literals(["addedToLibrary", "alreadyAdded"]),
 });
 
 export const remove = FunctionSpec.publicMutation({
@@ -114,7 +114,7 @@ export const update = FunctionSpec.publicMutation({
 		readingSession: Schema.optional(Schema.String),
 	}),
 	returns: () =>
-		Schema.Union([Schema.Null, Schema.Literals(["Behind history"])]),
+		Schema.Union([Schema.Null, Schema.Literals(["behindHistory"])]),
 	error: () =>
 		Schema.Union([
 			LogNotFound,

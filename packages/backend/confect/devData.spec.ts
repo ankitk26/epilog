@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 
 export const seedReadingDemo = FunctionSpec.publicMutation({
 	name: "seedReadingDemo",
-	returns: () => Schema.Literals(["Seeded", "Already seeded"]),
+	returns: () => Schema.Literals(["seeded", "alreadySeeded"]),
 });
 
 export const listUsers = FunctionSpec.publicQuery({
@@ -19,7 +19,7 @@ export const listUsers = FunctionSpec.publicQuery({
 
 export const clearReadingDemo = FunctionSpec.publicMutation({
 	name: "clearReadingDemo",
-	returns: () => Schema.Literals(["Cleared", "Nothing to clear"]),
+	returns: () => Schema.Literals(["cleared", "nothingToClear"]),
 });
 
 export default GroupSpec.make()

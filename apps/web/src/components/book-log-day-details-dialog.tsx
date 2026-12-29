@@ -105,22 +105,27 @@ export default function BookLogDayDetailsDialog({
 	const updatePagesMutation = useMutation({
 		mutationFn: useConvexMutation(api.readingLogs.updatePages),
 		onSuccess: (result) => {
-			if (result === "Session removed") {
-				toast.success("Session removed");
+			switch (result) {
+				case "sessionRemoved": {
+					toast.success("Session removed");
 
-				if (entries.length <= 1) {
-					onOpenChange(false);
+					if (entries.length <= 1) {
+						onOpenChange(false);
+					}
+					return;
 				}
-				return;
-			}
-
-			if (result === "Position too low") {
-				toast.error("Earlier days already show more pages read");
-				return;
-			}
-
-			if (result === "Position too high") {
-				toast.error("A later day already shows fewer pages read");
+				case "positionTooLow": {
+					toast.error("Earlier days already show more pages read");
+					return;
+				}
+				case "positionTooHigh": {
+					toast.error("A later day already shows fewer pages read");
+					return;
+				}
+				case "pagesUpdated":
+				case "noChanges": {
+					return;
+				}
 			}
 		},
 		onError: () => {

@@ -29,7 +29,7 @@ describe("movieEvents", () => {
 					eventDate: "2026-02-03",
 				},
 			);
-			assertEquals(result, "Event added");
+			assertEquals(result, "eventAdded");
 
 			const logs = yield* asUserA.query(refs.public.logs.all, {});
 			const log = logs[0];
@@ -70,7 +70,7 @@ describe("movieEvents", () => {
 					eventDate: "20260203",
 				},
 			);
-			assertEquals(result, "Event added");
+			assertEquals(result, "eventAdded");
 
 			const events = yield* asUserA.query(
 				refs.public.movieEvents.getAll,
@@ -113,7 +113,7 @@ describe("movieEvents", () => {
 					eventDate: "2026-02-03",
 				},
 			);
-			assertEquals(second, "Already added");
+			assertEquals(second, "alreadyAdded");
 
 			const events = yield* asUserA.query(
 				refs.public.movieEvents.getAll,
@@ -163,7 +163,7 @@ describe("movieEvents", () => {
 						eventDate: "2026-02-03",
 					},
 				);
-				assertEquals(noChanges, "No changes");
+				assertEquals(noChanges, "noChanges");
 
 				const conflict = yield* asUserA.mutation(
 					refs.public.movieEvents.updateEventDate,
@@ -172,7 +172,7 @@ describe("movieEvents", () => {
 						eventDate: "2026-03-01",
 					},
 				);
-				assertEquals(conflict, "Already added");
+				assertEquals(conflict, "alreadyAdded");
 
 				const updated = yield* asUserA.mutation(
 					refs.public.movieEvents.updateEventDate,
@@ -181,7 +181,7 @@ describe("movieEvents", () => {
 						eventDate: "2026-05-10",
 					},
 				);
-				assertEquals(updated, "Event date updated");
+				assertEquals(updated, "eventDateUpdated");
 
 				const eventsAfter = yield* asUserA.query(
 					refs.public.movieEvents.getAll,
@@ -228,7 +228,7 @@ describe("movieEvents", () => {
 					movieEventId: movie.movieEventId,
 				},
 			);
-			assertEquals(result, "Event deleted");
+			assertEquals(result, "eventDeleted");
 
 			const eventsAfter = yield* asUserA.query(
 				refs.public.movieEvents.getAll,

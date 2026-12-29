@@ -59,7 +59,7 @@ describe("logs", () => {
 				pageCount: 300,
 				pagesRead: 50,
 			});
-			assertEquals(result, "Added to library");
+			assertEquals(result, "addedToLibrary");
 
 			const logs = yield* asUserA.query(refs.public.logs.all, {});
 			assertEquals(logs.length, 1);
@@ -88,12 +88,12 @@ describe("logs", () => {
 			const first = yield* asUserA.mutation(refs.public.logs.add, {
 				media: bookMedia,
 			});
-			assertEquals(first, "Added to library");
+			assertEquals(first, "addedToLibrary");
 
 			const second = yield* asUserA.mutation(refs.public.logs.add, {
 				media: bookMedia,
 			});
-			assertEquals(second, "Already added");
+			assertEquals(second, "alreadyAdded");
 
 			const logs = yield* asUserA.query(refs.public.logs.all, {});
 			assertEquals(logs.length, 1);
@@ -171,7 +171,7 @@ describe("logs", () => {
 						creator: "J.R.R. Tolkien",
 					},
 				});
-				assertEquals(second, "Already added");
+				assertEquals(second, "alreadyAdded");
 
 				const logs = yield* asUserA.query(refs.public.logs.all, {});
 				const log = logs[0];

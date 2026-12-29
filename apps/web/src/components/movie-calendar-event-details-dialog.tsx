@@ -71,8 +71,8 @@ export default function MovieCalendarEventDetailsDialog({
 
 	const updateEventDateMutation = useMutation({
 		mutationFn: useConvexMutation(api.movieEvents.updateEventDate),
-		onSuccess: (response) => {
-			if (response === "Already added") {
+		onSuccess: (result) => {
+			if (result === "alreadyAdded") {
 				toast.error("Movie already added for that day");
 				return;
 			}

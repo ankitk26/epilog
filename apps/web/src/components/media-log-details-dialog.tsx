@@ -101,7 +101,7 @@ function MediaLogDetailsDialogContent({
 	const updateMutation = useMutation({
 		mutationFn: useConvexMutation(api.logs.update),
 		onSuccess: (result) => {
-			if (result === "Behind history") {
+			if (result === "behindHistory") {
 				toast.error("Your reading log already shows more pages read");
 				return;
 			}

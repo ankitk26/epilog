@@ -330,7 +330,7 @@ const add = FunctionImpl.make(
 				.pipe(Effect.orDie);
 
 			if (Option.isSome(existingLog)) {
-				return "Already added";
+				return "alreadyAdded" as const;
 			}
 
 			let status: LogStatus = defaultStatusByMediaType[mediaInput.type];
@@ -387,7 +387,7 @@ const add = FunctionImpl.make(
 				})
 				.pipe(Effect.orDie);
 
-			return "Added to library";
+			return "addedToLibrary" as const;
 		}),
 );
 
@@ -620,7 +620,7 @@ const update = FunctionImpl.make(
 							})
 							.pipe(Effect.orDie);
 					} else {
-						return "Behind history" as const;
+						return "behindHistory" as const;
 					}
 				} else if (requested > computedPagesRead) {
 					yield* recordReadingSession(

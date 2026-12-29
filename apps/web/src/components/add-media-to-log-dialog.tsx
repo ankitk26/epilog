@@ -52,8 +52,8 @@ export default function AddMediaToLogDialog({
 
 	const addMutation = useMutation({
 		mutationFn: useConvexMutation(api.logs.add),
-		onSuccess: (response: string) => {
-			if (response === "Already added") {
+		onSuccess: (result) => {
+			if (result === "alreadyAdded") {
 				toast.error("This media is already in your library");
 				return;
 			}

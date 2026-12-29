@@ -59,7 +59,7 @@ export default function MovieCalendarSearchResultRow({
 				},
 			});
 
-			if (response === "Already added") {
+			if (response === "alreadyAdded") {
 				toast.error("Movie already added for this day");
 				return;
 			}
