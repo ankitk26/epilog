@@ -1,4 +1,5 @@
 import { ConvexQueryClient } from "@convex-dev/react-query";
+import * as Sentry from "@sentry/tanstackstart-react";
 import { notifyManager, QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
@@ -38,6 +39,12 @@ export function getRouter() {
 		defaultErrorComponent: () => <DefaultErrorComponent />,
 		defaultNotFoundComponent: () => <DefaultNotFoundComponent />,
 	});
+
+	if (!router.isServer) {
+		Sentry.addIntegration(
+			Sentry.tanstackRouterBrowserTracingIntegration(router),
+		);
+	}
 
 	setupRouterSsrQueryIntegration({
 		router,

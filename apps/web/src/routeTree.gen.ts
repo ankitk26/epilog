@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/_auth'
+import { Route as SentryTunnelRouteImport } from './routes/sentry-tunnel'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AuthIndexRouteImport } from './routes/_auth.index'
 import { Route as AuthSettingsRouteImport } from './routes/_auth.settings'
@@ -17,6 +18,11 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api.auth.$'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/_auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SentryTunnelRoute = SentryTunnelRouteImport.update({
+  id: '/sentry-tunnel',
+  path: '/sentry-tunnel',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -42,11 +48,13 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
+  '/sentry-tunnel': typeof SentryTunnelRoute
   '/sign-in': typeof SignInRoute
   '/settings': typeof AuthSettingsRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
+  '/sentry-tunnel': typeof SentryTunnelRoute
   '/sign-in': typeof SignInRoute
   '/settings': typeof AuthSettingsRoute
   '/': typeof AuthIndexRoute
@@ -55,6 +63,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteWithChildren
+  '/sentry-tunnel': typeof SentryTunnelRoute
   '/sign-in': typeof SignInRoute
   '/_auth/settings': typeof AuthSettingsRoute
   '/_auth/': typeof AuthIndexRoute
@@ -62,12 +71,13 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/settings' | '/api/auth/$'
+  fullPaths: '/' | '/sentry-tunnel' | '/sign-in' | '/settings' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/settings' | '/' | '/api/auth/$'
+  to: '/sentry-tunnel' | '/sign-in' | '/settings' | '/' | '/api/auth/$'
   id:
     | '__root__'
     | '/_auth'
+    | '/sentry-tunnel'
     | '/sign-in'
     | '/_auth/settings'
     | '/_auth/'
@@ -76,6 +86,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthRoute: typeof AuthRouteWithChildren
+  SentryTunnelRoute: typeof SentryTunnelRoute
   SignInRoute: typeof SignInRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
@@ -87,6 +98,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sentry-tunnel': {
+      id: '/sentry-tunnel'
+      path: '/sentry-tunnel'
+      fullPath: '/sentry-tunnel'
+      preLoaderRoute: typeof SentryTunnelRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -134,6 +152,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRouteWithChildren,
+  SentryTunnelRoute: SentryTunnelRoute,
   SignInRoute: SignInRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
@@ -142,10 +161,11 @@ export const routeTree = rootRouteImport
   ._addFileTypes<FileRouteTypes>()
 
 import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
+import type { startInstance } from './start.ts'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
     router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
   }
 }
